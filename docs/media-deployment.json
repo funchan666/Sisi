@@ -1,10 +1,1393 @@
 {
   "project": "pwkzbusigaucjgygybro",
   "status": "connected",
-  "inventory": [],
-  "objects": [],
+  "inventory": [
+    {
+      "path": "assets/programs/Episodes/blue-hour.mp4",
+      "topic": "Blue Hour",
+      "source_ids": [
+        "5450600",
+        "9921183",
+        "ease"
+      ],
+      "content": "Street reflections and a night portrait. Six shots cut from both full clips. City audio and a music excerpt.",
+      "bytes": 27422016,
+      "sha256": "51f8b8b7c527974ecaa533f79c30a8d29999c330e1fdf5b87ca75c511969ebc2",
+      "pixels": [
+        1080,
+        1920
+      ],
+      "seconds": 31.732,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 951,
+      "rate": "30000/1001",
+      "first_frame": {
+        "path": "assets/programs/Frames/blue-hour.jpg",
+        "bytes": 50423,
+        "sha256": "aa88507ef810f087edb9b56d065f94d73c8a5020c24054d45d47d14c8ac1819d",
+        "pixels": [
+          720,
+          1280
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Play episode / first frame",
+          "object_key": "blue-hour-aa88507ef810.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Play episode",
+        "object_key": "blue-hour-51f8b8b7c527.mp4",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Episodes/market-light.mp4",
+      "topic": "Market Light",
+      "source_ids": [
+        "8446806",
+        "9474105",
+        "8446810",
+        "9474086",
+        "market",
+        "drift"
+      ],
+      "content": "Two produce stalls in four shots. Separate field recording and music excerpt.",
+      "bytes": 25835966,
+      "sha256": "fd87034ce8eb7accd5a83df3f8d8cda4b65ca6ba4f07ac4a0bd82b8b5f269bfa",
+      "pixels": [
+        1080,
+        1920
+      ],
+      "seconds": 43.877,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 1052,
+      "rate": "24000/1001",
+      "first_frame": {
+        "path": "assets/programs/Frames/market-light.jpg",
+        "bytes": 146647,
+        "sha256": "913b14339a796796eeceb2669e427de37455f871bb2cfa50990549282a03afc7",
+        "pixels": [
+          720,
+          1280
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Play episode / first frame",
+          "object_key": "market-light-913b14339a79.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Play episode",
+        "object_key": "market-light-fd87034ce8eb.mp4",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Radio/vinyl-club.m4a",
+      "topic": "Vinyl Club",
+      "source_ids": [
+        "ease",
+        "drift"
+      ],
+      "content": "Full instrumental pair with a three-second crossfade.",
+      "bytes": 6877304,
+      "sha256": "4571977ce6e1f494d65f1c6e14b781f622b7e7f137161e100c6f43a3aa0c9ab1",
+      "seconds": 277.13,
+      "codecs": [
+        "aac"
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Play or Listen together",
+        "object_key": "vinyl-club-4571977ce6e1.m4a",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Radio/rain-letters.m4a",
+      "topic": "Rain Letters",
+      "source_ids": [
+        "voice-dj",
+        "rain"
+      ],
+      "content": "English poetry reading 06 with a separate rain recording.",
+      "bytes": 1007240,
+      "sha256": "87f101ced31a0ceea464733377cb0ee21cc27029d397ea7da8a8e707aaf78a52",
+      "seconds": 77.005,
+      "codecs": [
+        "aac"
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Play or Listen together / Drew Johnson",
+        "object_key": "rain-letters-87f101ced31a.m4a",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Radio/rain-letters-alternate.m4a",
+      "topic": "Rain Letters",
+      "source_ids": [
+        "voice-dmr",
+        "rain"
+      ],
+      "content": "Alternate English reading 08 of the same poem with a separate rain recording.",
+      "bytes": 958179,
+      "sha256": "a6eef0cd0d5fd331bfbea8db91fcde9e8c1b4d86ba2590287e001eefc8860d57",
+      "seconds": 73.005,
+      "codecs": [
+        "aac"
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Play or Listen together / Deena Rhoads",
+        "object_key": "rain-letters-alternate-a6eef0cd0d5f.m4a",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Clips/living-room.mp4",
+      "topic": "Home conversation",
+      "source_ids": [
+        "6586073"
+      ],
+      "content": "Full-length silent B-roll. No audio stream in source.",
+      "bytes": 3166447,
+      "sha256": "fcc4ad0211fc23dcf1c2d5ec83af43c4ed2420580aec3dcf497e634647ca2523",
+      "pixels": [
+        864,
+        1536
+      ],
+      "seconds": 11.133,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 334,
+      "rate": "30/1",
+      "first_frame": {
+        "path": "assets/programs/Frames/living-room.jpg",
+        "bytes": 67424,
+        "sha256": "4a06cdbba569770db56ce8b6ca71d8b87c80bf32e3e36d28d44aa3e21a1b1e29",
+        "pixels": [
+          720,
+          1280
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Silent shorts / first frame",
+          "object_key": "living-room-4a06cdbba569.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Silent shorts",
+        "object_key": "living-room-fcc4ad0211fc.mp4",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Clips/sofa-wave.mp4",
+      "topic": "Home conversation",
+      "source_ids": [
+        "8688214"
+      ],
+      "content": "Full-length silent B-roll. No audio stream in source.",
+      "bytes": 4472307,
+      "sha256": "2b71a62aca5016b57a25c035dbc5f3532071e575d80a842008d46b525acc9422",
+      "pixels": [
+        864,
+        1536
+      ],
+      "seconds": 11.36,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 284,
+      "rate": "25/1",
+      "first_frame": {
+        "path": "assets/programs/Frames/sofa-wave.jpg",
+        "bytes": 69848,
+        "sha256": "e8e76c02d6da973a97784f7027b6914bc3b722adc2dc3f9f5b419f27c2a2d8fb",
+        "pixels": [
+          720,
+          1280
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Silent shorts / first frame",
+          "object_key": "sofa-wave-e8e76c02d6da.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Silent shorts",
+        "object_key": "sofa-wave-2b71a62aca50.mp4",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Clips/coffee-for-two.mp4",
+      "topic": "Café conversation",
+      "source_ids": [
+        "6565403"
+      ],
+      "content": "Full-length silent B-roll. No audio stream in source.",
+      "bytes": 4776717,
+      "sha256": "13e0e2bf120a9d0239bac1b693cd4ccd79ee52707edffc95f2b9b07763d013c6",
+      "pixels": [
+        864,
+        1536
+      ],
+      "seconds": 10.01,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 240,
+      "rate": "24000/1001",
+      "first_frame": {
+        "path": "assets/programs/Frames/coffee-for-two.jpg",
+        "bytes": 202192,
+        "sha256": "17b0b36217720fca7b3e0412ec6fa60d234013eabe2dca4426835932de88e8ad",
+        "pixels": [
+          720,
+          1280
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Silent shorts / first frame",
+          "object_key": "coffee-for-two-17b0b3621772.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Silent shorts",
+        "object_key": "coffee-for-two-13e0e2bf120a.mp4",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Clips/at-the-turntable.mp4",
+      "topic": "Vinyl Club",
+      "source_ids": [
+        "6875066"
+      ],
+      "content": "Full-length silent B-roll. No audio stream in source.",
+      "bytes": 12601496,
+      "sha256": "c7042f11a65885bd3e64d249764c5050697da02d5c5f649a9624219710f7f24f",
+      "pixels": [
+        810,
+        1536
+      ],
+      "seconds": 33.76,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 844,
+      "rate": "25/1",
+      "first_frame": {
+        "path": "assets/programs/Frames/at-the-turntable.jpg",
+        "bytes": 130028,
+        "sha256": "70be824a41b15de6424c9c1526c13ecb612ec57373182e99f54de6b4a6f6af4e",
+        "pixels": [
+          720,
+          1366
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Silent shorts / first frame",
+          "object_key": "at-the-turntable-70be824a41b1.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Silent shorts",
+        "object_key": "at-the-turntable-c7042f11a658.mp4",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Clips/after-hours-studio.mp4",
+      "topic": "Rain Letters",
+      "source_ids": [
+        "6892917"
+      ],
+      "content": "Full-length silent B-roll. No audio stream in source.",
+      "bytes": 4957589,
+      "sha256": "b2654aaa1d8c630c7f2b8f3d41ff12b21b4257f8acb3aaa3e2b40e3870fcbc21",
+      "pixels": [
+        810,
+        1536
+      ],
+      "seconds": 24.72,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 618,
+      "rate": "25/1",
+      "first_frame": {
+        "path": "assets/programs/Frames/after-hours-studio.jpg",
+        "bytes": 69867,
+        "sha256": "a5ff98662251f1384b84cffda7a4edb18363c066109d793cb7de28babd832dab",
+        "pixels": [
+          720,
+          1366
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Silent shorts / first frame",
+          "object_key": "after-hours-studio-a5ff98662251.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Silent shorts",
+        "object_key": "after-hours-studio-b2654aaa1d8c.mp4",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Clips/guitar-at-home.mp4",
+      "topic": "Acoustic session",
+      "source_ids": [
+        "4705871"
+      ],
+      "content": "Full-length silent B-roll. No audio stream in source.",
+      "bytes": 4103362,
+      "sha256": "1c7569364d6ea7a31ddea0a18c6bfd068b10d14862b1e10673d1fe3c8ea1c2b3",
+      "pixels": [
+        864,
+        1536
+      ],
+      "seconds": 11.64,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 291,
+      "rate": "25/1",
+      "first_frame": {
+        "path": "assets/programs/Frames/guitar-at-home.jpg",
+        "bytes": 113651,
+        "sha256": "1a5b04a84ecc82dafbb15f0eeac5a90cdcf54ab4cb1368cdac113b5754a05767",
+        "pixels": [
+          720,
+          1280
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Silent shorts / first frame",
+          "object_key": "guitar-at-home-1a5b04a84ecc.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Silent shorts",
+        "object_key": "guitar-at-home-1c7569364d6e.mp4",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Clips/window-guitar.mp4",
+      "topic": "Acoustic session",
+      "source_ids": [
+        "8265165"
+      ],
+      "content": "Full-length silent B-roll. An empty AAC track was omitted.",
+      "bytes": 8746191,
+      "sha256": "95f9e49f176826219e2bf19f96a4ce5d4188b62b09e663760238c6a78447a464",
+      "pixels": [
+        864,
+        1536
+      ],
+      "seconds": 17.04,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 426,
+      "rate": "25/1",
+      "first_frame": {
+        "path": "assets/programs/Frames/window-guitar.jpg",
+        "bytes": 11610,
+        "sha256": "fc83954e0692f7c3ceb4395ede5ecde907695d626fc63cac6ef0a8c2f5cba9f2",
+        "pixels": [
+          720,
+          1280
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Silent shorts / first frame",
+          "object_key": "window-guitar-fc83954e0692.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "alternate_frame": {
+        "path": "assets/programs/Frames/window-guitar-14s.jpg",
+        "at_seconds": 14,
+        "bytes": 63600,
+        "sha256": "f19c16c0431fac8476e0fc15d2232aa82ecd7b21bd68f8b1e44faa5dfa5aad9a",
+        "pixels": [
+          720,
+          1280
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Vinyl Club / By the window / 0:14 color study",
+          "object_key": "window-guitar-14s-f19c16c0431f.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Silent shorts",
+        "object_key": "window-guitar-95f9e49f1768.mp4",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/neon-camera.jpg",
+      "topic": "Blue Hour",
+      "source_ids": [
+        "7062073"
+      ],
+      "content": "Editorial photograph, 1200 px wide. People shown are not identified as members or hosts.",
+      "bytes": 252621,
+      "sha256": "f2a461cb5a11f4fc4774ae3996e19d3662da4300f310f4c3a3099c80110d44c8",
+      "pixels": [
+        1200,
+        1804
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "City wall / Rooms / Saved / invitations / room connection screen",
+        "object_key": "neon-camera-f2a461cb5a11.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/street-camera.jpg",
+      "topic": "Blue Hour",
+      "source_ids": [
+        "18999216"
+      ],
+      "content": "Editorial photograph, 1200 px wide. People shown are not identified as members or hosts.",
+      "bytes": 150729,
+      "sha256": "53a91653742e86799adaeb089e36b7e09d1d3f8f6a8257198413f04170a10ec0",
+      "pixels": [
+        1200,
+        1800
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Room detail photograph",
+        "object_key": "street-camera-53a91653742e.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/orange-stall.jpg",
+      "topic": "Market Light",
+      "source_ids": [
+        "34523109"
+      ],
+      "content": "Editorial photograph, 1200 px wide. People shown are not identified as members or hosts.",
+      "bytes": 214173,
+      "sha256": "b772ba8a692d0ab6fda55902fc008c0c332e9d31095e7c8f823374c5800316e0",
+      "pixels": [
+        1200,
+        1800
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "City wall / Rooms / Saved / invitations / room connection screen",
+        "object_key": "orange-stall-b772ba8a692d.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/choosing-citrus.jpg",
+      "topic": "Market Light",
+      "source_ids": [
+        "9475220"
+      ],
+      "content": "Editorial photograph, 1200 px wide. People shown are not identified as members or hosts.",
+      "bytes": 182185,
+      "sha256": "2513683e745b50939224144a327c3b7b8c9afc1640c99be0f14d0bdcf79e729c",
+      "pixels": [
+        1200,
+        1800
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Room detail photograph",
+        "object_key": "choosing-citrus-2513683e745b.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/record-crates.jpg",
+      "topic": "Vinyl Club",
+      "source_ids": [
+        "34319330"
+      ],
+      "content": "Editorial photograph, 1200 px wide. People shown are not identified as members or hosts.",
+      "bytes": 197313,
+      "sha256": "cf4e58c812630623d7cda94353fc8fb500080f3868c179375ee225a3c4eb0fcf",
+      "pixels": [
+        1200,
+        1800
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "City wall / Rooms / Saved / invitations / room connection screen",
+        "object_key": "record-crates-cf4e58c81263.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/picking-a-record.jpg",
+      "topic": "Vinyl Club",
+      "source_ids": [
+        "6863084"
+      ],
+      "content": "Editorial photograph, 1200 px wide. People shown are not identified as members or hosts.",
+      "bytes": 159303,
+      "sha256": "26253df35aab5eceec45a0e7fa8fbe64935dbc2c7590365b6c4bb5b0f0702553",
+      "pixels": [
+        1200,
+        800
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Room detail photograph",
+        "object_key": "picking-a-record-26253df35aab.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/late-night-mic.jpg",
+      "topic": "Rain Letters",
+      "source_ids": [
+        "6892899"
+      ],
+      "content": "Editorial photograph, 1200 px wide. People shown are not identified as members or hosts.",
+      "bytes": 159451,
+      "sha256": "8c708b469c450e613a373b153aec4573bd64468102408198997239ad44df8c21",
+      "pixels": [
+        1200,
+        1800
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "City wall / Rooms / Saved / invitations / room connection screen",
+        "object_key": "late-night-mic-8c708b469c45.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/studio-conversation.jpg",
+      "topic": "Rain Letters",
+      "source_ids": [
+        "6954157"
+      ],
+      "content": "Editorial photograph, 1200 px wide. People shown are not identified as members or hosts.",
+      "bytes": 183207,
+      "sha256": "e7f9421908afc1193d35096d9e670b32c90feb372768276ba0956f9390c37d61",
+      "pixels": [
+        1200,
+        1800
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Room detail photograph",
+        "object_key": "studio-conversation-e7f9421908af.jpg",
+        "bucket": "sisi-programs"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "bucket": "sisi-programs",
+      "bytes": 69867,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "after-hours-studio-a5ff98662251.jpg",
+      "read_at_utc": "2026-12-15T04:02:31+00:00",
+      "sha256": "a5ff98662251f1384b84cffda7a4edb18363c066109d793cb7de28babd832dab"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4957589,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "after-hours-studio-b2654aaa1d8c.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:03:46+00:00",
+      "sha256": "b2654aaa1d8c630c7f2b8f3d41ff12b21b4257f8acb3aaa3e2b40e3870fcbc21"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 130028,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "at-the-turntable-70be824a41b1.jpg",
+      "read_at_utc": "2026-12-15T04:02:32+00:00",
+      "sha256": "70be824a41b15de6424c9c1526c13ecb612ec57373182e99f54de6b4a6f6af4e"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 12601496,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "at-the-turntable-c7042f11a658.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:03:53+00:00",
+      "sha256": "c7042f11a65885bd3e64d249764c5050697da02d5c5f649a9624219710f7f24f"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 50423,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "blue-hour-aa88507ef810.jpg",
+      "read_at_utc": "2026-12-15T04:01:10+00:00",
+      "sha256": "aa88507ef810f087edb9b56d065f94d73c8a5020c24054d45d47d14c8ac1819d"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 27422016,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "blue-hour-51f8b8b7c527.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:02:48+00:00",
+      "sha256": "51f8b8b7c527974ecaa533f79c30a8d29999c330e1fdf5b87ca75c511969ebc2"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 182185,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "choosing-citrus-2513683e745b.jpg",
+      "read_at_utc": "2026-12-15T04:04:05+00:00",
+      "sha256": "2513683e745b50939224144a327c3b7b8c9afc1640c99be0f14d0bdcf79e729c"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 202192,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "coffee-for-two-17b0b3621772.jpg",
+      "read_at_utc": "2026-12-15T04:02:37+00:00",
+      "sha256": "17b0b36217720fca7b3e0412ec6fa60d234013eabe2dca4426835932de88e8ad"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4776717,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "coffee-for-two-13e0e2bf120a.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:03:46+00:00",
+      "sha256": "13e0e2bf120a9d0239bac1b693cd4ccd79ee52707edffc95f2b9b07763d013c6"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 113651,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "guitar-at-home-1a5b04a84ecc.jpg",
+      "read_at_utc": "2026-12-15T04:02:32+00:00",
+      "sha256": "1a5b04a84ecc82dafbb15f0eeac5a90cdcf54ab4cb1368cdac113b5754a05767"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4103362,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "guitar-at-home-1c7569364d6e.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:03:46+00:00",
+      "sha256": "1c7569364d6ea7a31ddea0a18c6bfd068b10d14862b1e10673d1fe3c8ea1c2b3"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 159451,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "late-night-mic-8c708b469c45.jpg",
+      "read_at_utc": "2026-12-15T04:04:05+00:00",
+      "sha256": "8c708b469c450e613a373b153aec4573bd64468102408198997239ad44df8c21"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 67424,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "living-room-4a06cdbba569.jpg",
+      "read_at_utc": "2026-12-15T04:01:12+00:00",
+      "sha256": "4a06cdbba569770db56ce8b6ca71d8b87c80bf32e3e36d28d44aa3e21a1b1e29"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3166447,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "living-room-fcc4ad0211fc.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:01:24+00:00",
+      "sha256": "fcc4ad0211fc23dcf1c2d5ec83af43c4ed2420580aec3dcf497e634647ca2523"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 146647,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "market-light-913b14339a79.jpg",
+      "read_at_utc": "2026-12-15T04:01:14+00:00",
+      "sha256": "913b14339a796796eeceb2669e427de37455f871bb2cfa50990549282a03afc7"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 25835966,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "market-light-fd87034ce8eb.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:02:51+00:00",
+      "sha256": "fd87034ce8eb7accd5a83df3f8d8cda4b65ca6ba4f07ac4a0bd82b8b5f269bfa"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 252621,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "neon-camera-f2a461cb5a11.jpg",
+      "read_at_utc": "2026-12-15T04:04:08+00:00",
+      "sha256": "f2a461cb5a11f4fc4774ae3996e19d3662da4300f310f4c3a3099c80110d44c8"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 214173,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "orange-stall-b772ba8a692d.jpg",
+      "read_at_utc": "2026-12-15T04:04:08+00:00",
+      "sha256": "b772ba8a692d0ab6fda55902fc008c0c332e9d31095e7c8f823374c5800316e0"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 159303,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "picking-a-record-26253df35aab.jpg",
+      "read_at_utc": "2026-12-15T04:04:02+00:00",
+      "sha256": "26253df35aab5eceec45a0e7fa8fbe64935dbc2c7590365b6c4bb5b0f0702553"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 958179,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "rain-letters-alternate-a6eef0cd0d5f.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:01:21+00:00",
+      "sha256": "a6eef0cd0d5fd331bfbea8db91fcde9e8c1b4d86ba2590287e001eefc8860d57"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 1007240,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "rain-letters-87f101ced31a.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:01:21+00:00",
+      "sha256": "87f101ced31a0ceea464733377cb0ee21cc27029d397ea7da8a8e707aaf78a52"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 197313,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "record-crates-cf4e58c81263.jpg",
+      "read_at_utc": "2026-12-15T04:04:06+00:00",
+      "sha256": "cf4e58c812630623d7cda94353fc8fb500080f3868c179375ee225a3c4eb0fcf"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 69848,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "sofa-wave-e8e76c02d6da.jpg",
+      "read_at_utc": "2026-12-15T04:02:31+00:00",
+      "sha256": "e8e76c02d6da973a97784f7027b6914bc3b722adc2dc3f9f5b419f27c2a2d8fb"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4472307,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "sofa-wave-2b71a62aca50.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:01:24+00:00",
+      "sha256": "2b71a62aca5016b57a25c035dbc5f3532071e575d80a842008d46b525acc9422"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 150729,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "street-camera-53a91653742e.jpg",
+      "read_at_utc": "2026-12-15T04:04:02+00:00",
+      "sha256": "53a91653742e86799adaeb089e36b7e09d1d3f8f6a8257198413f04170a10ec0"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 183207,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "studio-conversation-e7f9421908af.jpg",
+      "read_at_utc": "2026-12-15T04:04:05+00:00",
+      "sha256": "e7f9421908afc1193d35096d9e670b32c90feb372768276ba0956f9390c37d61"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 6877304,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "vinyl-club-4571977ce6e1.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:01:29+00:00",
+      "sha256": "4571977ce6e1f494d65f1c6e14b781f622b7e7f137161e100c6f43a3aa0c9ab1"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 63600,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "window-guitar-14s-f19c16c0431f.jpg",
+      "read_at_utc": "2026-12-15T04:04:02+00:00",
+      "sha256": "f19c16c0431fac8476e0fc15d2232aa82ecd7b21bd68f8b1e44faa5dfa5aad9a"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 11610,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "window-guitar-fc83954e0692.jpg",
+      "read_at_utc": "2026-12-15T04:04:02+00:00",
+      "sha256": "fc83954e0692f7c3ceb4395ede5ecde907695d626fc63cac6ef0a8c2f5cba9f2"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 8746191,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "window-guitar-95f9e49f1768.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-15T04:03:47+00:00",
+      "sha256": "95f9e49f176826219e2bf19f96a4ce5d4188b62b09e663760238c6a78447a464"
+    },
+    {
+      "bucket": "sisi-programs",
+      "path": "programs-v1.json",
+      "bytes": 1745,
+      "sha256": "a66d3db1ba2560eaac3f17dc0f86f340a257d14bfba5628a07359781909203b4",
+      "content_type": "application/json",
+      "http_status": 200,
+      "read_at_utc": "2026-12-15T04:05:54+00:00"
+    }
+  ],
   "provided": 0,
-  "note": "Private bucket and policies confirmed in the Sisi project. Zero user uploads or seed objects at deployment. The concept board and local brand artwork are not community posts.",
+  "note": "The walks bucket remains private for member media. Only editorial programs and the public name-to-revision index are in sisi-programs. No profile, contact, attendance or call records were created.",
   "bucket": "walks",
-  "public": false
+  "public": false,
+  "selection": {
+    "date": "2026-12-15",
+    "state": "published and referenced by iOS",
+    "app_target": false,
+    "storage_objects": 30,
+    "scope": "Editorial room content, separate from member profile photos or calls. No celebrity or influencer was named as a subject in the selected material. Individual public profiles and model releases not independently verified.",
+    "sources": {
+      "4705871": {
+        "source": "https://www.pexels.com/video/man-singing-and-playing-the-guitar-at-home-4705871/",
+        "author": "Artem Podrez",
+        "file": "vid-4705871.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 18245475,
+        "sha256": "52062be49a0c1d8a255419a1911221b556ac8ba3115a2c2c50e9ebc0ad618313",
+        "pixels": [
+          1440,
+          2560
+        ],
+        "seconds": 11.64,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 291,
+        "rate": "25/1"
+      },
+      "5450600": {
+        "source": "https://www.pexels.com/video/woman-looking-back-at-the-camera-5450600/",
+        "author": "Gustavo Fring",
+        "file": "vid-5450600.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 11065050,
+        "sha256": "9a22b07a132c8e7593dacc23f4ce4036aba88a531597a928dce531730e8ca886",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 15.482,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 464,
+        "rate": "30000/1001"
+      },
+      "6565403": {
+        "source": "https://www.pexels.com/video/woman-taking-selfie-while-having-coffee-with-friend-6565403/",
+        "author": "Tim Douglas",
+        "file": "vid-6565403.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 23924715,
+        "sha256": "d1decd4c8da9c432765b7886998a997e3836c02cf153f9964be6fc30750b72a1",
+        "pixels": [
+          2160,
+          3840
+        ],
+        "seconds": 10.01,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 240,
+        "rate": "24000/1001"
+      },
+      "6586073": {
+        "source": "https://www.pexels.com/video/close-up-video-of-a-beautiful-woman-talking-6586073/",
+        "author": "Artem Podrez",
+        "file": "vid-6586073.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 31535994,
+        "sha256": "37c011043111724481a8a1897864f8f606dcb2dafb37f00760bf1104cb886077",
+        "pixels": [
+          2160,
+          3840
+        ],
+        "seconds": 11.133,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 334,
+        "rate": "30/1"
+      },
+      "6863084": {
+        "source": "https://www.pexels.com/photo/a-woman-looking-at-a-vinyl-record-6863084/",
+        "author": "cottonbro studio",
+        "file": "photo-6863084.jpg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 159303,
+        "sha256": "26253df35aab5eceec45a0e7fa8fbe64935dbc2c7590365b6c4bb5b0f0702553",
+        "pixels": [
+          1200,
+          800
+        ]
+      },
+      "6875066": {
+        "source": "https://www.pexels.com/video/woman-listening-on-her-turntable-6875066/",
+        "author": "cottonbro studio",
+        "file": "vid-6875066.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 65246128,
+        "sha256": "4b57d7f8a28e4ace88f3c74284bb398b3d7579557ec10af5db1c31f9e2ff7eff",
+        "pixels": [
+          2160,
+          4096
+        ],
+        "seconds": 33.76,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 844,
+        "rate": "25/1"
+      },
+      "6892899": {
+        "source": "https://www.pexels.com/photo/man-sitting-at-the-table-wearing-headphones-and-talking-to-the-microphone-6892899/",
+        "author": "cottonbro studio",
+        "file": "photo-6892899.jpg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 159451,
+        "sha256": "8c708b469c450e613a373b153aec4573bd64468102408198997239ad44df8c21",
+        "pixels": [
+          1200,
+          1800
+        ]
+      },
+      "6892917": {
+        "source": "https://www.pexels.com/video/man-doing-audio-recording-6892917/",
+        "author": "cottonbro studio",
+        "file": "vid-6892917.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 53059288,
+        "sha256": "6370207a096a4bb33a79f1fb249b35c8ef51a78ecd805f6843b234ae2175074f",
+        "pixels": [
+          2160,
+          4096
+        ],
+        "seconds": 24.72,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 618,
+        "rate": "25/1"
+      },
+      "6954157": {
+        "source": "https://www.pexels.com/photo/smiling-woman-talking-to-microphone-while-recording-podcast-6954157/",
+        "author": "George Milton",
+        "file": "photo-6954157.jpg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 183207,
+        "sha256": "e7f9421908afc1193d35096d9e670b32c90feb372768276ba0956f9390c37d61",
+        "pixels": [
+          1200,
+          1800
+        ]
+      },
+      "7062073": {
+        "source": "https://www.pexels.com/photo/stylish-black-woman-with-photo-camera-in-dark-city-7062073/",
+        "author": "PNW Production",
+        "file": "photo-7062073.jpg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 252621,
+        "sha256": "f2a461cb5a11f4fc4774ae3996e19d3662da4300f310f4c3a3099c80110d44c8",
+        "pixels": [
+          1200,
+          1804
+        ]
+      },
+      "8265165": {
+        "source": "https://www.pexels.com/video/a-woman-singing-while-playing-an-acoustic-guitar-8265165/",
+        "author": "ArtHouse Studio",
+        "file": "vid-8265165.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 35872790,
+        "sha256": "18498823707a7c91afa12594a1c71cc2c06e3c7ecb031ee98530941c9cf55ff2",
+        "pixels": [
+          2160,
+          3840
+        ],
+        "seconds": 17.045,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 426,
+        "rate": "25/1"
+      },
+      "8446806": {
+        "source": "https://www.pexels.com/video/woman-checking-a-fruit-8446806/",
+        "author": "Los Muertos Crew",
+        "file": "vid-8446806.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 6448468,
+        "sha256": "d9ea1fd33b297eb2539dc3d7a282a59c580f1125e6aec13f22d3326baed994c4",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 12.054,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 289,
+        "rate": "24000/1001"
+      },
+      "8446810": {
+        "source": "https://www.pexels.com/video/woman-looking-at-banana-at-the-market-8446810/",
+        "author": "Los Muertos Crew",
+        "file": "vid-8446810.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 5896190,
+        "sha256": "d1ee9dcf69603d036e4370e0fb81249772c0e1b2dd34e76a1764aeefeec9b9ee",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 11.803,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 283,
+        "rate": "24000/1001"
+      },
+      "8688214": {
+        "source": "https://www.pexels.com/video/man-video-recording-himself-8688214/",
+        "author": "ANTONI SHKRABA production",
+        "file": "vid-8688214.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 6472456,
+        "sha256": "9328d2081fdab1efc1e6ca2816f697b14c890bdb68ca8120eb0a4e7c46338f98",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 11.36,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 284,
+        "rate": "25/1"
+      },
+      "9474086": {
+        "source": "https://www.pexels.com/video/a-woman-shopping-in-a-supermarket-with-oranges-9474086/",
+        "author": "Greta Hoffman",
+        "file": "vid-9474086.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 18932067,
+        "sha256": "3e9debb9561fa393713665435dbbaa66dab88dea69a801bfea0c39bb35e75981",
+        "pixels": [
+          2160,
+          3840
+        ],
+        "seconds": 10.01,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 240,
+        "rate": "24000/1001"
+      },
+      "9474105": {
+        "source": "https://www.pexels.com/video/a-woman-is-looking-at-fruits-in-a-supermarket-9474105/",
+        "author": "Greta Hoffman",
+        "file": "vid-9474105.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 18843514,
+        "sha256": "0faf616156b6acc952614704417db3eb9002a86c6c56275615eed1b4cdd6512d",
+        "pixels": [
+          2160,
+          3840
+        ],
+        "seconds": 10.01,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 240,
+        "rate": "24000/1001"
+      },
+      "9475220": {
+        "source": "https://www.pexels.com/photo/a-woman-holding-an-orange-9475220/",
+        "author": "Greta Hoffman",
+        "file": "photo-9475220.jpg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 182185,
+        "sha256": "2513683e745b50939224144a327c3b7b8c9afc1640c99be0f14d0bdcf79e729c",
+        "pixels": [
+          1200,
+          1800
+        ]
+      },
+      "9921183": {
+        "source": "https://www.pexels.com/video/people-walking-on-sidewalk-9921183/",
+        "author": "Evgenij Mikhailov",
+        "file": "vid-9921183.mp4",
+        "terms": "Pexels",
+        "kind": "video",
+        "bytes": 51773279,
+        "sha256": "1fe9bd398588501ef54bced4aa8f4639144c618609739cf2a17b9ac344df60cd",
+        "pixels": [
+          2160,
+          3840
+        ],
+        "seconds": 16.277,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 487,
+        "rate": "30000/1001"
+      },
+      "18999216": {
+        "source": "https://www.pexels.com/photo/portrait-of-woman-holding-a-camera-on-a-street-18999216/",
+        "author": "Matheus Bertelli",
+        "file": "photo-18999216.jpg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 150729,
+        "sha256": "53a91653742e86799adaeb089e36b7e09d1d3f8f6a8257198413f04170a10ec0",
+        "pixels": [
+          1200,
+          1800
+        ]
+      },
+      "34319330": {
+        "source": "https://www.pexels.com/photo/joyful-woman-listening-to-music-in-vinyl-record-store-34319330/",
+        "author": "Zaquia Kadra",
+        "file": "photo-34319330.jpg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 197313,
+        "sha256": "cf4e58c812630623d7cda94353fc8fb500080f3868c179375ee225a3c4eb0fcf",
+        "pixels": [
+          1200,
+          1800
+        ]
+      },
+      "34523109": {
+        "source": "https://www.pexels.com/photo/smiling-woman-at-vibrant-outdoor-fruit-market-34523109/",
+        "author": "Hakim LEVEL",
+        "file": "photo-34523109.jpg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 214173,
+        "sha256": "b772ba8a692d0ab6fda55902fc008c0c332e9d31095e7c8f823374c5800316e0",
+        "pixels": [
+          1200,
+          1800
+        ]
+      },
+      "ease": {
+        "source": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/ease-into-night-lofi-relax-chill/",
+        "title": "Ease into Night",
+        "author": "HoliznaCC0",
+        "file": "night.mp3",
+        "terms": "CC0",
+        "kind": "audio",
+        "bytes": 6076003,
+        "sha256": "24a6b97a0239b252dc2f552584bbcfe767e74bf57c9d6adddc34daa39f45fa96",
+        "seconds": 151.86,
+        "codecs": [
+          "mp3"
+        ]
+      },
+      "drift": {
+        "source": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/peaceful-drift-lofi-nostalgic-calm/",
+        "title": "Peaceful Drift",
+        "author": "HoliznaCC0",
+        "file": "drift.mp3",
+        "terms": "CC0",
+        "kind": "audio",
+        "bytes": 5133283,
+        "sha256": "fc21d359657c8c7d01fbc7a7a28443569d499ebdb893a46761ee1d87bf8b5afb",
+        "seconds": 128.292,
+        "codecs": [
+          "mp3"
+        ]
+      },
+      "market": {
+        "source": "https://commons.wikimedia.org/wiki/File:Market_recorded_audio.ogg",
+        "title": "Market recorded audio",
+        "author": "Aishatu98",
+        "file": "Market_recorded_audio.ogg",
+        "terms": "CC0",
+        "kind": "audio",
+        "bytes": 875091,
+        "sha256": "b4deefa08e1be78986a7ae05c4c5c661f017205d8ba65e33641491575e6a16e7",
+        "seconds": 105.349,
+        "codecs": [
+          "vorbis"
+        ]
+      },
+      "rain": {
+        "source": "https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg",
+        "title": "Rain against the window",
+        "author": "cori",
+        "file": "Rain_against_the_window.ogg",
+        "terms": "Public domain (source page)",
+        "kind": "audio",
+        "bytes": 1208332,
+        "sha256": "85be295e9936fbf003ae5dbc0e106b77e60854ea4b19bfb7b232420f291a737e",
+        "seconds": 81.659,
+        "codecs": [
+          "vorbis"
+        ]
+      },
+      "voice-dj": {
+        "source": "https://librivox.org/the-rainy-day-by-henry-wadsworth-longfellow/",
+        "title": "The Rainy Day · 06",
+        "author": "Henry Wadsworth Longfellow / Drew Johnson",
+        "file": "voice-dj.mp3",
+        "terms": "LibriVox (US public domain)",
+        "kind": "audio",
+        "bytes": 1117744,
+        "sha256": "bf7df4801bb3e4600719d063f59d01f935dbe18a23ea8132b762aebca7d7a249",
+        "seconds": 69.521,
+        "codecs": [
+          "mp3"
+        ]
+      },
+      "voice-dmr": {
+        "source": "https://librivox.org/the-rainy-day-by-henry-wadsworth-longfellow/",
+        "title": "The Rainy Day · 08",
+        "author": "Henry Wadsworth Longfellow / Deena Rhoads",
+        "file": "voice-dmr.mp3",
+        "terms": "LibriVox (US public domain)",
+        "kind": "audio",
+        "bytes": 1046659,
+        "sha256": "c4b7c82b63a84a1a936514a9b6201fc900e474d61b941290c763dd1429e5a63a",
+        "seconds": 65.063,
+        "codecs": [
+          "mp3"
+        ]
+      }
+    },
+    "source_terms": {
+      "Pexels": "https://www.pexels.com/license/",
+      "Pexels terms": "https://www.pexels.com/terms-of-service/",
+      "CC0": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "LibriVox": "https://librivox.org/the-rainy-day-by-henry-wadsworth-longfellow/"
+    },
+    "processing": {
+      "Episodes": "H.264 fast start, CRF 19, AAC 160 kb/s. Source frame rates and full frame counts preserved. Ambient and instrumental layers mixed separately.",
+      "Radio": "AAC 192 kb/s stereo music, 100 kb/s mono voice.",
+      "Clips": "H.264 fast start, CRF 20, native aspect ratio. No added or synthesized dialogue.",
+      "Frames": "First decoded video frame, JPEG q2, 720 px wide. Optional second image for the curtain opening at 14 seconds.",
+      "Portraits": "Separate editorial selections. No role or account assigned."
+    },
+    "inspection": "Decoded media, inspected sample frames and stills and measured audio levels. No app run or listening review.",
+    "source_bytes": 364271508,
+    "output_bytes": 107349086,
+    "output_count": 30,
+    "reduction_percent": 70.5
+  },
+  "programs": {
+    "bucket": "sisi-programs",
+    "public": true,
+    "catalog": "programs-v1.json",
+    "media_count": 30,
+    "catalog_count": 1,
+    "verified": "Full anonymous HTTPS reads match MIME type, byte length and SHA-256. All nine MP4 and three M4A objects also returned HTTP 206 with matching Content-Range and bytes for the first and last 1024 bytes. Index matches every verified key. No client playback run.",
+    "credits": "StationPage identifies HoliznaCC0, Henry Wadsworth Longfellow, Drew Johnson and Deena Rhoads. The selection section records source details and terms."
+  }
 }

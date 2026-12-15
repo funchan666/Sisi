@@ -52,6 +52,7 @@ final class CallPage: MemberPage {
     private let owner: String
     private let status = Print.text("Waiting to connect…", size: 20, weight: .bold, color: .paper)
     private let commands = Print.column([], gap: 12)
+    private lazy var optionsRow = adaptive([])
     private var deadline: Date?
     private var timeout: Task<Void, Never>?
     private var mic = false
@@ -77,21 +78,34 @@ final class CallPage: MemberPage {
         switch target {
         case .member(let person):
             title = kind.title
-            portrait = Print.art(UIImage(named: "Walker"), ratio: kind == .voice ? 0.46 : 0.71, fit: true)
+            portrait = UIImageView(image: UIImage(named: "Walker"))
+            portrait.contentMode = .scaleAspectFit
             if let avatar = person.avatar { photo(avatar, in: portrait) }
         case .room(let station):
             title = kind == .video ? "Video room" : "Voice room"
-            portrait = Print.art(UIImage(named: station.cover), ratio: kind == .voice ? 0.68 : 0.94)
+            portrait = ProgramPhoto(station.cover, tint: station.theme, label: station.name)
         }
+        portrait.clipsToBounds = true
+        portrait.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        portrait.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         header(title)
         portrait.layer.cornerRadius = 12
         body.addArrangedSubview(portrait)
+        let scale: CGFloat
+        if case .room = target { scale = 0.93 }
+        else { scale = kind == .voice ? 0.53 : 0.78 }
+        let height = portrait.heightAnchor.constraint(equalTo: portrait.widthAnchor, multiplier: scale)
+        height.priority = UILayoutPriority(740)
+        NSLayoutConstraint.activate([height, portrait.heightAnchor.constraint(
+            lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor, multiplier: 0.34)])
         let name = Print.display(target.name, size: 33, color: .paper)
         name.textAlignment = .center
         status.textAlignment = .center
         body.addArrangedSubview(Print.column([name, status], gap: 5))
         body.addArrangedSubview(commands)
         waitingControls()
+        NotificationCenter.default.addObserver(self, selector: #selector(updateMotion),
+                                               name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -106,11 +120,23 @@ final class CallPage: MemberPage {
         super.viewWillDisappear(animated)
         timeout?.cancel()
         timeout = nil
+        status.layer.removeAllAnimations()
+        status.alpha = 1
+    }
+
+    @objc private func updateMotion() {
+        status.layer.removeAllAnimations()
+        status.alpha = 1
+        guard !finished, viewIfLoaded?.window != nil, !UIAccessibility.isReduceMotionEnabled else { return }
+        UIView.animate(withDuration: 1.1, delay: 0, options: [.repeat, .autoreverse, .allowUserInteraction]) {
+            self.status.alpha = 0.68
+        }
     }
 
     private func scheduleTimeout() {
         timeout?.cancel()
         guard let deadline else { return }
+        updateMotion()
         let wait = max(0, deadline.timeIntervalSinceNow)
         timeout = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(wait)) }
@@ -149,7 +175,9 @@ final class CallPage: MemberPage {
                 [weak self] in self?.videoOnJoin.toggle(); self?.waitingControls()
             })
         }
-        commands.addArrangedSubview(Print.row(toggles, gap: 8))
+        optionsRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        toggles.forEach { optionsRow.addArrangedSubview($0) }
+        commands.addArrangedSubview(optionsRow)
         let stop = Print.text("Hang up", size: 19, weight: .heavy, color: .ink)
         let stopFace = Print.sideBySide(stop, art: "CallEnd", width: 53, leading: true)
         commands.addArrangedSubview(PrintAction(Print.inset([stopFace], on: .petal, pad: 7), label: "Hang up") {
@@ -167,6 +195,7 @@ final class CallPage: MemberPage {
 
     private func finish() {
         finished = true
+        updateMotion()
         status.text = "Couldn’t connect"
         commands.arrangedSubviews.forEach { $0.removeFromSuperview() }
         commands.addArrangedSubview(Print.button("Try again", orange: true) { [weak self] in

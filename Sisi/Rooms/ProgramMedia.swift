@@ -1,0 +1,173 @@
+import UIKit
+
+/// A room has a permanent identity. Its current pictures and recordings come
+/// from one public directory, separate from all signed member media.
+@MainActor
+enum ProgramMedia {
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = URLCache(memoryCapacity: 32 * 1024 * 1024, diskCapacity: 0, directory: nil)
+        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForResource = 30
+        config.httpShouldSetCookies = false
+        config.urlCredentialStorage = nil
+        return URLSession(configuration: config)
+    }()
+    private static var pending: Task<[String: String], Error>?
+
+    // Coalesce simultaneous room tiles. Never persist the directory or use a
+    // stale directory on failure. Only versioned JPEGs use the HTTP cache.
+    private static func directory(in base: URL) async throws -> [String: String] {
+        if let pending { return try await pending.value }
+        let task = Task {
+            let url = base.appendingPathComponent("programs-v1.json")
+            let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse, http.url == url,
+                  http.statusCode == 200, http.mimeType == "application/json",
+                  data.count < 64 * 1024 else { throw URLError(.badServerResponse) }
+            return try JSONDecoder().decode([String: String].self, from: data)
+        }
+        pending = task
+        defer { pending = nil }
+        return try await task.value
+    }
+
+    static func url(for file: String) async throws -> URL {
+        guard let host = Bundle.main.infoDictionary?["CloudHost"] as? String,
+              host.hasSuffix(".supabase.co"),
+              let base = URL(string: "https://\(host)/storage/v1/object/public/sisi-programs/"),
+              base.host == host else { throw URLError(.badURL) }
+        let entries = try await directory(in: base)
+        try Task.checkCancellation()
+        // Remote values can only select a revision of the requested filename.
+        let name = file as NSString
+        let prefix = name.deletingPathExtension + "-"
+        let suffix = "." + name.pathExtension
+        guard let key = entries[file], key.hasPrefix(prefix), key.hasSuffix(suffix),
+              key.count == prefix.count + 12 + suffix.count,
+              key.dropFirst(prefix.count).dropLast(suffix.count).allSatisfy({ $0.isASCII && $0.isHexDigit })
+        else { throw URLError(.resourceUnavailable) }
+        return base.appendingPathComponent(key)
+    }
+
+    static func photo(_ file: String, pixels: CGFloat) async throws -> UIImage {
+        let url = try await Self.url(for: file)
+        let (data, response) = try await session.data(from: url)
+        try Task.checkCancellation()
+        guard let http = response as? HTTPURLResponse, http.url == url, http.statusCode == 200,
+              http.mimeType == "image/jpeg", data.count <= 2 * 1024 * 1024,
+              let image = await UIImage(data: data)?.byPreparingThumbnail(ofSize: CGSize(width: pixels, height: pixels))
+        else { throw URLError(.cannotDecodeContentData) }
+        return image
+    }
+}
+
+final class ProgramPhoto: UIImageView {
+    private struct Request: Hashable {
+        let file: String
+        let pixels: CGFloat
+    }
+    // Several invitations can show the same room in a single thread.
+    private typealias Batch = (task: Task<Void, Never>, views: NSHashTable<ProgramPhoto>)
+    private static var pending: [Request: Batch] = [:]
+    private static let missing = NSHashTable<ProgramPhoto>.weakObjects()
+    private let request: Request
+    private let message = Print.text("", size: 14, weight: .semibold, color: .ink)
+    private lazy var retry = Print.link("Reload photos", ink: .ink) { [weak self] in
+        guard let window = self?.window else { return }
+        for photo in ProgramPhoto.missing.allObjects where photo.window === window { photo.reloadIfNeeded() }
+    }
+
+    init(_ file: String, tint: UIColor, ratio: CGFloat? = nil, pixels: CGFloat = 880,
+         label: String? = nil) {
+        request = Request(file: file, pixels: pixels)
+        super.init(frame: .zero)
+        contentMode = .scaleAspectFill
+        clipsToBounds = true
+        backgroundColor = tint
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        if let ratio { heightAnchor.constraint(equalTo: widthAnchor, multiplier: ratio).isActive = true }
+        isAccessibilityElement = label != nil
+        accessibilityLabel = label
+        message.textAlignment = .center
+        message.adjustsFontSizeToFitWidth = true
+        message.minimumScaleFactor = 0.72
+        message.numberOfLines = 1
+        message.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(message)
+        NSLayoutConstraint.activate([
+            message.centerXAnchor.constraint(equalTo: centerXAnchor),
+            message.centerYAnchor.constraint(equalTo: centerYAnchor),
+            message.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.92)
+        ])
+        isUserInteractionEnabled = label != nil
+        if label != nil {
+            // Standalone photographs support retry. Card artwork leaves taps
+            // to its room or episode button, including while offline.
+            retry.isHidden = true
+            retry.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(retry)
+            NSLayoutConstraint.activate([
+                retry.centerXAnchor.constraint(equalTo: centerXAnchor),
+                retry.centerYAnchor.constraint(equalTo: centerYAnchor),
+                retry.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor)
+            ])
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(reloadIfNeeded),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else {
+            if let batch = Self.pending[request] {
+                batch.views.remove(self)
+                if batch.views.allObjects.isEmpty {
+                    batch.task.cancel()
+                    Self.pending[request] = nil
+                }
+            }
+            return
+        }
+        reload()
+    }
+
+    @objc private func reloadIfNeeded() {
+        if window != nil, image == nil { reload() }
+    }
+
+    private func reload() {
+        Self.missing.remove(self)
+        if isUserInteractionEnabled {
+            retry.isHidden = true
+            isAccessibilityElement = true
+        }
+        if image == nil { message.text = "Loading…" }
+        if let batch = Self.pending[request] {
+            batch.views.add(self)
+            return
+        }
+        let views = NSHashTable<ProgramPhoto>.weakObjects()
+        views.add(self)
+        let task = Task { [request] in
+            let photo = try? await ProgramMedia.photo(request.file, pixels: request.pixels)
+            guard !Task.isCancelled else { return }
+            Self.pending[request] = nil
+            for view in views.allObjects { view.display(photo) }
+        }
+        Self.pending[request] = (task, views)
+    }
+
+    private func display(_ photo: UIImage?) {
+        image = photo
+        if photo == nil { Self.missing.add(self) }
+        message.text = nil
+        if isUserInteractionEnabled {
+            isAccessibilityElement = photo != nil
+            retry.isHidden = photo != nil
+        } else if photo == nil { message.text = "Photo unavailable" }
+    }
+}

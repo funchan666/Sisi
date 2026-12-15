@@ -4,6 +4,10 @@ import CryptoKit
 import WebKit
 
 final class AccountPage: WalkPage, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    // A guest can continue into an inbox after sign-in. Carry only the chosen
+    // program or color, never a guest draft, photo or book.
+    var inboxAfterSignIn = false
+    var invitationAfterSignIn: SocialInvite?
     override var stock: UIColor { .peachPaper }
     private let email = Print.field("Email")
     private let password = Print.field("Password")
@@ -120,7 +124,11 @@ final class AccountPage: WalkPage, ASAuthorizationControllerDelegate, ASAuthoriz
     }
     private func reset() {
         password.text = nil
-        navigationController?.setViewControllers([WallPage()], animated:true)
+        var next: [UIViewController] = [WallPage()]
+        if cloud.user != nil, inboxAfterSignIn {
+            next.append(InboxPage(invite: invitationAfterSignIn))
+        }
+        navigationController?.setViewControllers(next, animated:true)
     }
     private func exitAccount(_ delete: Bool) {
         notice(delete ? "Delete your account?" : "Sign out?",

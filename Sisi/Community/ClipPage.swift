@@ -4,15 +4,26 @@ import AVFoundation
 final class ClipPage: MemberPage {
     private let player: AVPlayer
     private let movie: AVPlayerLayer
+    private let screen = UIView()
     private var post: WallCard?
     private var progress: Any?
     private var first = true
     private var playback: NSKeyValueObservation?
-    init(_ url: URL, post: WallCard? = nil) {
+    private var readiness: NSKeyValueObservation?
+    private let program: String?
+    private let source: URL
+    private let silent: Bool
+    private let time = Print.text("Loading clip…", size: 15, color: .paper, mono: true)
+    private lazy var play = Print.link("Pause", ink: .paper) { [weak self] in self?.togglePlayback() }
+
+    init(_ url: URL, post: WallCard? = nil, program: String? = nil, silent: Bool = false) {
         let clip = AVPlayer(url:url)
+        self.source = url
+        self.silent = silent
         player = clip
         movie = AVPlayerLayer(player:clip)
         self.post = post
+        self.program = program
         super.init(nibName:nil,bundle:nil)
         dark = true
     }
@@ -20,27 +31,39 @@ final class ClipPage: MemberPage {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        movie.videoGravity = .resizeAspectFill
-        view.layer.insertSublayer(movie,at:0)
+        movie.videoGravity = program == nil ? .resizeAspectFill : .resizeAspect
         let controls = Print.column([],gap:5)
         controls.backgroundColor = .ink
-        let back = Print.link(" Back", ink:.paper,icon:"Return") { [weak self] in self?.pop() }
-        let play = Print.link("Pause",ink:.paper) { [weak self] in
-            guard let self else { return }
-            if self.player.timeControlStatus == .paused {
-                if let duration = self.player.currentItem?.duration.seconds,
-                   self.player.currentTime().seconds >= duration-0.1 { self.player.seek(to:.zero) }
-                self.player.play()
-            } else { self.player.pause() }
+        var buttons = [play]
+        if let program {
+            header(program)
+            // Keep portrait films and their controls separate on narrow or folded screens.
+            screen.layer.addSublayer(movie)
+            body.addArrangedSubview(screen)
+            let natural = screen.heightAnchor.constraint(equalTo: screen.widthAnchor, multiplier: 16.0 / 9.0)
+            natural.priority = UILayoutPriority(740)
+            NSLayoutConstraint.activate([
+                natural, screen.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor,
+                                                        multiplier: 0.66)
+            ])
+            let kind = Print.text(silent ? "Silent short" : "Replay", size: 16, weight: .bold, color: .lemonade)
+            kind.textAlignment = .center
+            controls.addArrangedSubview(kind)
+        } else {
+            view.layer.insertSublayer(movie, at: 0)
+            let back = Print.link(" Back", ink: .paper, icon: "Return") { [weak self] in self?.pop() }
+            buttons.insert(back, at: 0)
         }
-        let mute = Print.link("Mute",ink:.paper) {}
-        mute.addAction(UIAction { [weak self, weak mute] _ in
-            guard let self else { return }
-            self.player.isMuted.toggle()
-            mute?.setTitle(self.player.isMuted ? "Unmute" : "Mute",for:.normal)
-        },for:.touchUpInside)
-        controls.addArrangedSubview(adaptive([back,play,mute]))
-        let time = Print.text("Loading clip…",size:15,color:.paper,mono:true)
+        if !silent {
+            let mute = Print.link("Mute",ink:.paper) {}
+            mute.addAction(UIAction { [weak self, weak mute] _ in
+                guard let self else { return }
+                self.player.isMuted.toggle()
+                mute?.setTitle(self.player.isMuted ? "Unmute" : "Mute",for:.normal)
+            },for:.touchUpInside)
+            buttons.append(mute)
+        }
+        controls.addArrangedSubview(adaptive(buttons))
         time.textAlignment = .center
         let seek: (Double) -> Void = { [weak self] delta in
             guard let self, let duration = self.player.currentItem?.duration.seconds, duration.isFinite else { return }
@@ -67,28 +90,62 @@ final class ClipPage: MemberPage {
             controls.addArrangedSubview(adaptive(items))
         }
         body.addArrangedSubview(controls)
-        playback = player.observe(\.timeControlStatus,options:[.initial,.new]) { player,_ in
-            Task { @MainActor [weak play] in play?.setTitle(player.timeControlStatus == .paused ? "Play" : "Pause", for:.normal) }
+        observeItem()
+        playback = player.observe(\.timeControlStatus,options:[.initial,.new]) { [weak self] _,_ in
+            Task { @MainActor [weak self] in self?.displayState() }
         }
-        progress = player.addPeriodicTimeObserver(forInterval:CMTime(seconds:0.3,preferredTimescale:600),queue:.main) { [weak self,weak time] now in
-            guard let item = self?.player.currentItem else { return }
-            if item.status == .failed { time?.text = "Clip unavailable"; return }
-            if now.seconds.isFinite && item.duration.seconds.isFinite {
-                time?.text = "\(Int(now.seconds)) / \(Int(item.duration.seconds))s"
+        progress = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.3, preferredTimescale: 600),
+                                                  queue: .main) { [weak self] now in
+            Task { @MainActor [weak self] in
+                guard let self, let item = self.player.currentItem, item.status == .readyToPlay,
+                      now.seconds.isFinite, item.duration.seconds.isFinite else { return }
+                self.time.text = "\(Int(now.seconds)) / \(Int(item.duration.seconds.rounded()))s"
             }
         }
         NotificationCenter.default.addObserver(self,selector:#selector(stop),name:UIApplication.willResignActiveNotification,object:nil)
+    }
+
+    private func observeItem() {
+        readiness = player.currentItem?.observe(\.status, options: [.initial, .new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in self?.displayState() }
+        }
+    }
+
+    private func displayState() {
+        if player.currentItem?.status == .failed {
+            play.setTitle("Retry", for: .normal)
+            time.text = "Clip unavailable"
+        } else {
+            play.setTitle(player.timeControlStatus == .paused ? "Play" : "Pause", for: .normal)
+        }
+    }
+
+    private func togglePlayback() {
+        if player.currentItem?.status == .failed {
+            time.text = "Loading clip…"
+            player.replaceCurrentItem(with: AVPlayerItem(url: source))
+            observeItem()
+        } else if player.timeControlStatus != .paused {
+            player.pause()
+            return
+        } else if let duration = player.currentItem?.duration.seconds, duration.isFinite,
+                  player.currentTime().seconds >= duration - 0.1 {
+            player.seek(to: .zero)
+        }
+        player.play()
     }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        movie.frame = view.bounds
+        movie.frame = program == nil ? view.bounds : screen.bounds
         CATransaction.commit()
     }
     override func viewDidAppear(_ animated:Bool) {
         super.viewDidAppear(animated)
-        if first { first = false; player.play() }
+        guard first else { return }
+        first = false
+        if UIApplication.shared.applicationState == .active { player.play() }
     }
     @objc private func stop() { player.pause() }
     override func viewWillDisappear(_ animated: Bool) {

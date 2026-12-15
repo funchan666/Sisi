@@ -341,6 +341,7 @@ private final class GamePage: WalkPage {
             guard let self else { return }
             self.hunt(self.board.target)
         })
+        body.addArrangedSubview(inviteToWalk(board.target))
     }
 
     private func start(_ level: Int) {

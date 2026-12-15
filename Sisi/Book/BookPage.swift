@@ -179,6 +179,7 @@ final class CardPage: HuntPage {
             body.addArrangedSubview(Print.text(walk.quest.clue))
             body.addArrangedSubview(sources(for: walk))
             body.addArrangedSubview(Print.text("Your first photo starts a new page in My book. Today’s challenge stays separate.", size: 15))
+            body.addArrangedSubview(inviteToWalk(shade))
             return
         }
         body.addArrangedSubview(triptych(walk, compact: false))
@@ -206,6 +207,7 @@ final class CardPage: HuntPage {
                 body.addArrangedSubview(Print.button("Copy colors", orange: true, action: copy))
             }
         }
+        body.addArrangedSubview(inviteToWalk(walk.quest.target))
         body.addArrangedSubview(city)
         body.addArrangedSubview(Print.link("Save city") { [weak self] in
             guard let self, let updated = self.saveCity(walk) else { return }

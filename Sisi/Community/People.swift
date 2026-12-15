@@ -98,10 +98,26 @@ final class BlockedPage: MemberPage {
 }
 
 final class InboxPage: MemberPage {
+    private let invite: SocialInvite?
+    weak var radio: StationPage?
+    init(invite: SocialInvite? = nil) {
+        self.invite = invite
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { return nil }
     override var stock: UIColor { .streetPaper }
     override func refresh() {
         clear()
-        header("Messages")
+        header(invite == nil ? "Messages" : "Invite a friend")
+        if let stop = radio?.stopControl() { body.addArrangedSubview(stop) }
+        if let invite {
+            body.addArrangedSubview(invite.heading())
+            body.addArrangedSubview(Print.text("Pick a conversation and review the message before sending.", size: 15))
+            body.addArrangedSubview(Print.link("Copy invitation") { [weak self] in
+                UIPasteboard.general.string = invite.invitation
+                self?.notice("Invitation copied", invite.invitation)
+            })
+        }
         body.addArrangedSubview(Print.link("Refresh") { [weak self] in self?.refresh() })
         performWork { [weak self] in
             guard let self else { return }
@@ -119,7 +135,10 @@ final class InboxPage: MemberPage {
                 message.lineBreakMode = .byTruncatingTail
                 let letter = Print.inset([name, message], on: item.unread > 0 ? .lemonade : .paper)
                 self.body.addArrangedSubview(PrintAction(letter, label: label, detail: item.body) { [weak self] in
-                    self?.push(ChatPage(item.user_id, item.name))
+                    guard let self else { return }
+                    let chat = ChatPage(item.user_id, item.name, invite: self.invite)
+                    chat.radio = self.radio
+                    self.push(chat)
                 })
             }
         }
@@ -130,6 +149,7 @@ final class ChatPage: MemberPage {
     override var stock: UIColor { .streetPaper }
     private let id: UUID
     private let name: String
+    private let music = Print.column([], gap: 0)
     private let draft = Print.field("Message")
     private let history = Print.column([])
     private let status = Print.text("",size:15,weight:.bold)
@@ -137,12 +157,15 @@ final class ChatPage: MemberPage {
     private var key = UUID()
     private var updates: Task<Void,Never>?
     private let owner: String
+    private let invite: SocialInvite?
+    weak var radio: StationPage?
     private var draftFile: URL {
         URL.applicationSupportDirectory.appending(path: "Walks-v1/\(owner)/\(id).draft")
     }
-    init(_ id:UUID,_ name:String) {
+    init(_ id: UUID, _ name: String, invite: SocialInvite? = nil) {
         self.id = id
         self.name = name
+        self.invite = invite
         owner = ColorBook.shared.owner
         super.init(nibName:nil,bundle:nil)
     }
@@ -152,20 +175,55 @@ final class ChatPage: MemberPage {
         super.viewDidLoad()
         header(name)
         body.addArrangedSubview(callButtons(for: id))
+        if radio != nil { body.addArrangedSubview(music) }
         if let data = try? Data(contentsOf:draftFile),
            let content = try? JSONDecoder().decode([String:String].self,from:data) {
             draft.text = content["text"]
             key = UUID(uuidString:content["key"] ?? "") ?? UUID()
         }
         draft.addAction(UIAction { [weak self] _ in self?.key = UUID(); self?.storeDraft() },for:.editingChanged)
+        if let invite {
+            if draft.text?.isEmpty != false {
+                self.appendInvite(invite)
+            } else if draft.text?.hasSuffix(invite.invitation) != true {
+                body.addArrangedSubview(Print.link("Add \(invite.name) to draft") { [weak self] in
+                    self?.appendInvite(invite)
+                })
+            }
+        }
         body.addArrangedSubview(status)
         body.addArrangedSubview(draft)
         body.addArrangedSubview(Print.button("Send",orange:true) { [weak self] in self?.send() })
+        body.addArrangedSubview(Print.link("Invite to a room or walk") { [weak self] in self?.chooseInvite() })
         body.addArrangedSubview(adaptive([
             Print.link("Profile") { [weak self] in guard let self else { return }; self.push(ProfilePage(self.id)) },
             Print.link("Block") { [weak self] in guard let self else { return }; self.block(self.id) }
         ]))
         body.addArrangedSubview(history)
+    }
+    private func chooseInvite() {
+        guard presentedViewController == nil, owner == book.owner else { return }
+        view.endEditing(true)
+        let page = WalkPage()
+        page.loadViewIfNeeded()
+        page.body.addArrangedSubview(Print.display("Invite to…", size: 30))
+        page.body.addArrangedSubview(Print.text("Choose a room or today’s color to add to your message."))
+        let choices = [SocialInvite.color(ColorQuest.today().target)] + Station.allCases.map(SocialInvite.room)
+        for choice in choices {
+            page.body.addArrangedSubview(PrintAction(choice.heading(), label: choice.name) { [weak self, weak page] in
+                page?.dismiss(animated: true) { self?.appendInvite(choice) }
+            })
+        }
+        page.body.addArrangedSubview(Print.link("Cancel") { [weak page] in page?.dismiss(animated: true) })
+        page.sheetPresentationController?.detents = [.large()]
+        present(page, animated: true)
+    }
+    private func appendInvite(_ choice: SocialInvite) {
+        let current = draft.text ?? ""
+        guard !current.hasSuffix(choice.invitation) else { return }
+        draft.text = current.isEmpty ? choice.invitation : current + "  " + choice.invitation
+        key = UUID()
+        storeDraft()
     }
     private func storeDraft() {
         guard owner == book.owner else { return }
@@ -175,11 +233,18 @@ final class ChatPage: MemberPage {
             try data.write(to:draftFile,options:[.atomic,.completeFileProtection])
         } catch { status.text = "Couldn’t save your draft." }
     }
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        let next = transitionCoordinator?.viewController(forKey: .to) ?? navigationController?.topViewController
+        if !(next is InboxPage) { radio?.stopRadio() }
+    }
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         updates?.cancel()
     }
     override func refresh() {
+        music.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if let stop = radio?.stopControl() { music.addArrangedSubview(stop) }
         updates?.cancel()
         updates = Task { [weak self] in
             while !Task.isCancelled {
@@ -208,6 +273,14 @@ final class ChatPage: MemberPage {
                     by.textAlignment = mine ? .right : .left
                     let note = Print.inset([by, Print.text(line.body, color: .ink)], on: mine ? .spearmint : .paper)
                     history.addArrangedSubview(note)
+                    if let choice = SocialInvite.read(line.body) {
+                        history.addArrangedSubview(PrintAction(choice.heading(), label: "Open " + choice.name) { [weak self] in
+                            switch choice {
+                            case .room(let room): self?.push(StationPage(room))
+                            case .color(let shade): self?.hunt(shade)
+                            }
+                        })
+                    }
                     if !mine {
                         history.addArrangedSubview(Print.link("Report message") { [weak self] in self?.report("message",id:line.id) })
                     }

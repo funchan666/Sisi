@@ -50,7 +50,17 @@
     "Photo roll",
     "City index",
     "City collection",
-    "My scores"
+    "My scores",
+    "Rooms",
+    "Video room",
+    "Voice room",
+    "Saved rooms",
+    "Video call",
+    "Voice call",
+    "Connection unavailable",
+    "Invite a friend",
+    "Invite to",
+    "Episode replay"
   ],
   "assets": [
     {
@@ -141,16 +151,17 @@
     {
       "id": "Camera",
       "role": "camera",
-      "screen": "Today, Card, Palette studio",
+      "screen": "City wall, Today, Card, Palette studio",
       "source_file": "assets/brand/kit.png",
       "runtime_asset": "Sisi/Resources/Art.xcassets/Camera.imageset/Camera.png",
-      "purpose": "Take a photograph",
+      "purpose": "Open today’s walk or take a photograph",
       "interactive": true,
-      "action_route": "Take a photo",
+      "action_route": "Today, Take a photo",
       "generated_with": "imagegen/gpt-image-2",
       "referenced_by": [
         "Sisi/Hunt/MediaPage.swift",
-        "Sisi/Play/PaletteStudio.swift"
+        "Sisi/Play/PaletteStudio.swift",
+        "Sisi/Community/CityWall.swift"
       ]
     },
     {
@@ -182,13 +193,14 @@
       "generated_with": "imagegen/gpt-image-2",
       "referenced_by": [
         "Sisi/App/WalkPage.swift",
-        "Sisi/Community/ClipPage.swift"
+        "Sisi/Community/ClipPage.swift",
+        "Sisi/Hunt/TodayPage.swift"
       ]
     },
     {
       "id": "FieldMap",
       "role": "illustration",
-      "screen": "Today, Free walk",
+      "screen": "Today, Explore & play, Free walk, Invite a friend, Chat",
       "source_file": "assets/brand/play.png",
       "runtime_asset": "Sisi/Resources/Art.xcassets/FieldMap.imageset/FieldMap.png",
       "purpose": "A pigeon reads a street map to lead into the walks and games.",
@@ -197,7 +209,8 @@
       "generated_with": "imagegen/gpt-image-2",
       "referenced_by": [
         "Sisi/Hunt/TodayPage.swift",
-        "Sisi/Book/BookPage.swift"
+        "Sisi/Book/BookPage.swift",
+        "Sisi/Rooms/Stations.swift"
       ]
     },
     {
@@ -337,15 +350,14 @@
     {
       "id": "Town",
       "role": "illustration",
-      "screen": "Today, Book, City index",
+      "screen": "Book, City index",
       "source_file": "assets/brand/stickers.png",
       "runtime_asset": "Sisi/Resources/Art.xcassets/Town.imageset/Town.png",
       "purpose": "Neighborhood rooftops",
       "interactive": true,
-      "action_route": "City wall, City index",
+      "action_route": "City index",
       "generated_with": "imagegen/gpt-image-2",
       "referenced_by": [
-        "Sisi/Hunt/TodayPage.swift",
         "Sisi/Book/BookPage.swift",
         "Sisi/Book/PhotoRoll.swift"
       ]
@@ -353,16 +365,17 @@
     {
       "id": "Walker",
       "role": "illustration",
-      "screen": "Today, Account",
+      "screen": "Today, Account, Video call, Voice call",
       "source_file": "assets/brand/stickers.png",
       "runtime_asset": "Sisi/Resources/Art.xcassets/Walker.imageset/Walker.png",
-      "purpose": "Pigeon portrait for account navigation",
+      "purpose": "Account navigation and default portrait for members without a profile photo",
       "interactive": true,
       "action_route": "Account, My profile",
       "generated_with": "imagegen/gpt-image-2",
       "referenced_by": [
         "Sisi/Hunt/TodayPage.swift",
-        "Sisi/Community/AccountPage.swift"
+        "Sisi/Community/AccountPage.swift",
+        "Sisi/Rooms/CallPage.swift"
       ]
     },
     {
@@ -466,9 +479,120 @@
         "Sisi/Book/BookPage.swift",
         "Sisi/Play/ExplorePage.swift"
       ]
+    },
+    {
+      "id": "CallVoice",
+      "role": "illustration",
+      "screen": "Profile, Chat",
+      "source_file": "assets/brand/call-buttons.png",
+      "runtime_asset": "Sisi/Resources/Art.xcassets/CallVoice.imageset/CallVoice.png",
+      "purpose": "Hand-inked handset",
+      "interactive": true,
+      "action_route": "Voice call",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "Sisi/Rooms/CallPage.swift",
+        "Sisi/Community/People.swift"
+      ]
+    },
+    {
+      "id": "CallVideo",
+      "role": "illustration",
+      "screen": "Profile, Chat, Video room, Video call",
+      "source_file": "assets/brand/call-buttons.png",
+      "runtime_asset": "Sisi/Resources/Art.xcassets/CallVideo.imageset/CallVideo.png",
+      "purpose": "Camera sticker for video invitations and settings",
+      "interactive": true,
+      "action_route": "Video call, Video on join",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "Sisi/Rooms/CallPage.swift",
+        "Sisi/Community/People.swift",
+        "Sisi/Rooms/StationPage.swift"
+      ]
+    },
+    {
+      "id": "CallSpeaker",
+      "role": "illustration",
+      "screen": "Voice call, Video call, Voice room, Video room",
+      "source_file": "assets/brand/call-buttons.png",
+      "runtime_asset": "Sisi/Resources/Art.xcassets/CallSpeaker.imageset/CallSpeaker.png",
+      "purpose": "Audio output preference",
+      "interactive": true,
+      "action_route": "Speaker or earpiece on join",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "Sisi/Rooms/CallPage.swift"
+      ]
+    },
+    {
+      "id": "CallMic",
+      "role": "illustration",
+      "screen": "Voice call, Video call, Voice room, Video room",
+      "source_file": "assets/brand/call-buttons.png",
+      "runtime_asset": "Sisi/Resources/Art.xcassets/CallMic.imageset/CallMic.png",
+      "purpose": "Microphone preference",
+      "interactive": true,
+      "action_route": "Mic on or off on join",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "Sisi/Rooms/CallPage.swift"
+      ]
+    },
+    {
+      "id": "CallEnd",
+      "role": "illustration",
+      "screen": "Voice call, Video call, Voice room, Video room",
+      "source_file": "assets/brand/call-buttons.png",
+      "runtime_asset": "Sisi/Resources/Art.xcassets/CallEnd.imageset/CallEnd.png",
+      "purpose": "Cancel an outstanding wait",
+      "interactive": true,
+      "action_route": "Hang up",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "Sisi/Rooms/CallPage.swift"
+      ]
+    },
+    {
+      "id": "Headphones",
+      "role": "illustration",
+      "screen": "Today, Rooms, Voice room",
+      "source_file": "assets/brand/call-buttons.png",
+      "runtime_asset": "Sisi/Resources/Art.xcassets/Headphones.imageset/Headphones.png",
+      "purpose": "Illustrated headphones for room discovery",
+      "interactive": true,
+      "action_route": "Rooms",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "Sisi/Hunt/TodayPage.swift",
+        "Sisi/Rooms/Stations.swift",
+        "Sisi/Rooms/StationPage.swift"
+      ]
     }
   ],
   "coverage_policy": "actual-screen-and-action-needs",
-  "direction_board": "assets/brand/edition.png",
-  "prompts": "assets/brand/prompts.json"
+  "direction_board": "assets/brand/social.png",
+  "prompts": "assets/brand/prompts.json",
+  "archived_room_covers": [
+    {
+      "id": "BlueHour",
+      "original": "assets/brand/stations.png",
+      "archive": "assets/brand/archive/room-covers/BlueHour.imageset/BlueHour.jpg"
+    },
+    {
+      "id": "CitrusMarket",
+      "original": "assets/brand/stations.png",
+      "archive": "assets/brand/archive/room-covers/CitrusMarket.imageset/CitrusMarket.jpg"
+    },
+    {
+      "id": "NightVinyl",
+      "original": "assets/brand/stations.png",
+      "archive": "assets/brand/archive/room-covers/NightVinyl.imageset/NightVinyl.jpg"
+    },
+    {
+      "id": "WindowRadio",
+      "original": "assets/brand/stations.png",
+      "archive": "assets/brand/archive/room-covers/WindowRadio.imageset/WindowRadio.jpg"
+    }
+  ]
 }

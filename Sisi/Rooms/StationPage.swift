@@ -1,0 +1,470 @@
+import UIKit
+import AVFoundation
+
+final class StationPage: MemberPage {
+    private let room: Station
+    private let owner: String
+    private let transport = Print.column([], gap: 8)
+    private let saveSlot = Print.column([], gap: 0)
+    private let neighbors = Print.column([], gap: 10)
+    private var neighborRequest: Task<Void, Never>?
+    private lazy var audioButtons = adaptive([])
+    private lazy var readers = adaptive([])
+    private var trackIndex = 0
+    private var radioRequest: Task<Void, Never>?
+    private var filmRequest: Task<Void, Never>?
+    private var trackStatus: NSKeyValueObservation?
+    private lazy var play = Print.link("Play", ink: .paper) { [weak self] in self?.toggleAudio() }
+    private let nowPlaying = Print.text("", size: 15, weight: .semibold, color: .paper)
+    private var player: AVPlayer?
+    private var lastStatus: NSKeyValueObservation?
+    private var tick: Any?
+    private let elapsed = Print.text("", size: 15, weight: .semibold, color: .paper, mono: true)
+    private let syncButton = Print.link("Listen together", ink: .lemonade) {}
+    private var followingClock = false
+    private var synchronization: Task<Void, Never>?
+    private var request = UUID()
+    private weak var invitationPicker: InboxPage?
+
+    init(_ room: Station) {
+        self.room = room
+        self.owner = ColorBook.shared.owner
+        super.init(nibName: nil, bundle: nil)
+        dark = true
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = room.video ? .ink : .indigoPrint
+        header(room.video ? "Video room" : "Voice room")
+        let cover = ProgramPhoto(room.feature.file, tint: room.theme, ratio: room == .vinyl ? 0.67 : 1.05,
+                                 pixels: 1280, label: room.feature.description)
+        let title = Print.display(room.name, size: 32, color: .ink, design: .serif)
+        let style = Print.text(room.category, size: 15, weight: .bold, color: .ink)
+        let caption = Print.column([title, style], gap: 3)
+        let byline = Print.sideBySide(caption, art: room.video ? "CallVideo" : "Headphones", width: 59)
+        body.addArrangedSubview(Print.column([cover, Print.inset([byline], on: room.theme, pad: 12)], gap: 0))
+        body.addArrangedSubview(transport)
+        if let episode = room.episode {
+            transport.addArrangedSubview(filmCard(episode, silent: false))
+        } else {
+            syncButton.addAction(UIAction { [weak self] _ in self?.sync() }, for: .touchUpInside)
+            prepareRadio()
+        }
+
+        let join = room.video ? "Join by video" : "Join by voice"
+        body.addArrangedSubview(Print.button(join, orange: true) { [weak self] in
+            guard let self, self.owner == self.book.owner else { return }
+            self.push(CallPage(.room(self.room), kind: self.room.video ? .video : .voice))
+        })
+        body.addArrangedSubview(adaptive([
+            saveSlot,
+            Print.link("Invite a friend", ink: .paper) { [weak self] in
+                guard let self else { return }
+                if self.cloud.user == nil { self.openMessages(invite: .room(self.room)) }
+                else {
+                    let page = InboxPage(invite: .room(self.room))
+                    self.invitationPicker = page
+                    self.push(page)
+                }
+            }
+        ]))
+        body.addArrangedSubview(Print.display("Silent shorts", size: 23, color: .paper, design: .serif))
+        for film in room.shorts {
+            body.addArrangedSubview(filmCard(film, silent: true))
+        }
+        if room == .vinyl {
+            // A separate color study, leaving the film card's actual first frame intact.
+            let still = ProgramPhoto("window-guitar-14s.jpg", tint: room.theme, ratio: 0.95,
+                                     label: "Guitar in window light")
+            let caption = Print.text("By the window  /  0:14", size: 15, color: room.theme, mono: true)
+            body.addArrangedSubview(Print.column([still, caption], gap: 6))
+        }
+        body.addArrangedSubview(Print.display(room.topic, size: 24, color: .paper))
+        body.addArrangedSubview(Print.text("Pick the room color for your next walk.", size: 15, color: room.theme))
+        body.addArrangedSubview(huntButton(room.shade))
+        body.addArrangedSubview(neighbors)
+        body.addArrangedSubview(Print.link("More rooms", ink: .paper) { [weak self] in
+            guard let self else { return }
+            if self.navigationController?.viewControllers.dropLast().last is StationsPage { self.pop() }
+            else { self.push(StationsPage()) }
+        })
+        NotificationCenter.default.addObserver(self, selector: #selector(pause),
+                                               name: UIApplication.willResignActiveNotification, object: nil)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        renderSave()
+    }
+
+    private func filmCard(_ film: Station.Film, silent: Bool) -> UIView {
+        let photo = ProgramPhoto(film.slug + ".jpg", tint: room.theme, ratio: 1.55, pixels: 560)
+        let label = Print.display(film.title, size: 21, color: .ink)
+        let action = silent ? "Play short" : "Play episode"
+        let cue = Print.text(action + "  ·  " + film.length, size: 15, weight: .bold, color: .ink)
+        let line = Print.row([photo, Print.column([label, cue], gap: 7)], gap: 14, equal: false)
+        line.alignment = .center
+        photo.widthAnchor.constraint(equalTo: line.widthAnchor, multiplier: 0.28).isActive = true
+        let card = Print.inset([line], on: silent ? .paper : room.theme, pad: 10)
+        return PrintAction(card, label: film.title, detail: cue.text) { [weak self] in
+            self?.openFilm(film, silent: silent, cue: cue)
+        }
+    }
+
+    private func openFilm(_ film: Station.Film, silent: Bool, cue: UILabel) {
+        guard filmRequest == nil, UIApplication.shared.applicationState == .active else { return }
+        pause()
+        let title = cue.text
+        cue.text = "Opening…"
+        filmRequest = Task { [weak self, weak cue] in
+            defer {
+                cue?.text = title
+                if !Task.isCancelled { self?.filmRequest = nil }
+            }
+            do {
+                let url = try await ProgramMedia.url(for: film.slug + ".mp4")
+                guard let self, !Task.isCancelled, self.viewIfLoaded?.window != nil,
+                      UIApplication.shared.applicationState == .active,
+                      self.owner == self.book.owner else { return }
+                self.push(ClipPage(url, program: film.title, silent: silent))
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                self.notice("Film unavailable", "Check your connection and try again.", confirm: "Retry") {
+                    [weak self, weak cue] in
+                    if let cue { self?.openFilm(film, silent: silent, cue: cue) }
+                }
+            }
+        }
+    }
+
+    // Curate real, approved photographs by color. Authors are never presented
+    // as listeners, hosts or participants in the room.
+    override func refresh() {
+        neighborRequest?.cancel()
+        neighbors.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let hue = ColorQuest.custom(room.shade).name
+        neighbors.addArrangedSubview(Print.display(hue + " on City wall", size: 23, color: .paper))
+        guard let member = cloud.user else {
+            neighbors.addArrangedSubview(Print.link("Sign in to meet photographers", ink: room.theme) { [weak self] in
+                self?.push(AccountPage())
+            })
+            return
+        }
+        let busy = Print.text("Finding color cards…", size: 15, color: .paper)
+        neighbors.addArrangedSubview(busy)
+        neighborRequest = Task { [weak self] in
+            defer { busy.removeFromSuperview() }
+            do {
+                let posts: [WallCard] = try await Cloud.shared.rpc("wall", ["hue": hue])
+                guard let self, !Task.isCancelled, self.cloud.user == member, self.owner == self.book.owner else { return }
+                var authors = Set<UUID>()
+                for post in posts where post.status == "approved" && post.hue == hue {
+                    guard let path = post.photos.first, authors.insert(post.author).inserted else { continue }
+                    let photo = Print.art(nil, ratio: 1)
+                    photo.widthAnchor.constraint(equalToConstant: 72).isActive = true
+                    photo.backgroundColor = self.room.shade.color
+                    self.photo(path, in: photo)
+                    let label = Print.text(post.name, size: 19, weight: .heavy, color: .ink)
+                    let place = Print.text(post.city.isEmpty ? post.day : post.city, size: 15, color: .ink)
+                    let row = Print.row([photo, Print.column([label, place], gap: 3)], gap: 12, equal: false)
+                    row.alignment = .center
+                    let author = PrintAction(Print.inset([row], on: .paper, pad: 9), label: post.name,
+                                             detail: place.text) { [weak self] in
+                        self?.push(ProfilePage(post.author))
+                    }
+                    author.accessibilityHint = "Open photographer profile"
+                    self.neighbors.addArrangedSubview(author)
+                    self.neighbors.addArrangedSubview(Print.link("View walk and comments", ink: self.room.theme) {
+                        [weak self] in self?.push(DiscussionPage(post.id))
+                    })
+                    if authors.count == 3 { break }
+                }
+                if authors.isEmpty {
+                    self.neighbors.addArrangedSubview(Print.text("No cards in this color yet. Start with three photos.",
+                                                                  size: 16, color: .paper))
+                }
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                self.neighbors.addArrangedSubview(Print.link("Reload color cards", ink: self.room.theme) { [weak self] in
+                    self?.refresh()
+                })
+            }
+        }
+    }
+
+    private func renderSave() {
+        saveSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let saved: Bool
+        do { saved = try book.log().savedRooms?.contains(room.rawValue) == true }
+        catch {
+            saveSlot.addArrangedSubview(Print.text("Saved rooms unavailable", size: 15, color: .paper))
+            return
+        }
+        let control = Print.link(saved ? "Remove from saved" : "Save room", ink: room.theme) { [weak self] in
+            guard let self, self.owner == self.book.owner else { return }
+            do {
+                try self.book.updateLog { state in
+                    var next = state.savedRooms ?? []
+                    if saved { next.remove(self.room.rawValue) } else { next.insert(self.room.rawValue) }
+                    state.savedRooms = next
+                }
+                self.renderSave()
+                UIAccessibility.post(notification: .announcement, argument: saved ? "Removed" : "Room saved")
+            } catch { self.notice("Couldn’t update saved rooms", error.localizedDescription) }
+        }
+        saveSlot.addArrangedSubview(control)
+    }
+
+    private func prepareRadio() {
+        let muted = self.player?.isMuted ?? false
+        releasePlayer()
+        transport.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let tracks = room.tracks
+        guard tracks.indices.contains(trackIndex) else { return }
+        let selected = tracks[trackIndex]
+        let track = Print.text(selected.title, size: 21, weight: .bold, color: room.theme)
+        transport.addArrangedSubview(track)
+        if tracks.count > 1 {
+            let credit = Print.text("Henry Wadsworth Longfellow · Choose a reader", size: 15, color: .paper)
+            transport.addArrangedSubview(credit)
+            readers.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            for (index, reading) in tracks.enumerated() {
+                let choice = Print.option(reading.artist, selected: index == trackIndex) { [weak self] in
+                    guard let self, self.trackIndex != index else { return }
+                    self.trackIndex = index
+                    self.prepareRadio()
+                    UIAccessibility.post(notification: .layoutChanged, argument: self.play)
+                }
+                if index == trackIndex {
+                    choice.layer.borderColor = room.theme.cgColor
+                    choice.layer.borderWidth = 2
+                    choice.layer.cornerRadius = 7
+                }
+                readers.addArrangedSubview(choice)
+            }
+            transport.addArrangedSubview(readers)
+        } else {
+            transport.addArrangedSubview(Print.text(selected.artist, size: 16, color: .paper))
+        }
+        nowPlaying.text = "Up next"
+        elapsed.textAlignment = .right
+        elapsed.text = "0:00"
+        transport.addArrangedSubview(Print.row([nowPlaying, elapsed]))
+        play.setTitle("Play", for: .normal)
+        let jump = Print.link("Restart", ink: .paper) { [weak self] in
+            self?.stopFollowingClock()
+            self?.player?.seek(to: .zero)
+        }
+        let sound = Print.link(muted ? "Unmute" : "Mute", ink: .paper) {}
+        sound.addAction(UIAction { [weak sound, weak self] _ in
+            guard let player = self?.player else { return }
+            player.isMuted.toggle()
+            sound?.setTitle(player.isMuted ? "Unmute" : "Mute", for: .normal)
+        }, for: .touchUpInside)
+        audioButtons.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        [play, jump, sound].forEach { audioButtons.addArrangedSubview($0) }
+        transport.addArrangedSubview(audioButtons)
+        transport.addArrangedSubview(syncButton)
+        let detail = tracks.count > 1 ? "Choose the same reader as your friend, then tune in together."
+            : "Start at the same point as friends who tune in by the clock."
+        let how = Print.text(detail, size: 15, color: .paper)
+        how.textAlignment = .center
+        transport.addArrangedSubview(how)
+        let player = AVPlayer()
+        player.isMuted = muted
+        self.player = player
+        lastStatus = player.observe(\.timeControlStatus, options: [.new]) { [weak self] player, _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.player === player, self.radioRequest == nil,
+                      let item = player.currentItem, item.status != .failed else { return }
+                let title: String
+                switch player.timeControlStatus {
+                case .paused:
+                    title = "Play"
+                    self.nowPlaying.text = player.currentTime().seconds > 0 ? "Paused" : "Up next"
+                case .waitingToPlayAtSpecifiedRate:
+                    title = "Cancel"
+                    self.nowPlaying.text = "Loading track…"
+                default:
+                    title = "Pause"
+                    self.nowPlaying.text = "Now playing"
+                }
+                self.play.setTitle(title, for: .normal)
+            }
+        }
+        tick = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600),
+                                               queue: .main) { [weak self, weak player] time in
+            Task { @MainActor [weak self, weak player] in
+                guard let self, let player, self.player === player, time.seconds.isFinite else { return }
+                let current = self.timestamp(time.seconds)
+                if let end = player.currentItem?.duration.seconds, end.isFinite {
+                    self.elapsed.text = current + " / " + self.timestamp(end)
+                } else { self.elapsed.text = current }
+            }
+        }
+    }
+
+    // Resolve only the requested track. Switching readers cancels the previous
+    // request before it can start a different voice or resume a paused room.
+    private func loadTrack(together: Bool) {
+        guard let player, radioRequest == nil else { return }
+        let file = room.tracks[trackIndex].file
+        nowPlaying.text = "Loading track…"
+        play.setTitle("Cancel", for: .normal)
+        radioRequest = Task { [weak self, weak player] in
+            do {
+                let url = try await ProgramMedia.url(for: file)
+                guard let self, let player, self.player === player, !Task.isCancelled else { return }
+                self.radioRequest = nil
+                if let old = player.currentItem {
+                    NotificationCenter.default.removeObserver(self, name: AVPlayerItem.didPlayToEndTimeNotification,
+                                                              object: old)
+                }
+                let item = AVPlayerItem(url: url)
+                player.replaceCurrentItem(with: item)
+                self.trackStatus = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.player?.currentItem === item, item.status == .failed else { return }
+                        self.showTrackError()
+                    }
+                }
+                NotificationCenter.default.addObserver(self, selector: #selector(ended),
+                                                       name: AVPlayerItem.didPlayToEndTimeNotification, object: item)
+                if together {
+                    self.nowPlaying.text = "Up next"
+                    self.play.setTitle("Play", for: .normal)
+                    self.sync()
+                } else { player.play() }
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                self.radioRequest = nil
+                self.showTrackError()
+            }
+        }
+    }
+
+    private func showTrackError() {
+        stopFollowingClock()
+        nowPlaying.text = "Track unavailable"
+        play.setTitle("Retry", for: .normal)
+    }
+
+    private func timestamp(_ seconds: Double) -> String {
+        let value = Int(max(0, seconds))
+        return String(format: "%d:%02d", value / 60, value % 60)
+    }
+
+    private func toggleAudio() {
+        stopFollowingClock()
+        guard let current = player else { return }
+        if radioRequest != nil { pause(); return }
+        if current.currentItem == nil || current.currentItem?.status == .failed {
+            loadTrack(together: false)
+            return
+        }
+        if current.timeControlStatus == .paused { current.play() }
+        else { current.pause() }
+    }
+
+    // Shared playhead only. No presence, voice channel or synchronized control messages.
+    private func sync() {
+        guard let player else { return }
+        guard let item = player.currentItem, item.status != .failed else {
+            loadTrack(together: true)
+            return
+        }
+        let asset = item.asset
+        stopFollowingClock()
+        let token = request
+        syncButton.setTitle("Tuning in…", for: .normal)
+        synchronization = Task { [weak self, weak player] in
+            do {
+                let duration = try await asset.load(.duration).seconds
+                guard duration.isFinite, duration > 1 else { throw ServiceError("This track is unavailable.") }
+                guard let self, let player, self.request == token, self.player === player, !Task.isCancelled else { return }
+                let at = Date().timeIntervalSince1970.truncatingRemainder(dividingBy: duration)
+                let time = CMTime(seconds: at, preferredTimescale: 600)
+                let ready: Bool = await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
+                guard self.request == token, self.player === player, !Task.isCancelled else { return }
+                guard ready, player.currentItem?.status != .failed else { throw ServiceError("Please try again.") }
+                self.followingClock = true
+                self.syncButton.setTitle("Sync again", for: .normal)
+                player.play()
+            } catch {
+                guard let self, self.request == token, !Task.isCancelled else { return }
+                self.stopFollowingClock()
+                self.notice("Couldn’t tune in", "Try playing the track from the beginning.")
+            }
+        }
+    }
+
+    private func stopFollowingClock() {
+        followingClock = false
+        request = UUID()
+        synchronization?.cancel()
+        synchronization = nil
+        syncButton.setTitle("Listen together", for: .normal)
+    }
+
+    @objc private func ended() {
+        if followingClock { sync() }
+        else { player?.seek(to: .zero) }
+    }
+    @objc private func pause() {
+        filmRequest?.cancel()
+        filmRequest = nil
+        if let radioRequest {
+            radioRequest.cancel()
+            self.radioRequest = nil
+            nowPlaying.text = "Up next"
+            play.setTitle("Play", for: .normal)
+        }
+        stopFollowingClock()
+        player?.pause()
+    }
+
+    private func releasePlayer() {
+        pause()
+        if let item = player?.currentItem {
+            NotificationCenter.default.removeObserver(self, name: AVPlayerItem.didPlayToEndTimeNotification, object: item)
+        }
+        if let tick { player?.removeTimeObserver(tick) }
+        tick = nil
+        lastStatus?.invalidate()
+        lastStatus = nil
+        trackStatus?.invalidate()
+        trackStatus = nil
+        player = nil
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        neighborRequest?.cancel()
+        let next = transitionCoordinator?.viewController(forKey: .to) ?? navigationController?.topViewController
+        if let picker = invitationPicker, next === picker, followingClock {
+            picker.radio = self
+        } else { pause() }
+    }
+
+    func stopRadio() { pause() }
+
+    func stopControl() -> UIButton? {
+        guard followingClock else { return nil }
+        let stop = Print.link("Stop " + room.name) {}
+        stop.addAction(UIAction { [weak self, weak stop] _ in
+            self?.pause()
+            stop?.removeFromSuperview()
+        }, for: .touchUpInside)
+        return stop
+    }
+
+    deinit {
+        filmRequest?.cancel()
+        radioRequest?.cancel()
+        synchronization?.cancel()
+        player?.pause()
+        if let tick { player?.removeTimeObserver(tick) }
+    }
+}

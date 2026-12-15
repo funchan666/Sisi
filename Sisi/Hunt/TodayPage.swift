@@ -108,6 +108,7 @@ final class TodayPage: HuntPage {
             add.accessibilityIdentifier = "today.add"
             body.addArrangedSubview(add)
         }
+        body.addArrangedSubview(inviteToWalk(q.target))
         body.addArrangedSubview(adaptive([
             Print.shortcut("Explore & play", art: "FieldMap", on: .lemonade) { [weak self] in self?.push(ExplorePage()) },
             Print.shortcut("My book", art: "PocketBook", on: .lilac) { [weak self] in self?.push(BookPage()) },
