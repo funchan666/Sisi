@@ -1,0 +1,18 @@
+project_id = "sisi"
+
+[auth]
+site_url = "https://sisi-colorwalk.pages.dev/"
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[functions.remove-account]
+# Validate the user with Supabase Auth getUser(token) before looking up any paths.
+verify_jwt = false
+
+[functions.sweep-media]
+# Requires a database-issued, single-use task ticket, consumed via service_role.
+verify_jwt = false

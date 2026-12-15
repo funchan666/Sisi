@@ -1,0 +1,158 @@
+import UIKit
+
+// Separate from the photograph index so an old book never needs a rewrite to play.
+struct InkSet: Codable, Identifiable {
+    let id: UUID
+    var title: String
+    let shades: [Shade]
+}
+
+struct Score: Codable {
+    var plays = 0
+    var best = 0
+    var perfect = 0
+}
+
+struct PlayLog: Codable {
+    var palettes: [InkSet] = []
+    var records: [String:Score] = [:]
+    var savedRooms: Set<String>?
+}
+
+extension ColorBook {
+    private var playFile: URL {
+        URL.applicationSupportDirectory.appending(path: "Walks-v1/\(owner)/play.json")
+    }
+
+    func log() throws -> PlayLog {
+        guard !failed else { throw WalkError.unavailable }
+        guard FileManager.default.fileExists(atPath: playFile.path) else { return PlayLog() }
+        return try JSONDecoder().decode(PlayLog.self, from: Data(contentsOf: playFile))
+    }
+
+    @discardableResult
+    func updateLog(_ edit: (inout PlayLog) -> Void) throws -> PlayLog {
+        var result = try log()
+        edit(&result)
+        try FileManager.default.createDirectory(at: playFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(result).write(to: playFile, options: [.atomic, .completeFileProtection])
+        return result
+    }
+}
+
+extension WalkPage {
+    func huntButton(_ shade: Shade) -> UIButton {
+        let button = Print.link(shade.hex, ink: shade.foreground) { [weak self] in self?.hunt(shade) }
+        button.backgroundColor = shade.color
+        button.accessibilityHint = "Start or resume a walk in this color"
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 58).isActive = true
+        return button
+    }
+
+    func hunt(_ shade: Shade) {
+        guard !book.failed else { notice("Book unavailable", WalkError.unavailable.rawValue); return }
+        let walk = book.freeWalk(for: shade)
+        if let nav = navigationController, let previous = nav.viewControllers.first(where: {
+            ($0 as? CardPage)?.id == walk.id
+        }) {
+            nav.popToViewController(previous, animated: true)
+        } else {
+            push(CardPage(walk))
+        }
+    }
+
+}
+
+final class ExplorePage: WalkPage {
+    override var stock: UIColor { .lemonPaper }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        clear()
+        header("Explore & play")
+        let stamps = StreetStamps(book.walks)
+        let available = stamps.quests.filter { stamps.matches[$0.name] == nil }
+        let front = StreetBoard.featured
+        let note = "\(front.name)  ·  \(front.count(in: stamps)) of 9 found. See all three routes."
+        body.addArrangedSubview(Print.story("Street bingo", note: note, scene: front.art, paper: front.tint) {
+            [weak self] in self?.push(RoutesPage())
+        })
+
+        let arcade = Print.column([
+            Print.display("Color arcade", size: 28, color: .paper),
+            Print.text("Three games with your own colors", size: 16, color: .lemonade)
+        ], gap: 3)
+        let night = Print.inset([Print.sideBySide(arcade, art: "Joystick", width: 90, leading: true)], on: .indigoPrint)
+        body.addArrangedSubview(PrintAction(night, label: "Color arcade", detail: "Three games") {
+            [weak self] in self?.push(ArcadePage())
+        })
+
+        let progress = "\(stamps.matches.count) of \(stamps.quests.count) found"
+        let passport = Print.shortcut("Color passport", art: "PocketBook", on: .spearmint) {
+            [weak self] in self?.push(PassportPage())
+        }
+        passport.accessibilityValue = progress
+        body.addArrangedSubview(adaptive([
+            Print.shortcut("Palette studio", art: "InstantPrint", on: .petal) {
+                [weak self] in self?.push(StudioPage())
+            }, passport
+        ]))
+        body.addArrangedSubview(Print.display("Free walks", size: 26))
+        let hint = available.isEmpty ? "Revisit any of your 21 colors." : "\(available.count) passport colors left to find."
+        body.addArrangedSubview(Print.text(hint))
+        body.addArrangedSubview(Print.button("Pick a color for me", orange: true) { [weak self] in
+            let pool = available.isEmpty ? stamps.quests : available
+            if let quest = pool.randomElement() { self?.hunt(quest.target) }
+        })
+        body.addArrangedSubview(adaptive([
+            Print.link("Choose a HEX color") { [weak self] in self?.push(HexPage()) },
+            Print.link("My book") { [weak self] in self?.push(BookPage()) }
+        ]))
+    }
+}
+
+private final class HexPage: WalkPage {
+    override var stock: UIColor { .rosePaper }
+    private let field = Print.field("HEX color, e.g. #FF702C")
+    private let preview = Print.column([])
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        header("Choose a color")
+        let prompt = Print.column([Print.display("Make it yours", size: 32),
+                                   Print.text("Type or paste three or six HEX digits, with or without #.")])
+        body.addArrangedSubview(Print.sideBySide(prompt, art: "SwatchFan", width: 104))
+        field.autocorrectionType = .no
+        field.autocapitalizationType = .allCharacters
+        field.keyboardType = .asciiCapable
+        field.addAction(UIAction { [weak self] _ in self?.updatePreview() }, for: .editingChanged)
+        body.addArrangedSubview(field)
+        body.addArrangedSubview(preview)
+        body.addArrangedSubview(Print.link("Use today’s color") { [weak self] in
+            self?.field.text = ColorQuest.today().target.hex
+            self?.updatePreview()
+        })
+    }
+
+    private func updatePreview() {
+        preview.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        var code = (field.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if code.isEmpty { return }
+        if code.first == "#" { code.removeFirst() }
+        if code.count == 3 { code = code.map { String(repeating: String($0), count: 2) }.joined() }
+        guard code.utf8.count == 6, code.allSatisfy({ $0.isASCII && $0.isHexDigit }),
+              let value = Int(code, radix: 16) else {
+            preview.addArrangedSubview(Print.text("Use digits 0–9 and letters A–F.", size: 15))
+            return
+        }
+        let shade = Shade(rgb: value)
+        preview.addArrangedSubview(Print.swatch(shade, name: "Your color"))
+        if let hit = StreetStamps.nearest(shade) {
+            preview.addArrangedSubview(Print.text("Closest passport color · \(hit.name)"))
+        }
+        preview.addArrangedSubview(Print.button("Hunt this shade", orange: true) { [weak self] in
+            self?.view.endEditing(true)
+            self?.hunt(shade)
+        })
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "images": [
+    {
+      "filename": "CitrusMarket.jpg",
+      "scale": "3x",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

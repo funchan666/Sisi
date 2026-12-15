@@ -1,0 +1,11 @@
+// Bare HTTPS host names only. Never place service keys in the app.
+SISI_SUPABASE_HOST = pwkzbusigaucjgygybro.supabase.co
+SISI_PUBLISHABLE_KEY = sb_publishable_2cdcJ5v3kthZl17OiDN7MA_mnUPVubG
+SISI_PAGES_HOST = sisi-colorwalk.pages.dev
+#include? "Local.xcconfig"
+
+// Enable reserved regions only on SDKs that declare UIView.reservedRegions.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos27.1*] = $(inherited) SISI_RESERVED_REGIONS
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator27.1*] = $(inherited) SISI_RESERVED_REGIONS
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos27.2*] = $(inherited) SISI_RESERVED_REGIONS
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator27.2*] = $(inherited) SISI_RESERVED_REGIONS

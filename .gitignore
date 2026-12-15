@@ -1,0 +1,16 @@
+# Local configuration and development records
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.ipa
+*.xcarchive
+docs/app-manifest.json
+Config/Local.xcconfig
+supabase/.temp/
+supabase/.branches/
+.wrangler/
+.env*
+.ai-memory/
+Plan/
