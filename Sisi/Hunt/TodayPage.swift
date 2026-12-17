@@ -33,17 +33,11 @@ final class TodayPage: HuntPage {
         foreground = q.target.foreground
         setNeedsStatusBarAppearanceUpdate()
         bleed.backgroundColor = q.target.color
-        let mark = Print.link(cloud.user == nil ? " Back" : " City wall", ink: foreground, icon: "Return") { [weak self] in
-            self?.navigationController?.popToRootViewController(animated: true)
-        }
-        mark.contentHorizontalAlignment = .leading
-        let profile = Print.text("Account", size: 16, weight: .heavy, color: foreground)
-        profile.textAlignment = .right
-        let account = PrintAction(Print.sideBySide(profile, art: "Walker", width: 42), label: "Account") {
-            [weak self] in self?.push(AccountPage())
-        }
-        let mast = Print.row([mark, account])
-        mast.alignment = .center
+        let mark = Print.link("Back", ink: foreground, icon: "Return") { [weak self] in self?.pop() }
+        let album = Print.link("My book", ink: foreground) { [weak self] in self?.push(BookPage()) }
+        album.contentHorizontalAlignment = .right
+        let mast = adaptive([mark, album])
+        mast.alignment = .fill
         let name = Print.display(q.name, size: 59, color: foreground)
         name.adjustsFontSizeToFitWidth = true
         name.minimumScaleFactor = 0.68
@@ -51,8 +45,7 @@ final class TodayPage: HuntPage {
         let date = Print.text(q.day, size: 15, weight: .bold, color: foreground, mono: true)
         date.textAlignment = .right
         let code = Print.text(q.target.hex, size: 18, weight: .bold, color: foreground, mono: true)
-        let dateline = Print.row([code, date], gap: 8)
-        dateline.alignment = .firstBaseline
+        let dateline = adaptive([code, date])
         let group = Print.column([mast, name, dateline], gap: 3)
         if walk.finds.isEmpty {
             group.addArrangedSubview(Print.art(UIImage(named: "Bird"), ratio: 0.49, fit: true))
@@ -76,8 +69,8 @@ final class TodayPage: HuntPage {
         let count = Print.text("\(walk.finds.count) / 3", size: 17, weight: .bold, mono: true)
         count.textAlignment = .right
         count.setContentHuggingPriority(.required, for: .horizontal)
-        let status = Print.row([Print.display(title, size: 25), count], equal: false)
-        status.alignment = .center
+        let status = Print.column([Print.display(title, size: 25), count], gap: 4)
+        count.textAlignment = .left
         let notes = Print.column([status], gap: 5)
         if !walk.complete {
             let prompt = walk.finds.isEmpty ? "Find three shades of \(q.name.lowercased()). " : ""
@@ -109,11 +102,6 @@ final class TodayPage: HuntPage {
             body.addArrangedSubview(add)
         }
         body.addArrangedSubview(inviteToWalk(q.target))
-        body.addArrangedSubview(adaptive([
-            Print.shortcut("Explore & play", art: "FieldMap", on: .lemonade) { [weak self] in self?.push(ExplorePage()) },
-            Print.shortcut("My book", art: "PocketBook", on: .lilac) { [weak self] in self?.push(BookPage()) },
-            Print.shortcut("Rooms", art: "Headphones", on: .pool) { [weak self] in self?.push(StationsPage()) }
-        ]))
     }
 
     override func viewDidLayoutSubviews() {

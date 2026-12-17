@@ -36,7 +36,8 @@ final class PrintAction: UIButton {
         accessibilityValue = detail
         face.isUserInteractionEnabled = false
         face.accessibilityElementsHidden = true
-        face.layer.cornerRadius = 7
+        face.layer.cornerCurve = .continuous
+        face.layer.cornerRadius = 14
         face.clipsToBounds = true
         face.translatesAutoresizingMaskIntoConstraints = false
         addSubview(face)
@@ -51,6 +52,12 @@ final class PrintAction: UIButton {
         addAction(UIAction { _ in action() }, for: .touchUpInside)
     }
     required init?(coder: NSCoder) { return nil }
+
+    // The pinned face supplies the content size. An empty UIButton title
+    // must not compete with its multiline label or the height of a photo.
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric)
+    }
 
     override var isHighlighted: Bool {
         didSet {
@@ -138,9 +145,9 @@ extension Print {
     }
 
     static func option(_ label: String, selected: Bool, action: @escaping () -> Void) -> UIButton {
-        let title = text(label, size: 16, weight: selected ? .heavy : .medium, color: selected ? .paper : .ink)
+        let title = text(label, size: 15, weight: selected ? .heavy : .medium, color: selected ? .paper : .ink)
         title.textAlignment = .center
-        let button = PrintAction(inset([title], on: selected ? .indigoPrint : .paper, pad: 9),
+        let button = PrintAction(inset([title], on: selected ? .indigoPrint : .paper, pad: 6),
                                  label: label, action: action)
         if selected { button.accessibilityTraits.insert(.selected) }
         return button

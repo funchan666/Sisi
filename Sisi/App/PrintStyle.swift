@@ -8,6 +8,24 @@ extension UIColor {
     static let printInk = UIColor { $0.userInterfaceStyle == .dark ? .paper : .ink }
 }
 
+private final class MultilineLink: UIButton {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 0, let label = titleLabel, label.preferredMaxLayoutWidth != bounds.width else { return }
+        label.preferredMaxLayoutWidth = bounds.width
+        invalidateIntrinsicContentSize()
+    }
+
+    override var intrinsicContentSize: CGSize {
+        var size = super.intrinsicContentSize
+        if let label = titleLabel, label.preferredMaxLayoutWidth > 0 {
+            let limit = CGSize(width: label.preferredMaxLayoutWidth, height: .greatestFiniteMagnitude)
+            size.height = max(44, ceil(label.sizeThatFits(limit).height) + 6)
+        }
+        return size
+    }
+}
+
 @MainActor
 enum Print {
     static func text(_ value: String, size: CGFloat = 17, weight: UIFont.Weight = .regular,
@@ -39,7 +57,8 @@ enum Print {
         f.backgroundColor = UIColor(red: 0.92, green: 0.90, blue: 0.84, alpha: 1)
         f.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 1))
         f.leftViewMode = .always
-        f.layer.cornerRadius = 6
+        f.layer.cornerRadius = 14
+        f.layer.cornerCurve = .continuous
         f.heightAnchor.constraint(greaterThanOrEqualToConstant: 52).isActive = true
         f.returnKeyType = .done
         f.addAction(UIAction { [weak f] _ in f?.resignFirstResponder() }, for: .editingDidEndOnExit)
@@ -70,7 +89,20 @@ enum Print {
 
     static func link(_ title: String, ink: UIColor = .printInk, icon: String? = nil,
                      action: @escaping () -> Void) -> UIButton {
-        let b = UIButton(type: .custom)
+        if let icon {
+            let image = spot(icon, width: 32)
+            let caption = title.trimmingCharacters(in: .whitespaces)
+            let face = column([image], gap: 0)
+            face.alignment = .center
+            if !caption.isEmpty {
+                let label = text(caption, size: 17, weight: .bold, color: ink)
+                let line = row([image, label], gap: 6, equal: false)
+                line.alignment = .center
+                return PrintAction(line, label: caption, action: action)
+            }
+            return PrintAction(face, label: caption, action: action)
+        }
+        let b = MultilineLink(type: .custom)
         b.setTitle(title, for: .normal)
         b.setTitleColor(ink, for: .normal)
         b.setTitleColor(ink.withAlphaComponent(0.55), for: .highlighted)
@@ -78,10 +110,6 @@ enum Print {
         b.titleLabel?.numberOfLines = 0
         b.titleLabel?.adjustsFontForContentSizeCategory = true
         b.titleLabel?.textAlignment = .center
-        if let icon {
-            b.setImage(UIImage(named: icon), for: .normal)
-            b.imageView?.contentMode = .scaleAspectFit
-        }
         b.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         b.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         b.addAction(UIAction { _ in action() }, for: .touchUpInside)
