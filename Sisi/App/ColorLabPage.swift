@@ -36,7 +36,10 @@ final class ColorLabPage: WalkPage {
         actions.addArrangedSubview(strip(walk.finds.map(\.shade)))
         for edition in ColorEdition.allCases {
             let unlocked = wallet.owns(edition, on: card)
-            let price = unlocked ? "Open again · Free" : "\(edition.cost) coins"
+            let price: String
+            if unlocked { price = "Open again · Free" }
+            else if wallet.balance == nil { price = wallet.offline ? "Check connection" : "Checking access…" }
+            else { price = "\(edition.cost) coins" }
             let content = Print.column([
                 Print.display(edition.name, size: 23, color: .ink),
                 Print.text(edition.note, size: 16, color: .ink),
@@ -56,7 +59,7 @@ final class ColorLabPage: WalkPage {
             push(EditionPage(walk, edition))
             return
         }
-        performWork { [weak self] in
+        performWork("Checking balance…") { [weak self] in
             guard let self else { return }
             await self.wallet.refresh()
             guard self.cloud.user == owner, self.navigationController?.topViewController === self else { return }
@@ -71,18 +74,32 @@ final class ColorLabPage: WalkPage {
             self.notice("Unlock \(edition.name)?",
                         "Spend \(edition.cost) coins on this card. You’ll have \((balance - edition.cost).formatted()) left. Opening it again is free.",
                         confirm: "Spend \(edition.cost) coins") { [weak self] in
-                self?.unlock(edition, owner: owner)
+                self?.unlock(edition, owner: owner, quotedBalance: balance)
             }
         }
     }
 
-    private func unlock(_ edition: ColorEdition, owner: UUID) {
+    private func unlock(_ edition: ColorEdition, owner: UUID, quotedBalance: Int) {
         guard let walk, navigationController?.topViewController === self else { return }
-        performWork { [weak self] in
-            guard let self else { return }
+        performWork("Unlocking edition…") { [weak self] in
+            guard let self, self.cloud.user == owner else { return }
+            await self.wallet.refresh()
+            guard self.cloud.user == owner, self.navigationController?.topViewController === self,
+                  self.navigationController?.transitionCoordinator == nil else { return }
+            if self.wallet.owns(edition, on: self.card) {
+                self.push(EditionPage(walk, edition, receipt: "Already unlocked · No charge"))
+                return
+            }
+            if let current = self.wallet.balance, !self.wallet.offline, current < edition.cost {
+                self.topUp(for: edition)
+                return
+            }
+            guard self.wallet.balance == quotedBalance, !self.wallet.offline, !self.wallet.settling else {
+                throw ServiceError("Check your current balance and confirm the unlock again. No coins were spent.")
+            }
             let result: String
             do {
-                result = try await self.wallet.spend(edition, on: self.card, owner: owner)
+                result = try await self.wallet.spend(edition, on: self.card, owner: owner, quotedBalance: quotedBalance)
             } catch {
                 await self.wallet.refresh()
                 if self.cloud.user == owner && self.wallet.owns(edition, on: self.card) {

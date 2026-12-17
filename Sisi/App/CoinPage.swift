@@ -49,9 +49,11 @@ final class CoinMeter: UIView {
             }
         } else { number.text = value }
         if wallet.offline {
-            caption.text = wallet.balance == nil ? "Offline · retry" : "Last known balance · offline"
+            caption.text = wallet.balance == nil ? "Offline · Balance unavailable" : "Last known balance · offline"
         } else if wallet.needsDelivery {
             caption.text = "Purchase awaiting verification"
+        } else if wallet.hasApprovalRequest {
+            caption.text = "Approval requested · Check purchases"
         } else if wallet.balance == nil {
             caption.text = "Checking balance…"
         } else {
@@ -86,18 +88,15 @@ final class CoinPage: WalkPage {
                                                    name: CityWallet.changed, object: nil)
             updateShortfall()
         }
-        body.addArrangedSubview(CoinMeter())
-        let uses = Print.inset(ColorEdition.allCases.map { edition in
-            Print.column([
-                Print.text("\(edition.name)  ·  \(edition.cost) coins", size: 17, weight: .heavy, color: .ink),
-                Print.text(edition.note, size: 15, color: .ink)
-            ], gap: 3)
-        }, on: .paper, gap: 12)
-        uses.layer.cornerRadius = 16
+        let check = Print.link("Check purchases") { [weak self] in self?.checkPurchases() }
+        check.accessibilityHint = "Refresh your balance and check unfinished purchases with Apple"
+        body.addArrangedSubview(Print.column([CoinMeter(), check], gap: 2))
+        let costs = ColorEdition.allCases.map { "\($0.name) · \($0.cost) coins" }.joined(separator: "\n")
         body.addArrangedSubview(Print.column([
-            Print.display("Where coins go", size: 23), uses,
-            Print.text("Each unlock is per finished card. Reopen it for free in My book. Chat, invitations, calls and rooms never cost coins.", size: 15)
-        ], gap: 8))
+            Print.display("Color lab costs", size: 22),
+            Print.text(costs, size: 16, weight: .semibold),
+            Print.text("Pay once per edition on a finished card. Reopen it free in My book. Chat, calls, invitations and rooms are free.", size: 15)
+        ], gap: 6))
         body.addArrangedSubview(Print.column([
             Print.display("Top up", size: 27),
             Print.text("One-time purchases. US prices below. Tap a pack to see your App Store price before you pay.", size: 15)
@@ -110,8 +109,12 @@ final class CoinPage: WalkPage {
         }
         body.addArrangedSubview(grid)
         body.addArrangedSubview(Print.text("Coins belong to this account. Signing out, changing phones or deleting the app can permanently end access to your balance.", size: 15))
-        body.addArrangedSubview(Print.button("Check purchases") { [weak self] in self?.checkPurchases() })
         body.addArrangedSubview(Print.text("Waiting for coins? Check unfinished purchases with Apple before buying again. Already delivered packs can’t be restored to another account.", size: 15))
+        body.addArrangedSubview(Print.display("What you can make", size: 22))
+        for edition in ColorEdition.allCases {
+            let detail = Print.column([Print.text(edition.name, size: 17, weight: .bold), Print.text(edition.note, size: 15)], gap: 3)
+            body.addArrangedSubview(Print.sideBySide(detail, art: edition == .neon ? "InstantPrint" : "FieldMap", width: 70))
+        }
         body.addArrangedSubview(Print.link("Open My book") { [weak self] in
             guard let self else { return }
             if let book = self.navigationController?.viewControllers.last(where: { $0 is BookPage }) {
@@ -127,9 +130,10 @@ final class CoinPage: WalkPage {
     }
 
     @objc private func updateShortfall() {
-        guard let edition = requestedEdition, let balance = wallet.balance else { return }
         shortfall.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard let edition = requestedEdition, !wallet.offline, let balance = wallet.balance else { return }
         if balance >= edition.cost {
+            shortfall.addArrangedSubview(Print.text("You have enough for \(edition.name). Confirm in Color lab to unlock it.", size: 16, weight: .semibold))
             shortfall.addArrangedSubview(Print.button("Back to Color lab", orange: true) { [weak self] in self?.pop() })
         } else {
             let text = "\(edition.name) costs \(edition.cost) coins. You need \((edition.cost - balance).formatted()) more. No coins were spent."
@@ -144,7 +148,12 @@ final class CoinPage: WalkPage {
         let amount = Print.text(pack.coins.formatted(), size: 21, weight: .black, color: .ink)
         let unit = Print.text("coins", size: 13, weight: .medium, color: .ink)
         let price = Print.text(pack.basePrice, size: 14, weight: .bold, color: .indigoPrint)
-        [amount, unit, price].forEach { $0.textAlignment = .center }
+        [amount, unit, price].forEach {
+            $0.textAlignment = .center
+            $0.numberOfLines = 1
+            $0.adjustsFontSizeToFitWidth = true
+            $0.minimumScaleFactor = 0.65
+        }
         let face = Print.inset([amount, unit, price], on: .lemonade, pad: 8, gap: 1)
         face.setCustomSpacing(9, after: unit)
         let action = PrintAction(face, label: "\(pack.coins) coins", detail: "US price \(pack.basePrice)") {
@@ -156,27 +165,60 @@ final class CoinPage: WalkPage {
 
     private func choose(_ pack: CoinPack) {
         guard let owner = cloud.user else { return }
-        performWork { [weak self] in
+        if wallet.needsDelivery {
+            notice("Check your last purchase", "An earlier payment still needs verification. Check for your coins before buying again.",
+                   confirm: "Check purchases") { [weak self] in self?.checkPurchases() }
+            return
+        }
+        if wallet.awaitingApproval(for: pack) {
+            notice("Approval requested", "If Apple is still reviewing this pack, wait for the result. A new purchase is a separate charge. Continue only if the earlier request was declined or cancelled.",
+                   confirm: "Review a new purchase") { [weak self] in self?.review(pack, owner: owner) }
+            return
+        }
+        review(pack, owner: owner)
+    }
+
+    // A pending transaction can arrive during either the lookup or the confirmation.
+    private func offerReturnIfFunded(previous: Int?) -> Bool {
+        guard let edition = requestedEdition, let balance = wallet.balance, !wallet.offline,
+              balance >= edition.cost, (previous ?? 0) < edition.cost else { return false }
+        notice("Balance updated", "You already have enough for \(edition.name). No new payment was started.",
+               confirm: "Back to Color lab") { [weak self] in self?.pop() }
+        return true
+    }
+
+    private func review(_ pack: CoinPack, owner: UUID) {
+        performWork("Checking App Store price…") { [weak self] in
             guard let self else { return }
+            let previous = self.wallet.balance
             let product = try await self.wallet.load(pack, for: owner)
-            guard self.navigationController?.topViewController === self else { return }
+            guard self.cloud.user == owner, self.navigationController?.topViewController === self else { return }
+            guard !self.offerReturnIfFunded(previous: previous) else { return }
             self.notice("\(pack.coins.formatted()) City Coins",
                         "One-time purchase for \(product.displayPrice). Coins stay with this account. You can lose access if you sign out or switch phones.",
                         confirm: "Buy for \(product.displayPrice)") { [weak self] in
-                self?.purchase(product, owner: owner, pack: pack)
+                guard let self, self.cloud.user == owner, !self.offerReturnIfFunded(previous: previous) else { return }
+                self.purchase(product, owner: owner, pack: pack)
             }
         }
     }
 
     private func purchase(_ product: Product, owner: UUID, pack: CoinPack) {
         guard let scene = view.window?.windowScene, navigationController?.topViewController === self else { return }
-        performWork { [weak self] in
+        performWork("Confirming purchase…") { [weak self] in
             guard let self else { return }
             let outcome = try await self.wallet.buy(product, for: owner, in: scene)
             guard self.cloud.user == owner else { return }
             switch outcome {
             case .credited:
-                self.notice("Coins added", "\(pack.coins.formatted()) coins arrived. Your balance is \(self.wallet.balance?.formatted() ?? "—").")
+                let balance = self.wallet.balance
+                let message = "\(pack.coins.formatted()) coins arrived. Your balance is \(balance?.formatted() ?? "—")."
+                if let edition = self.requestedEdition, let balance, balance >= edition.cost {
+                    self.notice("Coins added", message + " Confirm \(edition.name) in Color lab when you’re ready.",
+                                confirm: "Back to Color lab") { [weak self] in self?.pop() }
+                } else {
+                    self.notice("Coins added", message)
+                }
             case .pending:
                 self.notice("Waiting for Apple", "Your coins will appear after approval and verification. Please don’t buy this pack again while you wait.")
             case .cancelled: break
@@ -186,12 +228,16 @@ final class CoinPage: WalkPage {
 
     private func checkPurchases() {
         guard let owner = cloud.user else { return }
-        performWork { [weak self] in
+        performWork("Checking purchases…") { [weak self] in
             guard let self else { return }
             await self.wallet.reconcile(owner)
             guard self.cloud.user == owner else { return }
             if self.wallet.offline || self.wallet.needsDelivery {
-                self.notice("Still checking", "Keep this account. Try again when connected or contact Sisi support before buying again.")
+                self.notice("Still checking", "Keep this account. Try again when connected or contact Sisi support before buying again.", confirm: "Copy support email") {
+                    UIPasteboard.general.string = SitePage.support
+                }
+            } else if self.wallet.hasApprovalRequest {
+                self.notice("Approval requested", "No new payment was confirmed. Check the request with Apple before buying this pack again.")
             } else {
                 self.notice("Balance checked", "You have \(self.wallet.balance?.formatted() ?? "—") coins. Purchases awaiting Apple’s approval will appear after verification.")
             }
@@ -200,6 +246,7 @@ final class CoinPage: WalkPage {
 }
 
 final class WelcomeCoinsPage: WalkPage {
+    var onWalk: (() -> Void)?
     override var stock: UIColor { .indigoPrint }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     private let coin = Print.art(UIImage(named: "CityCoin"), ratio: 0.46, fit: true)
@@ -226,14 +273,18 @@ final class WelcomeCoinsPage: WalkPage {
         ])
         let title = Print.text("WELCOME TO SISI", size: 14, weight: .bold, color: .pool, mono: true)
         let amount = Print.display("+360 City Coins", size: 37, color: .lemonade)
-        let detail = Print.text("Finish your first card, then open Color lab. This gift covers a neon palette and a three-stop trail.", size: 18, weight: .medium, color: .paper)
-        let guide = Print.text("Already in your balance under Me.", size: 15, color: .paper)
+        let detail = Print.text("Find today’s color in three photos. Make a card and share it with the city when you’re ready.", size: 18, weight: .medium, color: .paper)
+        let guide = Print.text("Your coins are in Me. Try both Color lab editions on one finished card. Walks and chats are free.", size: 15, color: .paper)
         body.addArrangedSubview(cover)
         for label in [title, amount, detail, guide] {
             label.textAlignment = .center
             body.addArrangedSubview(label)
         }
-        body.addArrangedSubview(Print.button("Explore the city", orange: true) { [weak self] in
+        body.addArrangedSubview(Print.button("Open today’s walk", orange: true) { [weak self] in
+            guard let self else { return }
+            self.dismiss(animated: true, completion: self.onWalk)
+        })
+        body.addArrangedSubview(Print.link("Browse City wall", ink: .paper) { [weak self] in
             self?.dismiss(animated: true)
         })
     }

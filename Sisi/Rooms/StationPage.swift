@@ -31,6 +31,7 @@ final class StationPage: MemberPage {
     ])
     private var trackIndex = 0
     private var radioRequest: Task<Void, Never>?
+    private var syncWhenReady = false
     private var filmRequest: Task<Void, Never>?
     private var trackStatus: NSKeyValueObservation?
     private lazy var play = Print.link("Play", ink: .paper) { [weak self] in self?.toggleAudio() }
@@ -118,18 +119,12 @@ final class StationPage: MemberPage {
         shelfButtons.arrangedSubviews.forEach { $0.removeFromSuperview() }
         shelfItems.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let buttons = Shelf.allCases.map { item in
-            let button = Print.option(item.rawValue, selected: item == shelf) { [weak self] in
+            Print.option(item.rawValue, selected: item == shelf, darkAccent: room.theme) { [weak self] in
                 guard let self, self.shelf != item else { return }
                 self.shelf = item
                 self.selectShelfPage()
                 self.refresh()
             }
-            if item == shelf {
-                button.layer.borderWidth = 2
-                button.layer.borderColor = room.theme.cgColor
-                button.layer.cornerRadius = 14
-            }
-            return button
         }
         shelfButtons.addArrangedSubview(adaptive(buttons, minimum: 85))
         switch shelf {
@@ -236,7 +231,7 @@ final class StationPage: MemberPage {
             let line = Print.row([photo, Print.column([label, cue], gap: 7)], gap: 14, equal: false)
             line.alignment = .center
             photo.widthAnchor.constraint(equalTo: line.widthAnchor, multiplier: 0.28).isActive = true
-            card = Print.inset([line], on: film.silent ? .paper : room.theme, pad: 10)
+            card = Print.inset([line], on: film.silent || film.slug == room.episode?.slug ? .paper : room.theme, pad: 10)
         }
         return PrintAction(card, label: film.title, detail: cue.text) { [weak self] in
             self?.openFilm(film, cue: cue)
@@ -378,18 +373,13 @@ final class StationPage: MemberPage {
                 transport.addArrangedSubview(row)
             }
             for (index, item) in tracks.enumerated() {
-                let choice = Print.option(item.option, selected: index == trackIndex) { [weak self] in
+                let choice = Print.option(item.option, selected: index == trackIndex, darkAccent: room.theme) { [weak self] in
                     guard let self, self.trackIndex != index else { return }
                     self.trackIndex = index
                     self.prepareRadio()
                     UIAccessibility.post(notification: .layoutChanged, argument: self.play)
                 }
                 choice.accessibilityValue = item.title
-                if index == trackIndex {
-                    choice.layer.borderColor = room.theme.cgColor
-                    choice.layer.borderWidth = 2
-                    choice.layer.cornerRadius = 14
-                }
                 trackRows[index / 2].addArrangedSubview(choice)
             }
         }
@@ -480,6 +470,8 @@ final class StationPage: MemberPage {
     private func loadTrack(together: Bool) {
         guard let player, radioRequest == nil else { return }
         let file = room.tracks[trackIndex].file
+        syncWhenReady = together
+        if together { syncButton.setTitle("Tuning in…", for: .normal) }
         nowPlaying.text = "Loading track…"
         play.setTitle("Cancel", for: .normal)
         radioRequest = Task { [weak self, weak player] in
@@ -487,10 +479,7 @@ final class StationPage: MemberPage {
                 let url = try await ProgramMedia.url(for: file)
                 guard let self, let player, self.player === player, !Task.isCancelled else { return }
                 self.radioRequest = nil
-                if let old = player.currentItem {
-                    NotificationCenter.default.removeObserver(self, name: AVPlayerItem.didPlayToEndTimeNotification,
-                                                              object: old)
-                }
+                self.detachTrack()
                 let item = AVPlayerItem(url: url)
                 player.replaceCurrentItem(with: item)
                 self.trackStatus = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
@@ -500,9 +489,12 @@ final class StationPage: MemberPage {
                         if item.status == .failed { self.showTrackError() }
                     }
                 }
-                NotificationCenter.default.addObserver(self, selector: #selector(ended),
+                NotificationCenter.default.addObserver(self, selector: #selector(ended(_:)),
                                                        name: AVPlayerItem.didPlayToEndTimeNotification, object: item)
-                if together {
+                NotificationCenter.default.addObserver(self, selector: #selector(trackFailed(_:)),
+                                                       name: AVPlayerItem.failedToPlayToEndTimeNotification, object: item)
+                if self.syncWhenReady {
+                    self.syncWhenReady = false
                     self.nowPlaying.text = "Up next"
                     self.play.setTitle("Play", for: .normal)
                     self.sync()
@@ -515,8 +507,30 @@ final class StationPage: MemberPage {
         }
     }
 
+    private func detachTrack() {
+        trackStatus?.invalidate()
+        trackStatus = nil
+        if let item = player?.currentItem {
+            NotificationCenter.default.removeObserver(self, name: AVPlayerItem.didPlayToEndTimeNotification, object: item)
+            NotificationCenter.default.removeObserver(self, name: AVPlayerItem.failedToPlayToEndTimeNotification, object: item)
+        }
+    }
+
+    @objc nonisolated private func trackFailed(_ note: Notification) {
+        guard let item = note.object as? AVPlayerItem else { return }
+        Task { @MainActor [weak self] in
+            guard let self, self.player?.currentItem === item else { return }
+            self.showTrackError()
+        }
+    }
+
     private func showTrackError() {
         stopFollowingClock()
+        detachTrack()
+        player?.pause()
+        player?.replaceCurrentItem(with: nil)
+        enableSeeking(false)
+        elapsed.text = "—"
         nowPlaying.text = "Track unavailable"
         play.setTitle("Retry", for: .normal)
     }
@@ -541,6 +555,11 @@ final class StationPage: MemberPage {
     // Shared playhead only. No presence, voice channel or synchronized control messages.
     private func sync() {
         guard let player else { return }
+        if radioRequest != nil {
+            syncWhenReady = true
+            syncButton.setTitle("Tuning in…", for: .normal)
+            return
+        }
         guard let item = player.currentItem, item.status != .failed else {
             loadTrack(together: true)
             return
@@ -571,6 +590,7 @@ final class StationPage: MemberPage {
     }
 
     private func stopFollowingClock() {
+        syncWhenReady = false
         followingClock = false
         request = UUID()
         synchronization?.cancel()
@@ -578,9 +598,13 @@ final class StationPage: MemberPage {
         syncButton.setTitle("Listen together", for: .normal)
     }
 
-    @objc private func ended() {
-        if followingClock { sync() }
-        else { player?.seek(to: .zero) }
+    @objc nonisolated private func ended(_ note: Notification) {
+        guard let item = note.object as? AVPlayerItem else { return }
+        Task { @MainActor [weak self] in
+            guard let self, self.player?.currentItem === item else { return }
+            if self.followingClock { self.sync() }
+            else { self.player?.seek(to: .zero) }
+        }
     }
     @objc private func pause() {
         filmRequest?.cancel()
@@ -597,15 +621,11 @@ final class StationPage: MemberPage {
 
     private func releasePlayer() {
         pause()
-        if let item = player?.currentItem {
-            NotificationCenter.default.removeObserver(self, name: AVPlayerItem.didPlayToEndTimeNotification, object: item)
-        }
+        detachTrack()
         if let tick { player?.removeTimeObserver(tick) }
         tick = nil
         lastStatus?.invalidate()
         lastStatus = nil
-        trackStatus?.invalidate()
-        trackStatus = nil
         player = nil
     }
 

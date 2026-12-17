@@ -7,9 +7,16 @@ final class SamplePage: WalkPage {
     private let image = UIImageView()
     private let marker = UIImageView(image: UIImage(named: "Focus"))
     private let picked = Print.swatch(Shade(rgb: 0), name: "Picked")
-    private let message = Print.text("Tap a color in the photo.", color: .paper)
+    private let message = Print.text("", color: .paper)
     private let match = Print.text("", size: 16, weight: .bold, color: .lemonade)
-    private var point: CGPoint?
+    private lazy var saveButton = Print.button(walk.finds.count == 2 ? "Save & finish card" :
+        "Save photo \(walk.finds.count + 1) of 3", orange: true) { [weak self] in self?.save() }
+    private var point: CGPoint? {
+        didSet {
+            saveButton.isEnabled = point != nil
+            saveButton.alpha = point == nil ? 0.55 : 1
+        }
+    }
     private var revision = 0
     private var saved = false
     private let owner: String
@@ -30,6 +37,7 @@ final class SamplePage: WalkPage {
     override func viewDidLoad() {
         super.viewDidLoad()
         header("Pick a color")
+        body.addArrangedSubview(Print.text("Tap a spot that looks like \(walk.quest.name.lowercased()), or let Sisi suggest one.", size: 16, color: .paper))
         image.image = photo.image
         image.contentMode = .scaleAspectFit
         image.isUserInteractionEnabled = true
@@ -49,17 +57,20 @@ final class SamplePage: WalkPage {
         body.addArrangedSubview(adaptive([Print.swatch(walk.quest.target, name: "Target"), picked]))
         let feedback = Print.column([message, match], gap: 5)
         match.isHidden = true
+        message.isHidden = true
         body.addArrangedSubview(feedback)
-        body.addArrangedSubview(Print.button("Save find", orange: true) { [weak self] in self?.save() })
-        body.addArrangedSubview(Print.link("Suggest a point", ink: .paper) { [weak self] in
+        point = nil
+        let suggest = Print.link("Suggest a point", ink: .paper) { [weak self] in
             guard let self else { return }
             let version = self.revision
-            self.performWork { [weak self] in
+            self.performWork("Finding the closest shade…") { [weak self] in
                 guard let self else { return }
                 let location = await self.photo.suggestion(for: self.walk.quest.target)
                 if version == self.revision { self.update(location) }
             }
-        })
+        }
+        body.addArrangedSubview(suggest)
+        body.addArrangedSubview(saveButton)
     }
 
     private var rect: CGRect { AVMakeRect(aspectRatio: photo.image.size, insideRect: image.bounds) }
@@ -84,18 +95,24 @@ final class SamplePage: WalkPage {
 
     private func update(_ p: CGPoint) {
         revision += 1
+        message.isHidden = false
         match.isHidden = true
         guard let value = photo.sample(at: p) else {
             message.text = "Choose a solid area in this photo."
             point = nil
             marker.isHidden = true
             picked.text = "No sample"
+            picked.backgroundColor = .ink
+            picked.textColor = .paper
+            image.accessibilityValue = nil
+            UIAccessibility.post(notification: .announcement, argument: message.text)
             return
         }
         point = p
         positionMarker()
         let distance = value.distance(to: walk.quest.target)
         picked.text = "Picked\n" + value.hex
+        image.accessibilityValue = value.hex
         picked.backgroundColor = value.color
         picked.textColor = value.foreground
         marker.image = UIImage(named: "Focus")?.withRenderingMode(.alwaysTemplate)
@@ -116,7 +133,8 @@ final class SamplePage: WalkPage {
     }
 
     private func save() {
-        guard !saved, owner == book.owner else { return }
+        guard !saved, owner == book.owner, navigationController?.topViewController === self,
+              navigationController?.transitionCoordinator == nil else { return }
         guard let point else { message.text = "Tap the photo or choose Suggest a point first."; return }
         do {
             let updated = try book.add(photo, at: point, to: walk)

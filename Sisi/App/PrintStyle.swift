@@ -56,7 +56,17 @@ enum Print {
         f.adjustsFontForContentSizeCategory = true
         f.textColor = .ink
         f.tintColor = .ink
-        f.backgroundColor = UIColor(red: 0.92, green: 0.90, blue: 0.84, alpha: 1)
+        f.backgroundColor = .paper
+        f.layer.borderColor = UIColor.ink.withAlphaComponent(0.24).cgColor
+        f.layer.borderWidth = 1
+        f.addAction(UIAction { [weak f] _ in
+            f?.layer.borderColor = UIColor.indigoPrint.cgColor
+            f?.layer.borderWidth = 2
+        }, for: .editingDidBegin)
+        f.addAction(UIAction { [weak f] _ in
+            f?.layer.borderColor = UIColor.ink.withAlphaComponent(0.24).cgColor
+            f?.layer.borderWidth = 1
+        }, for: .editingDidEnd)
         f.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 1))
         f.leftViewMode = .always
         f.layer.cornerRadius = 14
@@ -92,7 +102,7 @@ enum Print {
     static func link(_ title: String, ink: UIColor = .printInk, icon: String? = nil,
                      action: @escaping () -> Void) -> UIButton {
         if let icon {
-            let image = spot(icon, width: 32)
+            let image = spot(icon, width: icon == "Return" ? 28 : 32)
             let caption = title.trimmingCharacters(in: .whitespaces)
             if !caption.isEmpty {
                 let label = text(caption, size: 17, weight: .bold, color: ink)
@@ -100,7 +110,7 @@ enum Print {
                 line.alignment = .center
                 return PrintAction(line, label: caption, action: action)
             }
-            let face = column([image], gap: 0)
+            let face = inset([image], on: .paper, pad: 6, gap: 0)
             face.alignment = .center
             return PrintAction(face, label: caption, action: action)
         }

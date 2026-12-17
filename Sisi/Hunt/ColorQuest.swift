@@ -107,6 +107,10 @@ struct Walk: Codable, Identifiable {
     var isFree: Bool { free == true }
     var finds: [Find] = []
     var city = ""
+    // A link to the most recent confirmed submission, never a cached review status.
+    var lastPostID: UUID?
+    // Only the request identifier survives an interrupted acknowledgement.
+    var pendingPostID: UUID?
     var complete: Bool { finds.count == 3 }
 
     init(quest: ColorQuest, free: Bool = false) {

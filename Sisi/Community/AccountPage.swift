@@ -311,7 +311,12 @@ final class AccountPage: WalkPage {
             },
             siteLink("Privacy policy", "privacy/", ink: .ink),
             siteLink("Terms of use", "terms/", ink: .ink),
-            siteLink("About Sisi", "", ink: .ink)
+            siteLink("About Sisi", "", ink: .ink),
+            Print.link("Contact support", ink: .ink) { [weak self] in
+                self?.notice("Email Sisi", SitePage.support, confirm: "Copy email") {
+                    UIPasteboard.general.string = SitePage.support
+                }
+            }
         ], on: .paper, pad: 10, gap: 2)
         safety.layer.cornerRadius = 16
         safety.arrangedSubviews.compactMap { $0 as? UIButton }.forEach { $0.contentHorizontalAlignment = .leading }
@@ -346,24 +351,36 @@ final class AccountPage: WalkPage {
     }
 
     private func exitAccount(_ delete: Bool) {
+        guard let owner = cloud.user else { return }
         guard !CityWallet.shared.settling else {
             notice("Finishing up", "Wait for your coin request to finish before leaving this account.")
             return
         }
         let explanation: String
         if delete {
-            explanation = "This permanently removes your profile, saved rooms, posts and conversations, plus this account’s book, palettes and scores on this device. Your guest book stays separate."
+            explanation = "This permanently removes your profile, saved rooms, posts and conversations, plus this account’s book, palettes and scores on this device."
         } else if cloud.isDeviceAccount {
             explanation = "You’ll permanently lose access to this account, including its book and messages. Your posts will stay online. To remove your data, cancel and choose Delete account."
         } else {
             explanation = "This version can’t sign back in to your previous account. A new sign-in creates a separate account. Signing out leaves your posts online."
         }
-        let warning = " You’ll lose access to your coins and unlocks, including purchases awaiting approval or delivery."
+        let wallet = CityWallet.shared
+        let shownBalance = wallet.balance
+        let balance = shownBalance.map { " Your last known balance is \($0.formatted()) coins." } ?? ""
+        let pending = wallet.needsDelivery || wallet.hasApprovalRequest
+        let warning = balance + (pending
+            ? " A purchase may still be waiting for approval or delivery. Check purchases in City Coins first. You’ll lose access to this account’s coins and unlocks."
+            : " You’ll lose access to this account’s coins, unlocks and any purchases still awaiting delivery.")
         notice(delete ? "Delete your account?" : "Sign out?", explanation + warning,
                confirm: delete ? "Delete permanently" : "Sign out") { [weak self] in
-            self?.performWork { [weak self] in
-                guard let self else { return }
-                guard !CityWallet.shared.settling else { throw ServiceError("Please wait for your coin request to finish.") }
+            self?.performWork(delete ? "Deleting account…" : "Signing out…") { [weak self] in
+                guard let self, self.cloud.user == owner, self.navigationController?.topViewController === self else { return }
+                guard !wallet.settling else { throw ServiceError("Please wait for your coin request to finish.") }
+                guard wallet.balance == shownBalance, (wallet.needsDelivery || wallet.hasApprovalRequest) == pending else {
+                    self.notice("Your wallet changed", "Review the latest balance and purchase status in City Coins before leaving this account.",
+                                confirm: "Open City Coins") { [weak self] in self?.push(CoinPage()) }
+                    return
+                }
                 try await self.changeSession { try await self.cloud.leave(deleting: delete) }
             }
         }
@@ -371,7 +388,7 @@ final class AccountPage: WalkPage {
 }
 
 final class SitePage: WalkPage, WKNavigationDelegate {
-    private static let support = "Sisihelpumore2026@gmail.com"
+    static let support = "Sisihelpumore2026@gmail.com"
     static var base: URL? {
         guard let host = Bundle.main.infoDictionary?["PagesHost"] as? String, host.contains("."),
               let url = URL(string:"https://\(host)/"), url.host == host else { return nil }

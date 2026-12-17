@@ -12,6 +12,10 @@ final class ClipPage: MemberPage {
     private var readiness: NSKeyValueObservation?
     private let program: Station.Film?
     private let source: URL
+    private var replacing: Task<Void, Never>?
+    private var interrupted = false
+    private var resumeTime: Double?
+    private var lastPosition: Double = 0
     private let time = Print.text("Loading clip…", size: 15, color: .paper, mono: true)
     private lazy var play = Print.link("Pause", ink: .paper) { [weak self] in self?.togglePlayback() }
 
@@ -69,7 +73,7 @@ final class ClipPage: MemberPage {
         controls.addArrangedSubview(adaptive([
             Print.link("Back 5s", ink: .paper) { seek(-5) }, Print.link("Ahead 5s", ink: .paper) { seek(5) }
         ]))
-        if let post {
+        if let post, post.status == "approved" {
             let like = Print.link(post.liked ? "Unlike" : "Like",ink:.paper) {}
             like.addAction(UIAction { [weak self, weak like] _ in
                 self?.performWork { [weak self, weak like] in
@@ -101,8 +105,10 @@ final class ClipPage: MemberPage {
         progress = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.3, preferredTimescale: 600),
                                                   queue: .main) { [weak self] now in
             Task { @MainActor [weak self] in
-                guard let self, let item = self.player.currentItem, item.status == .readyToPlay,
+                guard let self, !self.interrupted, self.replacing == nil, self.resumeTime == nil,
+                      let item = self.player.currentItem, item.status == .readyToPlay,
                       now.seconds.isFinite, item.duration.seconds.isFinite else { return }
+                self.lastPosition = now.seconds
                 let duration = Int(item.duration.seconds.rounded())
                 let position = min(duration, max(0, Int(now.seconds.rounded())))
                 self.time.text = String(format: "%d:%02d / %d:%02d", position / 60, position % 60,
@@ -113,13 +119,39 @@ final class ClipPage: MemberPage {
     }
 
     private func observeItem() {
-        readiness = player.currentItem?.observe(\.status, options: [.initial, .new]) { [weak self] _, _ in
-            Task { @MainActor [weak self] in self?.displayState() }
+        NotificationCenter.default.removeObserver(self, name: AVPlayerItem.failedToPlayToEndTimeNotification, object: nil)
+        guard let item = player.currentItem else { return }
+        NotificationCenter.default.addObserver(self, selector: #selector(playbackFailed(_:)),
+                                               name: AVPlayerItem.failedToPlayToEndTimeNotification, object: item)
+        readiness = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.player.currentItem === item else { return }
+                if item.status == .readyToPlay, let at = self.resumeTime {
+                    self.resumeTime = nil
+                    if at > 0, at < item.duration.seconds {
+                        self.player.seek(to: CMTime(seconds: at, preferredTimescale: 600))
+                    }
+                }
+                self.displayState()
+            }
+        }
+    }
+
+    @objc nonisolated private func playbackFailed(_ note: Notification) {
+        guard let item = note.object as? AVPlayerItem else { return }
+        Task { @MainActor [weak self] in
+            guard let self, self.player.currentItem === item else { return }
+            self.interrupted = true
+            self.player.pause()
+            self.displayState()
         }
     }
 
     private func displayState() {
-        if player.currentItem?.status == .failed {
+        if replacing != nil {
+            play.setTitle("Cancel", for: .normal)
+            time.text = "Opening clip…"
+        } else if interrupted || player.currentItem?.status == .failed {
             play.setTitle("Retry", for: .normal)
             time.text = "Clip unavailable"
         } else {
@@ -127,12 +159,42 @@ final class ClipPage: MemberPage {
         }
     }
 
+    private func retry() {
+        let owner = cloud.user
+        // A private wall link can expire while paused. Request a new signed
+        // link under the same member, or re-resolve the public room directory.
+        replacing = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                if !Task.isCancelled { self.replacing = nil; self.displayState() }
+            }
+            do {
+                let url: URL
+                if let program { url = try await ProgramMedia.url(for: program.slug + ".mp4") }
+                else if let path = post?.video { url = try await cloud.stream(path) }
+                else if source.isFileURL, post == nil { url = source }
+                else { return }
+                guard !Task.isCancelled, owner == cloud.user, viewIfLoaded?.window != nil,
+                      navigationController?.topViewController === self,
+                      UIApplication.shared.applicationState == .active else { return }
+                resumeTime = lastPosition
+                interrupted = false
+                readiness?.invalidate()
+                player.replaceCurrentItem(with: AVPlayerItem(url: url))
+                observeItem()
+                time.text = "Loading clip…"
+                player.play()
+            } catch {
+                if !Task.isCancelled { interrupted = true }
+            }
+        }
+        displayState()
+    }
+
     private func togglePlayback() {
-        if player.currentItem?.status == .failed {
-            time.text = "Loading clip…"
-            player.replaceCurrentItem(with: AVPlayerItem(url: source))
-            observeItem()
-        } else if player.timeControlStatus != .paused {
+        if replacing != nil { stop(); return }
+        if interrupted || player.currentItem?.status == .failed { retry(); return }
+        if player.timeControlStatus != .paused {
             player.pause()
             return
         } else if let duration = player.currentItem?.duration.seconds, duration.isFinite,
@@ -154,7 +216,12 @@ final class ClipPage: MemberPage {
         first = false
         if UIApplication.shared.applicationState == .active { player.play() }
     }
-    @objc private func stop() { player.pause() }
+    @objc private func stop() {
+        replacing?.cancel()
+        replacing = nil
+        player.pause()
+        displayState()
+    }
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         stop()

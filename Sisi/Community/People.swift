@@ -30,7 +30,7 @@ final class PeoplePage: MemberPage {
     private let invite: SocialInvite?
     weak var radio: StationPage?
     private var request: Task<Void, Never>?
-    private let query = Print.field("Full name or friend code")
+    private let query = Print.field("Display name or friend code")
     private let results = Print.column([], gap: 10)
     private var searched = ""
 
@@ -51,6 +51,11 @@ final class PeoplePage: MemberPage {
             query.autocorrectionType = .no
             query.autocapitalizationType = .none
             query.addAction(UIAction { [weak self] _ in self?.search() }, for: .editingDidEndOnExit)
+            query.addAction(UIAction { [weak self] _ in
+                guard let self, !self.searched.isEmpty else { return }
+                self.searched = ""
+                self.refresh()
+            }, for: .editingChanged)
             body.addArrangedSubview(query)
             body.addArrangedSubview(Print.button("Search") { [weak self] in self?.search() })
             if let code = cloud.user?.friendCode {
@@ -67,6 +72,10 @@ final class PeoplePage: MemberPage {
 
     private func search() {
         let text = (query.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.caseInsensitiveCompare(cloud.user?.friendCode ?? "") == .orderedSame, !text.isEmpty {
+            notice("That’s your own code", "Share it with a friend. To find them here, enter their code or full display name.")
+            return
+        }
         guard (2...40).contains(text.unicodeScalars.count) else {
             notice("Find a friend", "Enter their 12-character code or full display name of at least two characters.")
             return
@@ -77,9 +86,95 @@ final class PeoplePage: MemberPage {
     }
 
     override func refresh() {
-        guard kind != .find || !searched.isEmpty else { return }
+        request?.cancel()
         results.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if kind == .find {
+            guard !searched.isEmpty else { discover(); return }
+            let back = Print.link("Browse photographers") { [weak self] in
+                self?.query.text = ""
+                self?.searched = ""
+                self?.refresh()
+            }
+            results.addArrangedSubview(back)
+        }
         loadPeople(after: nil)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        request?.cancel()
+    }
+
+    // Keep the selected invitation while finding someone to follow back.
+    private func openProfile(_ id: UUID) {
+        push(ProfilePage(id, invite: invite))
+    }
+
+    // Only show followers and authors the member can already see on City wall.
+    private func discover() {
+        guard let owner = cloud.user else { return }
+        let inbox = Print.column([], gap: 8)
+        let wall = Print.column([], gap: 8)
+        results.addArrangedSubview(inbox)
+        results.addArrangedSubview(wall)
+        let busy = Print.text("Looking for photographers…", size: 15)
+        results.addArrangedSubview(busy)
+        request = Task { [weak self] in
+            defer { busy.removeFromSuperview() }
+            async let recentRequest: [WallCard] = Cloud.shared.rpc("wall")
+            let followers: [Photographer]? = try? await Cloud.shared.social("people", ["mode": "followers"])
+            guard !Task.isCancelled, let self, self.cloud.user == owner else { return }
+            let incoming = (followers ?? []).filter { !$0.following && $0.follows && !$0.blocked }.prefix(3)
+            if !incoming.isEmpty {
+                inbox.addArrangedSubview(Print.display("Following you", size: 22))
+                inbox.addArrangedSubview(Print.text("Follow back to start a chat.", size: 15))
+                for person in incoming {
+                    let row = Print.inset([self.identity(person, note: "Follows you · View profile")], on: .spearmint, pad: 11)
+                    inbox.addArrangedSubview(PrintAction(row, label: person.name, detail: "Follows you. View profile") {
+                        [weak self] in self?.openProfile(person.id)
+                    })
+                }
+            }
+            if followers == nil || followers?.isEmpty == false {
+                let label = followers == nil ? "Retry follower list" : "See all followers"
+                inbox.addArrangedSubview(Print.link(label) { [weak self] in
+                    guard let self else { return }
+                    self.push(PeoplePage(.followers, invite: self.invite))
+                })
+            }
+            do {
+                let recent = try await recentRequest
+                guard !Task.isCancelled, self.cloud.user == owner else { return }
+                var shown = Set(incoming.map(\.id))
+                shown.insert(owner)
+                let authors = recent.filter { $0.status == "approved" && shown.insert($0.author).inserted }.prefix(5)
+                if authors.isEmpty {
+                    let message = Print.text("Exchange codes with a friend to find each other. You can start chatting once you follow each other.", size: 16)
+                    wall.addArrangedSubview(Print.sideBySide(message, art: "Bird", width: 68))
+                    return
+                }
+                wall.addArrangedSubview(Print.display("From City wall", size: 23))
+                wall.addArrangedSubview(Print.text("Open a profile to follow a photographer. Chat opens when you follow each other.", size: 15))
+                for post in authors {
+                    let image = Print.art(nil, ratio: 1)
+                    image.widthAnchor.constraint(equalToConstant: 64).isActive = true
+                    image.layer.cornerRadius = 10
+                    if let rgb = post.colors.first { image.backgroundColor = Shade(rgb: rgb).color }
+                    if let path = post.photos.first { self.photo(path, in: image, pixels: 256) }
+                    let place = [post.hue, post.city].filter { !$0.isEmpty }.joined(separator: " · ")
+                    let line = Print.column([Print.text(post.name, size: 18, weight: .heavy, color: .ink),
+                                             Print.text(place, size: 15, color: .indigoPrint)], gap: 4)
+                    let item = Print.row([image, line], gap: 12, equal: false)
+                    item.alignment = .center
+                    wall.addArrangedSubview(PrintAction(Print.inset([item], on: .paper, pad: 10), label: post.name, detail: place) {
+                        [weak self] in self?.openProfile(post.author)
+                    })
+                }
+            } catch {
+                guard !Task.isCancelled, self.cloud.user == owner else { return }
+                wall.addArrangedSubview(Print.link("Retry City wall") { [weak self] in self?.refresh() })
+            }
+        }
     }
 
     private func loadPeople(after cursor: UUID?) {
@@ -101,13 +196,14 @@ final class PeoplePage: MemberPage {
                     case .friends: message = "Follow each other to start a conversation."
                     case .following: message = "Photographers you follow will appear here."
                     case .followers: message = "People who follow you will appear here."
-                    case .find: message = "No match. Check the full name or ask your friend for their code."
+                    case .find: message = "No match. Check the exact display name or ask for their 12-character friend code."
                     }
                     results.addArrangedSubview(Print.sideBySide(Print.text(message), art: "Bird", width: 80))
-                    if kind != .find {
+                    if kind != .find && !(navigationController?.viewControllers.dropLast().last is PeoplePage) {
                         results.addArrangedSubview(Print.link("Find friends") { [weak self] in
-                            self?.radio?.stopRadio()
-                            self?.push(PeoplePage(.find))
+                            guard let self else { return }
+                            self.radio?.stopRadio()
+                            self.push(PeoplePage(.find, invite: self.invite))
                         })
                     }
                 }
@@ -123,7 +219,7 @@ final class PeoplePage: MemberPage {
                             let chat = ChatPage(person.id, person.name, invite: self.invite)
                             chat.radio = self.radio
                             self.push(chat)
-                        } else { self.push(ProfilePage(person.id)) }
+                        } else { self.openProfile(person.id) }
                     })
                 }
                 if people.count == 20 { more("More people", after: people.last?.id) }
@@ -150,7 +246,12 @@ final class ProfilePage: MemberPage {
     private var nameDraft: String?
     private var editingProfile = false
 
-    init(_ id: UUID) { self.id = id; super.init(nibName: nil, bundle: nil) }
+    private let invite: SocialInvite?
+    init(_ id: UUID, invite: SocialInvite? = nil) {
+        self.id = id
+        self.invite = invite
+        super.init(nibName: nil, bundle: nil)
+    }
     required init?(coder: NSCoder) { return nil }
 
     override func refresh() {
@@ -197,6 +298,7 @@ final class ProfilePage: MemberPage {
         let field = Print.field("Display name", value: nameDraft ?? person.name)
         field.addAction(UIAction { [weak self, weak field] _ in self?.nameDraft = field?.text }, for: .editingChanged)
         body.addArrangedSubview(field)
+        body.addArrangedSubview(Print.text("Friends can search for your full name. For a one-character name, share your friend code.", size: 15))
         body.addArrangedSubview(Print.button("Save name") { [weak self] in
             let text = (field.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard (1...40).contains(text.unicodeScalars.count) else {
@@ -223,14 +325,22 @@ final class ProfilePage: MemberPage {
             self?.change("follow", ["id": person.id.uuidString, "on": !person.following])
         }
         if friends {
-            body.addArrangedSubview(Print.button("Message", orange: true) { [weak self] in
-                self?.push(ChatPage(person.id, person.name))
+            body.addArrangedSubview(Print.text("You follow each other. Messages and invitations are free.", size: 15))
+            if let invite { body.addArrangedSubview(invite.heading()) }
+            let action = invite == nil ? "Message" : "Review invitation"
+            body.addArrangedSubview(Print.button(action, orange: true) { [weak self] in
+                guard let self else { return }
+                self.push(ChatPage(person.id, person.name, invite: self.invite))
             })
             body.addArrangedSubview(callButtons(for: person.id))
         } else {
             let hint = person.following ? "Following · Chat opens when they follow you back." :
+                person.follows ? "They follow you. Follow back to chat and exchange invitations." :
                 "Follow each other to exchange messages and invitations."
             body.addArrangedSubview(Print.text(hint, size: 15))
+            if person.following {
+                body.addArrangedSubview(Print.link("Check follow status") { [weak self] in self?.refresh() })
+            }
         }
         if !person.following {
             body.addArrangedSubview(Print.button(title, orange: true, action: update))
@@ -256,7 +366,17 @@ final class ProfilePage: MemberPage {
                 try Task.checkCancellation()
                 more.removeFromSuperview()
                 if posts.isEmpty && cursor == nil {
-                    body.addArrangedSubview(Print.sideBySide(Print.text("No color cards yet."), art: "FilmRoll"))
+                    if self.id == self.cloud.user {
+                        let start = !self.book.failed && self.book.walks.isEmpty
+                        body.addArrangedSubview(Print.story(start ? "Make your first card" : "Open My book",
+                            note: "Your submitted walks and review status will appear here.",
+                            scene: "CityPrints", paper: .spearmint) { [weak self] in
+                            if start { self?.openToday() }
+                            else { self?.push(BookPage()) }
+                        })
+                    } else {
+                        body.addArrangedSubview(Print.sideBySide(Print.text("No public color cards yet."), art: "FilmRoll"))
+                    }
                 }
                 for post in posts { body.addArrangedSubview(card(post)) }
                 guard posts.count == 10 else { return }
@@ -321,6 +441,10 @@ final class BlockedPage: MemberPage {
 final class InboxPage: MemberPage {
     private let invite: SocialInvite?
     private var request: Task<Void, Never>?
+    private let recent = Print.column([], gap: 10)
+    private let status = Print.text("Checking messages…", size: 15)
+    private var conversations: [Conversation]?
+    private var unreadOnly = false
     weak var radio: StationPage?
     init(invite: SocialInvite? = nil) {
         self.invite = invite
@@ -332,7 +456,7 @@ final class InboxPage: MemberPage {
     override func refresh() {
         request?.cancel()
         clear()
-        header(invite == nil ? "Messages" : "Invite a friend")
+        header(invite == nil ? "Inbox" : "Invite a friend")
         if let stop = radio?.stopControl() { body.addArrangedSubview(stop) }
         if let invite {
             body.addArrangedSubview(invite.heading())
@@ -342,7 +466,7 @@ final class InboxPage: MemberPage {
                 self?.notice("Invitation copied", invite.invitation)
             })
         }
-        let friends = Print.shortcut(invite == nil ? "New chat" : "Choose friend", art: "Mailbox", on: .lemonade) { [weak self] in
+        let friends = Print.quickLink(invite == nil ? "New chat" : "Choose friend", art: "Mailbox", on: .lemonade) { [weak self] in
             guard let self else { return }
             let people = PeoplePage(.friends, invite: self.invite)
             people.radio = self.radio
@@ -350,58 +474,160 @@ final class InboxPage: MemberPage {
         }
         if invite == nil {
             body.addArrangedSubview(adaptive([
-                friends, Print.shortcut("Find friends", art: "Walker", on: .cornflower) { [weak self] in
+                friends, Print.quickLink("Find friends", art: "Walker", on: .cornflower) { [weak self] in
                     self?.push(PeoplePage(.find))
                 }
-            ]))
+            ], minimum: 139))
         } else { body.addArrangedSubview(friends) }
         let title = Print.display("Recent", size: 23)
-        let refresh = Print.link("Refresh") { [weak self] in self?.refresh() }
+        let refresh = Print.link("Refresh") { [weak self] in self?.checkInbox() }
         refresh.contentHorizontalAlignment = .right
         let line = adaptive([title, refresh])
         body.addArrangedSubview(line)
         body.setCustomSpacing(5, after: line)
-        let loading = Print.text("Checking messages…", size: 15)
-        body.addArrangedSubview(loading)
+        body.addArrangedSubview(status)
+        body.setCustomSpacing(5, after: status)
+        body.addArrangedSubview(recent)
+        conversations = nil
+        recent.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        checkInbox()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        request?.cancel()
+        request = nil
+    }
+
+    private func checkInbox() {
+        request?.cancel()
+        guard let owner = cloud.user else { return }
+        status.isHidden = false
+        status.text = "Checking messages…"
         request = Task { [weak self] in
-            guard let self else { return }
-            defer { loading.removeFromSuperview() }
-            do {
-                let threads: [Conversation] = try await cloud.rpc("inbox")
-                try Task.checkCancellation()
-                if threads.isEmpty {
-                    let text = Print.text("No conversations yet. Follow each other to start a chat.", size: 16)
-                    body.addArrangedSubview(Print.sideBySide(text, art: "Bird", width: 82))
+            while !Task.isCancelled, self != nil, Cloud.shared.user == owner {
+                if UIApplication.shared.applicationState != .background {
+                    await self?.readInbox(owner)
                 }
-                for item in threads {
-                    let label = item.unread > 0 ? "\(item.name) · \(item.unread) unread" : item.name
-                    let name = Print.text(label, size: 18, weight: .heavy, color: .ink)
-                    let message = Print.text(item.body, size: 16, color: .ink)
-                    message.numberOfLines = 2
-                    message.lineBreakMode = .byTruncatingTail
-                    let letter = Print.inset([name, message], on: item.unread > 0 ? .lemonade : .paper)
-                    body.addArrangedSubview(PrintAction(letter, label: label, detail: item.body) { [weak self] in
-                        guard let self else { return }
-                        let chat = ChatPage(item.user_id, item.name, invite: self.invite)
-                        chat.radio = self.radio
-                        self.push(chat)
-                    })
-                }
-            } catch {
-                if !Task.isCancelled { body.addArrangedSubview(Print.text(error.localizedDescription)) }
+                do { try await Task.sleep(for: .seconds(12)) } catch { return }
             }
+        }
+    }
+
+    private func readInbox(_ owner: UUID) async {
+        do {
+            let threads: [Conversation] = try await cloud.rpc("inbox")
+            guard !Task.isCancelled, cloud.user == owner else { return }
+            status.isHidden = true
+            guard conversations != threads else { return }
+            conversations = threads
+            renderThreads()
+        } catch {
+            guard !Task.isCancelled, cloud.user == owner else { return }
+            if !(error is URLError) {
+                conversations = nil
+                recent.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            }
+            status.text = "Couldn’t refresh messages. Retrying…"
+            status.isHidden = false
+        }
+    }
+
+    private func renderThreads() {
+        recent.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard let conversations else { return }
+        guard !conversations.isEmpty else {
+            unreadOnly = false
+            let text = Print.text("Follow each other to start a chat. Your conversations will appear here.", size: 16)
+            recent.addArrangedSubview(Print.sideBySide(text, art: "Bird", width: 82))
+            return
+        }
+        let unread = conversations.filter { $0.unread > 0 }
+        if invite == nil {
+            let tabs = [false, true].map { only in
+                let title = only ? "Unread · \(unread.count)" : "All chats"
+                return Print.option(title, selected: only == unreadOnly) { [weak self] in
+                    guard let self, self.unreadOnly != only else { return }
+                    self.unreadOnly = only
+                    self.renderThreads()
+                }
+            }
+            recent.addArrangedSubview(adaptive(tabs, minimum: 120))
+        }
+        let filtered = unreadOnly ? unread : conversations
+        if filtered.isEmpty {
+            recent.addArrangedSubview(Print.sideBySide(Print.text("You’re all caught up. Choose All chats to see past conversations."), art: "Mailbox", width: 68))
+        }
+        for item in filtered {
+            let unread = item.unread > 0
+            let parts = SocialInvite.split(item.body)
+            let preview = [parts.note, parts.attachment?.name].compactMap { $0 }
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+            let name = Print.text(item.name, size: 18, weight: unread ? .heavy : .bold, color: .ink)
+            let message = Print.text(preview, size: 16, weight: unread ? .semibold : .regular,
+                                     color: .ink.withAlphaComponent(unread ? 1 : 0.77))
+            message.numberOfLines = 2
+            message.lineBreakMode = .byTruncatingTail
+            let stamp = LetterTime.label(item.created)
+            let meta = [unread ? "\(item.unread) unread" : nil, stamp].compactMap { $0 }.joined(separator: "  ·  ")
+            let copy = Print.column([name, message], gap: 4)
+            if !meta.isEmpty {
+                copy.addArrangedSubview(Print.text(meta, size: 13, weight: unread ? .bold : .medium,
+                                                   color: .indigoPrint.withAlphaComponent(unread ? 1 : 0.78)))
+            }
+            let colors: [UIColor] = [.pool, .petal, .lilac, .spearmint, .cornflower]
+            let index = Int(item.user_id.uuid.0) % colors.count
+            let initial = Print.text(String(item.name.prefix(1)).uppercased(), size: 22, weight: .heavy, color: .ink)
+            initial.numberOfLines = 1
+            initial.adjustsFontSizeToFitWidth = true
+            initial.minimumScaleFactor = 0.4
+            initial.textAlignment = .center
+            initial.backgroundColor = unread ? .lemonade : colors[index]
+            initial.widthAnchor.constraint(equalToConstant: 44).isActive = true
+            initial.heightAnchor.constraint(equalTo: initial.widthAnchor).isActive = true
+            initial.layer.cornerRadius = 22
+            initial.clipsToBounds = true
+            let line = Print.row([initial, copy], gap: 12, equal: false)
+            line.alignment = .top
+            let letter = Print.inset([line], on: unread ? Shade(rgb: 0xFFF4C6).color : .paper, pad: 13)
+            let row = PrintAction(letter, label: item.name, detail: [meta, preview].joined(separator: " ")) { [weak self] in
+                guard let self else { return }
+                let chat = ChatPage(item.user_id, item.name, invite: self.invite)
+                chat.radio = self.radio
+                self.push(chat)
+            }
+            recent.addArrangedSubview(row)
         }
     }
 }
 
-final class ChatPage: MemberPage {
+final class ChatPage: MemberPage, UIScrollViewDelegate {
     override var stock: UIColor { .streetPaper }
     private let id: UUID
     private let name: String
     private let music = Print.column([], gap: 0)
     private let draft = Print.field("Message")
+    private let attachments = Print.column([], gap: 3)
+    private let lengthHint = Print.text("", size: 14, weight: .semibold)
+    private var attached: SocialInvite?
+    private var offer: SocialInvite?
+    private var composed: String {
+        let note = draft.text ?? ""
+        return attached?.appending(to: note) ?? note
+    }
+    private var outgoing: String { composed.trimmingCharacters(in: .whitespacesAndNewlines) }
     private let history = Print.column([])
-    private let status = Print.text("",size:15,weight:.bold)
+    private let newMessages = Print.column([], gap: 0)
+    private var lastReadRequest: UUID?
+    private var atLatest: Bool {
+        scroll.bounds.height > 0 && scroll.contentOffset.y + scroll.bounds.height >= scroll.contentSize.height - 12
+    }
+    private let status = Print.text("Opening conversation…", size: 15, weight: .bold)
+    private var canMessage = false
+    private var sending = false
+    private var refreshedOnce = false
+    private var draftSaved = true
+    private var messageViews: [UUID: UIView] = [:]
     private var sentMessage = false
     private lazy var sendControl = Print.link("Send", ink: .ink) { [weak self] in self?.send() }
     private var thread: [WallLine] = []
@@ -442,32 +668,26 @@ final class ChatPage: MemberPage {
         bar.alignment = .center
         installHeader(bar)
         if radio != nil { body.addArrangedSubview(music) }
-        if let data = try? Data(contentsOf:draftFile),
-           let content = try? JSONDecoder().decode([String:String].self,from:data) {
-            draft.text = content["text"]
-            key = UUID(uuidString:content["key"] ?? "") ?? UUID()
+        restoreDraft()
+        draft.addAction(UIAction { [weak self] _ in self?.draftChanged() }, for: .editingChanged)
+        if let invite, attached?.invitation != invite.invitation {
+            if outgoing.isEmpty { attach(invite) }
+            else { offer = invite }
         }
-        draft.addAction(UIAction { [weak self] _ in self?.key = UUID(); self?.storeDraft() },for:.editingChanged)
-        let attachments = Print.column([], gap: 0)
-        if let invite {
-            if draft.text?.isEmpty != false {
-                appendInvite(invite)
-            } else if draft.text?.hasSuffix(invite.invitation) != true {
-                let add = Print.link("Add invitation", action: {})
-                add.accessibilityValue = invite.name
-                add.addAction(UIAction { [weak self, weak add] _ in
-                    self?.appendInvite(invite)
-                    add?.removeFromSuperview()
-                }, for: .touchUpInside)
-                attachments.addArrangedSubview(add)
-            }
-        }
+        renderAttachment()
+        lengthHint.textAlignment = .right
+        lengthHint.numberOfLines = 1
+        lengthHint.adjustsFontSizeToFitWidth = true
         body.addArrangedSubview(status)
         body.addArrangedSubview(history)
-        sendControl.isEnabled = false
-        sendControl.alpha = 0.5
+        updateSend()
         sendControl.backgroundColor = .lemonade
-        sendControl.layer.cornerRadius = 15
+        sendControl.layer.cornerCurve = .continuous
+        sendControl.layer.cornerRadius = 16
+        sendControl.heightAnchor.constraint(greaterThanOrEqualToConstant: 52).isActive = true
+        sendControl.titleLabel?.numberOfLines = 1
+        sendControl.titleLabel?.adjustsFontSizeToFitWidth = true
+        sendControl.titleLabel?.minimumScaleFactor = 0.55
         sendControl.setContentCompressionResistancePriority(UILayoutPriority(760), for: .horizontal)
         sendControl.widthAnchor.constraint(greaterThanOrEqualToConstant: 68).isActive = true
         draft.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -477,7 +697,11 @@ final class ChatPage: MemberPage {
         inviteButton.widthAnchor.constraint(equalToConstant: 44).isActive = true
         let input = Print.row([inviteButton, draft, sendControl], gap: 7, equal: false)
         input.alignment = .center
-        let footer = Print.inset([attachments, input], on: .clear, pad: 0, gap: 0)
+        let buttonLimit = sendControl.widthAnchor.constraint(lessThanOrEqualTo: input.widthAnchor, multiplier: 0.38)
+        buttonLimit.priority = UILayoutPriority(990)
+        buttonLimit.isActive = true
+        scroll.delegate = self
+        let footer = Print.inset([newMessages, attachments, lengthHint, input], on: .clear, pad: 0, gap: 0)
         footer.directionalLayoutMargins = .init(top: 6, leading: 0, bottom: 6, trailing: 0)
         installFooter(footer)
         draft.addAction(UIAction { [weak self] _ in
@@ -532,27 +756,106 @@ final class ChatPage: MemberPage {
         let choices = [SocialInvite.color(ColorQuest.today().target)] + Station.allCases.map { SocialInvite.room($0) }
         for choice in choices {
             page.body.addArrangedSubview(PrintAction(choice.heading(), label: choice.name) { [weak self, weak page] in
-                page?.dismiss(animated: true) { self?.appendInvite(choice) }
+                page?.dismiss(animated: true) { self?.attach(choice) }
             })
         }
         page.body.addArrangedSubview(Print.link("Cancel") { [weak page] in page?.dismiss(animated: true) })
         page.sheetPresentationController?.detents = [.large()]
         present(page, animated: true)
     }
-    private func appendInvite(_ choice: SocialInvite) {
-        let current = draft.text ?? ""
-        guard !current.hasSuffix(choice.invitation) else { return }
-        draft.text = current.isEmpty ? choice.invitation : current + "  " + choice.invitation
+    private func renderAttachment() {
+        attachments.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if let offer {
+            let action = attached == nil ? "Add" : "Replace with"
+            let button = Print.link("\(action) \(offer.name)") { [weak self] in self?.attach(offer) }
+            button.titleLabel?.numberOfLines = 1
+            button.titleLabel?.lineBreakMode = .byTruncatingTail
+            attachments.addArrangedSubview(button)
+        }
+        guard let attached else { return }
+        let name = Print.text(attached.name, size: 15, weight: .bold, color: .ink)
+        name.numberOfLines = 1
+        name.lineBreakMode = .byTruncatingTail
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let remove = Print.link("Remove", ink: .indigoPrint) { [weak self] in
+            guard let self else { return }
+            self.attached = nil
+            self.renderAttachment()
+            self.draftChanged()
+        }
+        remove.accessibilityLabel = "Remove invitation"
+        remove.titleLabel?.numberOfLines = 1
+        remove.titleLabel?.adjustsFontSizeToFitWidth = true
+        remove.setContentHuggingPriority(UILayoutPriority(760), for: .horizontal)
+        let row = Print.row([name, remove], equal: false)
+        row.alignment = .center
+        remove.widthAnchor.constraint(lessThanOrEqualTo: row.widthAnchor, multiplier: 0.42).isActive = true
+        let band = Print.inset([row], on: .spearmint, pad: 0)
+        band.directionalLayoutMargins = .init(top: 0, leading: 12, bottom: 0, trailing: 10)
+        band.layer.cornerRadius = 12
+        attachments.addArrangedSubview(band)
+    }
+
+    private func attach(_ choice: SocialInvite) {
+        guard owner == book.owner else { return }
+        let candidate = choice.appending(to: draft.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard candidate.unicodeScalars.count <= 1000 else {
+            notice("Invitation won’t fit", "Shorten your message or send it first. Your draft hasn’t changed.")
+            return
+        }
+        if let attached, attached.invitation != choice.invitation {
+            notice("Replace the invitation?", "\(choice.name) will replace \(attached.name). Your note stays in the draft.",
+                   confirm: "Replace invitation") { [weak self] in self?.setAttachment(choice) }
+        } else {
+            setAttachment(choice)
+        }
+    }
+
+    private func setAttachment(_ choice: SocialInvite) {
+        guard owner == book.owner else { return }
+        attached = choice
+        offer = nil
+        renderAttachment()
+        draftChanged()
+    }
+
+    private func draftChanged() {
         key = UUID()
         storeDraft()
+        updateSend()
     }
+
+    private func updateSend() {
+        let count = outgoing.unicodeScalars.count
+        lengthHint.isHidden = count < 900
+        lengthHint.text = count > 1000 ? "Remove \(count - 1000) characters to send" : "\(count) / 1,000"
+        lengthHint.textColor = count > 1000 ? .stock(0xA03028, 0xFFB5AD) : .printInk
+        sendControl.isEnabled = canMessage && !sending && (1...1000).contains(count)
+        sendControl.alpha = sendControl.isEnabled ? 1 : 0.5
+        sendControl.setTitle(sending ? "Sending…" : "Send", for: .normal)
+    }
+
+    @discardableResult
+    private func restoreDraft() -> Bool {
+        guard draftSaved, owner == book.owner, let data = try? Data(contentsOf: draftFile),
+              let saved = try? JSONDecoder().decode(LetterDraft.self, from: data), saved.key != key else { return false }
+        let parts = SocialInvite.split(saved.text)
+        draft.text = parts.note
+        attached = parts.attachment
+        key = saved.key
+        if offer?.invitation == attached?.invitation { offer = nil }
+        return true
+    }
+
     private func storeDraft() {
         guard owner == book.owner else { return }
         do {
             try FileManager.default.createDirectory(at:draftFile.deletingLastPathComponent(),withIntermediateDirectories:true)
-            let data = try JSONEncoder().encode(["text":draft.text ?? "", "key":key.uuidString])
+            let data = try JSONEncoder().encode(LetterDraft(text: composed, key: key))
             try data.write(to:draftFile,options:[.atomic,.completeFileProtection])
+            draftSaved = true
         } catch {
+            draftSaved = false
             status.isHidden = false
             status.text = "Couldn’t save your draft."
             UIAccessibility.post(notification: .announcement, argument: status.text)
@@ -573,6 +876,10 @@ final class ChatPage: MemberPage {
         updates = nil
     }
     override func refresh() {
+        if restoreDraft() {
+            renderAttachment()
+            updateSend()
+        }
         music.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if let stop = radio?.stopControl() { music.addArrangedSubview(stop) }
     }
@@ -596,46 +903,92 @@ final class ChatPage: MemberPage {
             guard viewIfLoaded?.window != nil, owner == book.owner,
                   UIApplication.shared.applicationState == .active else { return }
             let latest = update.merged(with: thread)
-            let canSend = update.can_send
-            sendControl.isEnabled = canSend
-            sendControl.alpha = canSend ? 1 : 0.5
-            status.isHidden = canSend && !latest.isEmpty
-            status.text = canSend ? "Start with a color or invite a friend to a room." : "Follow each other to send messages."
+            // A send response can be lost after the server has committed the letter.
+            if !sending, !outgoing.isEmpty, delivered(key, text: outgoing, in: latest) {
+                finishDraft(key)
+            }
+            canMessage = update.can_send
+            updateSend()
+            let following = atLatest && !scroll.isTracking && !scroll.isDecelerating
+            let followLatest = !refreshedOnce || thread.isEmpty || following || sentMessage
+            refreshedOnce = true
+            if draftSaved {
+                status.isHidden = canMessage && !latest.isEmpty
+                status.text = canMessage ? "Start with a color or invite a friend to a room." : "Follow each other to send messages."
+            }
             if thread != latest || sentMessage {
-                let nearBottom = scroll.contentSize.height - scroll.bounds.height - scroll.contentOffset.y < 90
-                let followLatest = thread.isEmpty || nearBottom || sentMessage
                 sentMessage = false
+                let previous = Dictionary(uniqueKeysWithValues: thread.map { ($0.id, $0) })
+                // Preserve the first visible bubble while the server's 100-message window moves.
+                let anchor = followLatest ? nil : history.arrangedSubviews.first {
+                    $0.convert($0.bounds, to: scroll).maxY >= scroll.contentOffset.y
+                }
+                let anchorID = anchor.flatMap { visible in messageViews.first { $0.value === visible }?.key }
+                let anchorTop = anchor.map { $0.convert($0.bounds, to: scroll).minY - scroll.contentOffset.y }
+                if !followLatest, latest.contains(where: { $0.author == id && $0.seen != true && previous[$0.id] == nil }) {
+                    offerLatest()
+                }
+                let retained = Set(latest.map(\.id))
+                for (id, row) in messageViews where !retained.contains(id) {
+                    row.removeFromSuperview()
+                    messageViews[id] = nil
+                }
+                for (index, line) in latest.reversed().enumerated() {
+                    if let row = messageViews[line.id], previous[line.id] == line,
+                       history.arrangedSubviews.indices.contains(index), history.arrangedSubviews[index] === row { continue }
+                    messageViews[line.id]?.removeFromSuperview()
+                    let row = messageBubble(line)
+                    messageViews[line.id] = row
+                    history.insertArrangedSubview(row, at: index)
+                }
                 thread = latest
-                history.arrangedSubviews.forEach { $0.removeFromSuperview() }
-                for line in latest.reversed() { addMessage(line) }
                 view.layoutIfNeeded()
                 if followLatest { scrollToLatest() }
+                else if let anchorID, let current = messageViews[anchorID], let anchorTop,
+                        current.superview === history, !scroll.isTracking, !scroll.isDecelerating {
+                    let y = current.convert(current.bounds, to: scroll).minY - anchorTop
+                    scroll.contentOffset.y = max(0, min(y, scroll.contentSize.height - scroll.bounds.height))
+                }
             }
-            if let newest = thread.first(where: { $0.author == id && $0.seen != true }),
-               navigationController?.topViewController === self, presentedViewController == nil,
-               scroll.contentOffset.y + scroll.bounds.height >= scroll.contentSize.height - 44 {
-                // A failed receipt can retry on the next poll without discarding a loaded conversation.
-                try? await cloud.apply("read", ["id": id.uuidString, "key": newest.id.uuidString])
-            }
+            markReadIfVisible()
         } catch {
             guard !Task.isCancelled else { return }
-            sendControl.isEnabled = false
-            sendControl.alpha = 0.5
+            canMessage = false
+            updateSend()
             status.isHidden = false
             status.text = "Conversation unavailable. Retrying…"
-            history.arrangedSubviews.forEach { $0.removeFromSuperview() }
-            thread = []
+            // Keep visible messages through a transport failure only. A block,
+            // removal or authorization change must clear the old conversation.
+            if !(error is URLError) {
+                history.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                clearJump()
+                thread = []
+                messageViews.removeAll()
+            }
         }
     }
 
-    private func addMessage(_ line: WallLine) {
+    private func messageBubble(_ line: WallLine) -> UIView {
         let mine = line.author == cloud.user
-        let message = Print.text(line.body, color: .ink)
-        let note = Print.inset([message], on: mine ? .spearmint : .paper, pad: 12)
-        note.layer.cornerRadius = 16
-        let bubble = Print.column([], gap: 3)
-        if mine { bubble.addArrangedSubview(note) }
-        let invitation = SocialInvite.read(line.body)
+        let parts = SocialInvite.split(line.body)
+        let invitation = parts.attachment ?? SocialInvite.read(line.body)
+        let bubble = Print.column([], gap: 5)
+        if !parts.note.isEmpty || invitation == nil {
+            let message = Print.text(parts.note, color: .ink)
+            let note = Print.inset([message], on: mine ? .spearmint : .paper, pad: 12)
+            if mine {
+                bubble.addArrangedSubview(note)
+            } else {
+                let action = PrintAction(note, label: parts.note) { [weak self] in self?.report("message", id: line.id) }
+                action.accessibilityHint = "Report this message"
+                bubble.addArrangedSubview(action)
+            }
+            note.layer.cornerCurve = .continuous
+            note.layer.cornerRadius = 17
+            note.layer.maskedCorners = mine
+                ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner]
+                : [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMaxXMaxYCorner]
+        }
         if let choice = invitation {
             bubble.addArrangedSubview(PrintAction(choice.heading(), label: "Open " + choice.name) { [weak self] in
                 switch choice {
@@ -644,14 +997,22 @@ final class ChatPage: MemberPage {
                 }
             })
         }
-        if mine {
-            let receipt = Print.text(line.seen == true ? "Read" : "Sent", size: 13, weight: .medium)
-            receipt.textAlignment = .right
-            bubble.addArrangedSubview(receipt)
-        } else {
-            let action = PrintAction(note, label: line.body) { [weak self] in self?.report("message", id: line.id) }
-            action.accessibilityHint = "Report this message"
-            bubble.insertArrangedSubview(action, at: 0)
+        let stamp = LetterTime.label(line.created)
+        let receipt = mine ? (line.seen == true ? "Read" : "Sent") : nil
+        let details = [stamp, receipt].compactMap { $0 }.joined(separator: " · ")
+        let stampLabel = Print.text(details, size: 13, weight: .medium, color: .printInk.withAlphaComponent(0.72))
+        stampLabel.textAlignment = mine ? .right : .left
+        if !mine, parts.note.isEmpty, invitation != nil {
+            // An invitation with no note still needs a visible report action.
+            let report = Print.link("Report") { [weak self] in self?.report("message", id: line.id) }
+            report.accessibilityLabel = "Report this invitation"
+            report.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 14, weight: .semibold))
+            report.contentHorizontalAlignment = .trailing
+            let footer = Print.row([stampLabel, report], gap: 6, equal: false)
+            footer.alignment = .center
+            bubble.addArrangedSubview(footer)
+        } else if !details.isEmpty {
+            bubble.addArrangedSubview(stampLabel)
         }
         let lineView = Print.column([bubble], gap: 0)
         lineView.alignment = mine ? .trailing : .leading
@@ -659,34 +1020,103 @@ final class ChatPage: MemberPage {
         if invitation != nil {
             bubble.widthAnchor.constraint(equalTo: lineView.widthAnchor, multiplier: 0.89).isActive = true
         }
-        history.addArrangedSubview(lineView)
+        return lineView
+    }
+
+    private func offerLatest() {
+        guard newMessages.arrangedSubviews.isEmpty else { return }
+        let control = Print.link("New messages · Jump to latest", ink: .ink) { [weak self] in
+            self?.scrollToLatest()
+            self?.markReadIfVisible()
+        }
+        control.backgroundColor = .lemonade
+        control.layer.cornerRadius = 12
+        control.titleLabel?.numberOfLines = 1
+        control.titleLabel?.adjustsFontSizeToFitWidth = true
+        newMessages.addArrangedSubview(control)
+        UIAccessibility.post(notification: .announcement, argument: "New messages")
+    }
+
+    private func clearJump() {
+        newMessages.arrangedSubviews.forEach { $0.removeFromSuperview() }
+    }
+
+    private func markReadIfVisible() {
+        guard atLatest, !scroll.isTracking, !scroll.isDecelerating,
+              owner == book.owner, viewIfLoaded?.window != nil, navigationController?.topViewController === self,
+              presentedViewController == nil, UIApplication.shared.applicationState == .active else { return }
+        clearJump()
+        guard let newest = thread.first(where: { $0.author == id && $0.seen != true }),
+              lastReadRequest != newest.id else { return }
+        lastReadRequest = newest.id
+        let peer = id
+        Task { [weak self, owner] in
+            guard owner == ColorBook.shared.owner else { return }
+            do {
+                try await Cloud.shared.apply("read", ["id": peer.uuidString, "key": newest.id.uuidString])
+            } catch {
+                if self?.lastReadRequest == newest.id { self?.lastReadRequest = nil }
+            }
+        }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { markReadIfVisible() }
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate { markReadIfVisible() }
     }
 
     private func scrollToLatest() {
+        clearJump()
+        view.layoutIfNeeded()
         let edge = max(0, scroll.contentSize.height - scroll.bounds.height)
         scroll.setContentOffset(CGPoint(x: 0, y: edge), animated: false)
     }
 
-    private func send() {
-        guard sendControl.isEnabled, owner == book.owner, let text = draft.text?.trimmingCharacters(in:.whitespacesAndNewlines), !text.isEmpty else { return }
-        guard text.unicodeScalars.count <= 1000 else {
-            notice("Message too long", "Use up to 1,000 characters. Your draft is still here.")
-            return
+    private func delivered(_ operation: UUID, text: String, in lines: [WallLine]) -> Bool {
+        guard owner == book.owner, let sender = cloud.user else { return false }
+        return lines.contains { $0.id == operation && $0.author == sender && $0.body == text }
+    }
+
+    private func finishDraft(_ operation: UUID) {
+        guard owner == book.owner, key == operation else { return }
+        // A second instance of this thread may already hold a newer draft.
+        if !restoreDraft() {
+            draft.text = ""
+            attached = nil
+            key = UUID()
+            storeDraft()
         }
+        renderAttachment()
+        updateSend()
+    }
+
+    private func send() {
+        guard sendControl.isEnabled, owner == book.owner else { return }
+        let text = outgoing
+        guard (1...1000).contains(text.unicodeScalars.count) else { return }
         let operation = key
         performWork { [weak self] in
-            guard let self else { return }
+            guard let self, self.owner == self.book.owner else { return }
+            self.sending = true
+            self.updateSend()
+            defer { self.sending = false; self.updateSend() }
             let person: Photographer = try await self.cloud.rpc("person",["id":self.id.uuidString])
             guard person.following && person.follows && !person.blocked else {
-                throw ServiceError("Follow each other before sending. Your draft is saved.")
+                throw ServiceError("Follow each other before sending. Your message is still in the composer.")
             }
-            try await self.cloud.apply("send",["id":self.id.uuidString,"key":operation.uuidString,"text":text])
+            guard self.owner == self.book.owner else { return }
+            do {
+                try await self.cloud.apply("send", ["id": self.id.uuidString, "key": operation.uuidString, "text": text])
+            } catch let error as URLError {
+                guard self.owner == self.book.owner, !Task.isCancelled, error.code != .cancelled else { return }
+                guard let reply: ThreadUpdate = try? await self.cloud.rpc("thread", ["id": self.id.uuidString]),
+                      self.delivered(operation, text: text, in: reply.lines) else {
+                    throw ServiceError("Delivery is unconfirmed. Check the conversation before sending again.")
+                }
+            }
+            guard self.owner == self.book.owner else { return }
             self.sentMessage = true
-            if self.key == operation {
-                self.draft.text = ""
-                self.key = UUID()
-                self.storeDraft()
-            }
+            self.finishDraft(operation)
             self.startUpdates()
         }
     }

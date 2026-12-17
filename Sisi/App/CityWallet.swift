@@ -47,6 +47,8 @@ final class CityWallet {
     static let changed = Notification.Name("Sisi.CityWallet.changed")
     private let cloud = Cloud.shared
     private var ledger: CoinSnapshot?
+    // A late network failure must not invalidate a receipt or fresher read.
+    private var lastSync = UUID()
     private var sandbox = false
     private var listener: Task<Void, Never>?
     private var recovery: Task<Void, Never>?
@@ -54,6 +56,11 @@ final class CityWallet {
     private var fallback: Task<Void, Never>?
     private var deliveries = [String: Task<Void, Error>]()
     private var pending = Set<String>()
+    // StoreKit has no transaction to redeem until approval. Keep the warning
+    // separate from verified unfinished purchases, scoped to this session.
+    private var approvalRequests = Set<String>()
+    var hasApprovalRequest: Bool { !approvalRequests.isEmpty }
+    func awaitingApproval(for pack: CoinPack) -> Bool { approvalRequests.contains(pack.id) }
     private var presentedGift: UUID?
     private var giftAcknowledged = false
     private let meters = NSHashTable<UIView>.weakObjects()
@@ -88,7 +95,9 @@ final class CityWallet {
         recovery = nil
         stopWatching()
         ledger = nil
+        lastSync = UUID()
         pending.removeAll()
+        approvalRequests.removeAll()
         sandbox = false
         offline = false
         presentedGift = nil
@@ -132,6 +141,7 @@ final class CityWallet {
             // Only use this ID to flag a retry. It cannot grant any credits.
             guard tx.appAccountToken == owner,
                   CoinPack.all.contains(where: { $0.id == tx.productID }) else { return }
+            approvalRequests.remove(tx.productID)
             pending.insert(String(tx.id) + ":unverified")
             notify()
         }
@@ -146,6 +156,7 @@ final class CityWallet {
         guard state.revision >= (ledger?.revision ?? 0) else { return }
         let update = offline || ledger?.revision != state.revision
         ledger = state
+        lastSync = UUID()
         offline = false
         if !state.welcome { giftAcknowledged = false }
         if update { notify() }
@@ -153,11 +164,12 @@ final class CityWallet {
 
     func refresh() async {
         guard let owner = cloud.user else { return }
+        let previousSync = lastSync
         do {
             let snapshot = try await cloud.coins(giftAcknowledged && presentedGift == owner ? "seen" : "read")
             try apply(snapshot)
         } catch {
-            guard !Task.isCancelled, owner == cloud.user, !offline else { return }
+            guard !Task.isCancelled, owner == cloud.user, previousSync == lastSync, !offline else { return }
             offline = true
             notify()
         }
@@ -252,7 +264,12 @@ final class CityWallet {
         defer { busy = false }
         switch try await product.purchase(confirmIn: scene, options: [.appAccountToken(owner)]) {
         case .userCancelled: return .cancelled
-        case .pending: return .pending
+        case .pending:
+            if owner == cloud.user {
+                approvalRequests.insert(product.id)
+                notify()
+            }
+            return .pending
         case .success(let signed):
             if case .unverified = signed {
                 await process(signed, for: owner)
@@ -277,6 +294,7 @@ final class CityWallet {
               CoinPack.all.contains(where: { $0.id == tx.productID }) else {
             throw Self.awaitingCredit
         }
+        if tx.revocationDate == nil { approvalRequests.remove(tx.productID) }
         // A refund for an earlier delivery must still reach the ledger.
         let key = String(tx.id) + (tx.revocationDate == nil ? ":sale" : ":refund")
         if let inFlight = deliveries[key] {
@@ -305,8 +323,11 @@ final class CityWallet {
         }
     }
 
-    func spend(_ edition: ColorEdition, on card: UUID, owner: UUID) async throws -> String {
-        guard !busy, owner == cloud.user else { throw CancellationError() }
+    func spend(_ edition: ColorEdition, on card: UUID, owner: UUID, quotedBalance: Int) async throws -> String {
+        guard !settling, owner == cloud.user else { throw ServiceError("Wait for your coin request to finish.") }
+        guard !offline, balance == quotedBalance else {
+            throw ServiceError("Your balance changed. Review the latest amount before unlocking.")
+        }
         busy = true
         defer { busy = false }
         let snapshot = try await cloud.coins("spend", [

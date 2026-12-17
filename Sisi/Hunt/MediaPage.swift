@@ -7,12 +7,42 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
     private var selectedPhoto: ((Data) -> Void)?
     private var selectedClip: ((URL) -> Void)?
 
+    private var loading: Progress?
+    private var loadingFlag: UIView?
+    private var selection = UUID()
+    private var requestingCamera = false
+
+    private var readyToPick: Bool {
+        !working && !requestingCamera && loading == nil && presentedViewController == nil
+            && navigationController?.topViewController === self && viewIfLoaded?.window != nil
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        selection = UUID()
+        loading?.cancel()
+        finishLoading()
+    }
+
+    private func finishLoading() {
+        loadingFlag?.removeFromSuperview()
+        loadingFlag = nil
+        loading = nil
+    }
+
+    var importingMedia: Bool {
+        loading != nil || requestingCamera || presentedViewController is PHPickerViewController
+            || presentedViewController is UIImagePickerController
+    }
+
     func library(photo: @escaping (Data) -> Void) {
+        guard readyToPick else { return }
         selectedPhoto = photo
         selectedClip = nil
         showLibrary(video: false)
     }
     func library(clip: @escaping (URL) -> Void) {
+        guard readyToPick else { return }
         selectedPhoto = nil
         selectedClip = clip
         showLibrary(video: true)
@@ -27,29 +57,37 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
     }
 
     func camera(photo: ((Data) -> Void)? = nil, clip: ((URL) -> Void)? = nil) {
-        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+        guard readyToPick else { return }
+        let media = clip == nil ? UTType.image.identifier : UTType.movie.identifier
+        guard UIImagePickerController.isSourceTypeAvailable(.camera),
+              UIImagePickerController.availableMediaTypes(for: .camera)?.contains(media) == true else {
             notice("Camera unavailable", "Choose a file from Photos instead.")
             return
         }
+        requestingCamera = true
+        let token = selection
         Task { [weak self] in
+            guard let self else { return }
+            defer { self.requestingCamera = false }
             let allowed = await AVCaptureDevice.requestAccess(for: .video)
-            guard let self, self.navigationController?.topViewController === self else { return }
+            guard token == self.selection, self.navigationController?.topViewController === self else { return }
             guard allowed else {
-                self.notice("Camera access is off", "Choose a file from Photos or allow camera access in Settings.")
+                self.permissionDenied("Camera", detail: "Choose from Photos or allow camera access in Settings.")
                 return
             }
             if clip != nil {
                 guard await AVCaptureDevice.requestAccess(for: .audio) else {
-                    self.notice("Microphone access is off", "Select an existing clip or allow audio recording in Settings.")
+                    self.permissionDenied("Microphone", detail: "Choose an existing clip or allow audio recording in Settings.")
                     return
                 }
             }
-            guard self.presentedViewController == nil, self.view.window != nil else { return }
+            guard token == self.selection, self.navigationController?.topViewController === self,
+                  self.presentedViewController == nil, self.view.window != nil else { return }
             self.selectedPhoto = photo
             self.selectedClip = clip
             let picker = UIImagePickerController()
             picker.sourceType = .camera
-            picker.mediaTypes = [clip == nil ? UTType.image.identifier : UTType.movie.identifier]
+            picker.mediaTypes = [media]
             if clip != nil {
                 picker.cameraCaptureMode = .video
                 picker.videoMaximumDuration = 20
@@ -59,22 +97,48 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
         }
     }
 
+    private func permissionDenied(_ title: String, detail: String) {
+        notice(title + " access is off", detail, confirm: "Open Settings") {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        }
+    }
+
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        let photoHandler = selectedPhoto
+        let clipHandler = selectedClip
+        selectedPhoto = nil
+        selectedClip = nil
         picker.dismiss(animated: true) { [weak self] in
-            guard let self, let item = results.first?.itemProvider else { return }
-            if let completion = self.selectedPhoto {
-                item.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, _ in
+            guard let self, self.readyToPick, let item = results.first?.itemProvider else { return }
+            let token = UUID()
+            self.selection = token
+            if let photoHandler {
+                self.loadingFlag = self.activityFlag("Opening photo…")
+                self.loading = item.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, _ in
                     Task { @MainActor in
-                        if let data { completion(data) }
-                        else { self?.notice("Photo unavailable", "Try downloading it in Photos first.") }
+                        guard let self, self.selection == token else { return }
+                        self.finishLoading()
+                        guard self.readyToPick else { return }
+                        if let data { photoHandler(data) }
+                        else { self.notice("Photo unavailable", "Try downloading it in Photos first.") }
                     }
                 }
-            } else if let completion = self.selectedClip {
-                item.loadFileRepresentation(forTypeIdentifier: UTType.movie.identifier) { [weak self] url, _ in
+            } else if let clipHandler {
+                self.loadingFlag = self.activityFlag("Opening video…")
+                self.loading = item.loadFileRepresentation(forTypeIdentifier: UTType.movie.identifier) { [weak self] url, _ in
                     let copy = url.flatMap { Self.copyClip($0) }
                     Task { @MainActor in
-                        if let copy { completion(copy) }
-                        else { self?.notice("Clip unavailable", "Try a shorter video or download it in Photos first.") }
+                        guard let self, self.selection == token else {
+                            if let copy { try? FileManager.default.removeItem(at: copy) }
+                            return
+                        }
+                        self.finishLoading()
+                        guard self.readyToPick else {
+                            if let copy { try? FileManager.default.removeItem(at: copy) }
+                            return
+                        }
+                        if let copy { clipHandler(copy) }
+                        else { self.notice("Clip unavailable", "Try a shorter video or download it in Photos first.") }
                     }
                 }
             }
@@ -85,15 +149,30 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
         do { try FileManager.default.copyItem(at: url, to: to); return to }
         catch { return nil }
     }
-    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { picker.dismiss(animated: true) }
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+        selectedPhoto = nil
+        selectedClip = nil
+        picker.dismiss(animated: true)
+    }
     func imagePickerController(_ picker: UIImagePickerController,
                                didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
         let photo = info[.originalImage] as? UIImage
         let file = (info[.mediaURL] as? URL).flatMap { Self.copyClip($0) }
+        let photoHandler = selectedPhoto
+        let clipHandler = selectedClip
+        selectedPhoto = nil
+        selectedClip = nil
         picker.dismiss(animated: true) { [weak self] in
-            if let file { self?.selectedClip?(file) }
-            else if let data = photo?.jpegData(compressionQuality: 0.98) { self?.selectedPhoto?(data) }
-            else { self?.notice("Capture unavailable", "Try again or choose a file from Photos.") }
+            guard let self, self.readyToPick else {
+                if let file { try? FileManager.default.removeItem(at: file) }
+                return
+            }
+            if let file, let clipHandler { clipHandler(file) }
+            else if let data = photo?.jpegData(compressionQuality: 0.98), let photoHandler { photoHandler(data) }
+            else {
+                if let file { try? FileManager.default.removeItem(at: file) }
+                self.notice("Capture unavailable", "Try again or choose a file from Photos.")
+            }
         }
     }
 }
@@ -102,16 +181,27 @@ class HuntPage: MediaPage {
     func sources(for walk: Walk) -> UIStackView {
         let owner = book.owner
         let receive: (Data) -> Void = { [weak self] data in
-            guard let self, self.book.owner == owner else { return }
-            self.performWork { [weak self] in
-                let sample = try await ColorSample.read(data)
-                guard self?.book.owner == owner else { return }
-                self?.push(SamplePage(walk: walk, photo: sample))
-            }
+            self?.readPhoto(data, for: walk, owner: owner)
         }
         return adaptive([
-            Print.link(" Camera", icon: "Camera") { [weak self] in self?.camera(photo: receive) },
-            Print.link(" Photos", icon: "Prints") { [weak self] in self?.library(photo: receive) }
-        ])
+            Print.shortcut("Camera", art: "Camera", on: .lemonade) { [weak self] in self?.camera(photo: receive) },
+            Print.shortcut("Photos", art: "Prints", on: .pool) { [weak self] in self?.library(photo: receive) }
+        ], minimum: 125)
+    }
+
+    private func readPhoto(_ data: Data, for walk: Walk, owner: String) {
+        guard book.owner == owner else { return }
+        performWork("Reading colors…") { [weak self] in
+            let sample = try await ColorSample.read(data)
+            guard let self, self.book.owner == owner, self.navigationController?.topViewController === self else { return }
+            if walk.finds.contains(where: { $0.digest == sample.digest }) {
+                self.notice("Already on this walk", "Choose a different photo for your next find.",
+                            confirm: "Choose another photo") { [weak self] in
+                    self?.library(photo: { [weak self] data in self?.readPhoto(data, for: walk, owner: owner) })
+                }
+                return
+            }
+            self.push(SamplePage(walk: walk, photo: sample))
+        }
     }
 }

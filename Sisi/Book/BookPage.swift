@@ -14,7 +14,7 @@ extension WalkPage {
             tile.clipsToBounds = true
             tile.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             tile.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-            let ratio: CGFloat = !compact && i == 2 ? 0.61 : 1
+            let ratio: CGFloat = compact ? 1 : 1.38
             tile.heightAnchor.constraint(equalTo: tile.widthAnchor, multiplier: ratio).isActive = true
             tile.backgroundColor = find.shade.color
             if self is SubmissionPage {
@@ -33,11 +33,17 @@ extension WalkPage {
             }
         }
         let col = Print.column([], gap: 5)
-        if tiles.count == 3 && !compact { col.addArrangedSubview(tiles.removeLast()) }
         col.addArrangedSubview(Print.row(tiles, gap: 5))
         if !compact {
-            let shades = walk.finds.map { Print.swatch($0.shade) }
-            col.addArrangedSubview(adaptive(shades))
+            let shades = walk.finds.map { find in
+                let swatch = Print.swatch(find.shade)
+                swatch.numberOfLines = 1
+                swatch.adjustsFontSizeToFitWidth = true
+                swatch.minimumScaleFactor = 0.5
+                swatch.accessibilityLabel = "Photo color " + find.shade.hex
+                return swatch
+            }
+            col.addArrangedSubview(Print.row(shades, gap: 5))
         }
         return col
     }
@@ -56,7 +62,12 @@ extension WalkPage {
             detail.body.addArrangedSubview(Print.link("Hunt this shade") { [weak detail] in detail?.hunt(find.shade) })
             detail.body.addArrangedSubview(Print.link("Remove from book") { [weak detail] in
                 let hasEdition = ColorEdition.allCases.contains { CityWallet.shared.owns($0, on: walk.id) }
-                let effect = hasEdition ? " Color lab needs a finished card. Deleting its last photo removes access to the unlocks on this card." : ""
+                let effect: String
+                if walk.finds.count == 1 {
+                    effect = " This is the last photo. Removing it deletes this card and access to any Color lab unlocks for it."
+                } else if hasEdition {
+                    effect = " Finish this card again to reopen its Color lab unlocks for free."
+                } else { effect = "" }
                 detail?.notice("Remove this find?", "This removes the private photo. Existing City wall posts stay online until you delete them separately." + effect, confirm: "Remove") { [weak detail] in
                     guard let detail else { return }
                     do {
@@ -155,27 +166,47 @@ final class BookPage: WalkPage {
 final class CardPage: HuntPage {
     let id: UUID
     private let initial: Walk
-    private let city = Print.field("City name (optional)")
+    private let city = Print.field("City (optional)")
+    private var cityWasEdited = false
+    private var postRequest: Task<Void, Never>?
     init(_ walk: Walk) {
         id = walk.id
         initial = walk
         super.init(nibName: nil, bundle: nil)
         city.text = walk.city
+        city.addAction(UIAction { [weak self] _ in self?.cityWasEdited = true }, for: .editingChanged)
     }
     required init?(coder: NSCoder) { return nil }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         render()
     }
+    override func allowsBackNavigation() -> Bool {
+        guard cityWasEdited, let current = book.walks.first(where: { $0.id == id }),
+              current.city != (city.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines) else { return true }
+        notice("Discard the city change?", "Cancel to stay on this card and save the city. Your photos are already saved.",
+               confirm: "Discard change") { [weak self] in
+            self?.cityWasEdited = false
+            self?.pop()
+        }
+        return false
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        postRequest?.cancel()
+    }
     private func render() {
+        postRequest?.cancel()
         clear()
-        header(initial.isFree ? "Free walk" : "My book")
+        header(initial.isFree ? "Free walk" : "Color card")
         let stored = book.walks.first(where: { $0.id == id })
         guard stored != nil || initial.finds.isEmpty else {
             body.addArrangedSubview(Print.text(WalkError.missing.rawValue))
             return
         }
         let walk = stored ?? initial
+        if !cityWasEdited { city.text = walk.city }
         if walk.finds.isEmpty {
             let shade = walk.quest.target
             let heading = Print.display(walk.quest.name, size: 38, color: shade.foreground)
@@ -190,46 +221,117 @@ final class CardPage: HuntPage {
             body.addArrangedSubview(inviteToWalk(shade))
             return
         }
-        body.addArrangedSubview(triptych(walk, compact: false))
-        let title = Print.display(walk.city.isEmpty ? walk.quest.name : walk.city, size: 42, design: .serif)
-        let date = Print.text("\(walk.quest.name)  /  \(walk.quest.day)", size: 15, mono: true)
-        body.addArrangedSubview(Print.column([title, date], gap: 5))
+        let name = walk.city.isEmpty ? walk.quest.name : walk.city
+        let title = Print.display(name, size: 34, design: .serif)
+        let subject = walk.city.isEmpty ? walk.quest.day : "\(walk.quest.name) · \(walk.quest.day)"
+        let date = Print.text(subject, size: 15, weight: .medium)
+        body.addArrangedSubview(Print.column([title, date], gap: 3))
+        body.addArrangedSubview(triptych(walk, compact: !walk.complete))
         if !walk.complete {
-            body.addArrangedSubview(Print.swatch(walk.quest.target, name: "Target"))
-            body.addArrangedSubview(Print.text(walk.quest.clue))
-            body.addArrangedSubview(Print.text("Find \(3 - walk.finds.count) more to finish this page."))
+            let progress = "\(walk.finds.count) of 3 saved · Find \(walk.quest.name.lowercased())"
+            let target = walk.quest.target
+            let clue = Print.inset([
+                Print.text(progress, size: 19, weight: .heavy, color: target.foreground),
+                Print.text(walk.quest.clue, size: 16, color: target.foreground)
+            ], on: target.color)
+            clue.layer.cornerRadius = 14
+            body.addArrangedSubview(clue)
             body.addArrangedSubview(sources(for: walk))
         } else {
-            let copy: () -> Void = { [weak self] in
+            if cloud.configured, let owner = cloud.user {
+                let publication = Print.column([], gap: 9)
+                body.addArrangedSubview(publication)
+                showPublication(walk, in: publication, owner: owner)
+            }
+            let copy = Print.link("Copy colors") { [weak self] in
                 let shades = walk.finds.map { $0.shade.hex }.joined(separator: "  ")
                 UIPasteboard.general.string = shades
                 self?.notice("Three colors copied", shades)
             }
-            if cloud.configured && cloud.user != nil {
-                body.addArrangedSubview(Print.button("Post to wall", orange: true) { [weak self] in
-                    guard let self, let updated = self.saveCity(walk) else { return }
-                    self.push(SubmissionPage(updated))
-                })
-                body.addArrangedSubview(Print.link("Copy colors", action: copy))
-            } else {
-                body.addArrangedSubview(Print.button("Copy colors", orange: true, action: copy))
+            let invite = Print.link("Invite a friend") { [weak self] in
+                self?.openMessages(invite: .color(walk.quest.target))
             }
+            body.addArrangedSubview(adaptive([copy, invite], minimum: 131))
         }
-        if walk.complete && cloud.user != nil {
-            body.addArrangedSubview(Print.story("Color lab", note: "Neon palette · 120 coins     Three-stop trail · 240 coins",
-                                                scene: "RainStreet", paper: .pool) { [weak self] in
-                self?.push(ColorLabPage(walk.id))
-            })
-        }
-        body.addArrangedSubview(inviteToWalk(walk.quest.target))
-        body.addArrangedSubview(city)
-        body.addArrangedSubview(Print.link("Save city") { [weak self] in
+
+        let save = Print.link("Save city") { [weak self] in
             guard let self, let updated = self.saveCity(walk) else { return }
             self.city.text = updated.city
             self.render()
-            self.notice("Saved", "Your color card is in My book.")
-        })
-        body.addArrangedSubview(Print.text("Tap a photo to view or remove it. Your photos stay private until you submit them.", size: 15))
+            self.notice("City saved", "Your book has been updated. Existing posts are unchanged.")
+        }
+        let editor = adaptive([city, save], minimum: 151)
+        body.addArrangedSubview(editor)
+        body.addArrangedSubview(Print.text("Tap a photo to view or remove it. Changes in My book don’t change existing posts.", size: 15))
+        if !walk.complete { body.addArrangedSubview(inviteToWalk(walk.quest.target)) }
+        if walk.complete && cloud.user != nil {
+            let note = ColorEdition.allCases.map { edition in
+                let price = CityWallet.shared.owns(edition, on: walk.id) ? "Unlocked" : "\(edition.cost) coins"
+                return "\(edition.name) · \(price)"
+            }.joined(separator: "\n")
+            body.addArrangedSubview(Print.story("Color lab", note: note, scene: "RainStreet", paper: .pool) { [weak self] in
+                self?.push(ColorLabPage(walk.id))
+            })
+        }
+    }
+
+    private func showPublication(_ walk: Walk, in slot: UIStackView, owner: UUID) {
+        postRequest?.cancel()
+        slot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let create: () -> Void = { [weak self] in
+            guard let self, self.cloud.user == owner, let current = self.saveCity(walk) else { return }
+            self.push(SubmissionPage(current))
+        }
+        let firstPost = {
+            slot.addArrangedSubview(Print.text("Saved in My book. Review your photos and caption before sharing.", size: 16))
+            slot.addArrangedSubview(Print.button("Post to City wall", orange: true, action: create))
+        }
+        guard let id = walk.pendingPostID ?? walk.lastPostID else { firstPost(); return }
+        slot.addArrangedSubview(Print.text("Checking your last post…", size: 16))
+        postRequest = Task { [weak self] in
+            do {
+                let posts: [WallCard] = try await Cloud.shared.rpc("wall", ["id": id.uuidString])
+                guard let self, !Task.isCancelled, self.cloud.user == owner else { return }
+                slot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                let match = posts.first(where: { $0.id == id && $0.author == owner })
+                if walk.pendingPostID == id {
+                    try self.book.recordSubmission(id, state: match == nil ? .absent : .received, for: walk, owner: owner)
+                    if match == nil, let previous = self.book.walks.first(where: { $0.id == walk.id }),
+                       previous.lastPostID != nil {
+                        self.showPublication(previous, in: slot, owner: owner)
+                        return
+                    }
+                }
+                guard let post = match else {
+                    firstPost()
+                    return
+                }
+                let state: String
+                switch post.status {
+                case "approved": state = "Last post · Published on City wall"
+                case "pending": state = "Last post · In review"
+                default: state = "Last post · Not published"
+                }
+                let label = Print.text(state, size: 17, weight: .bold)
+                slot.addArrangedSubview(label)
+                slot.addArrangedSubview(Print.button("View last post", orange: true) { [weak self] in
+                    self?.push(DiscussionPage(id))
+                })
+                slot.addArrangedSubview(Print.link("Create another post") { [weak self] in
+                    self?.notice("Create a separate post?", "Your previous post stays as it is. To change its caption, open it and tap More.",
+                                 confirm: "New post", action: create)
+                })
+            } catch {
+                guard let self, !Task.isCancelled, self.cloud.user == owner else { return }
+                slot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                let note = walk.pendingPostID == nil ? "Your card is saved. Couldn’t check the last post." :
+                    "Your last submission may have arrived. Check its status before posting again."
+                slot.addArrangedSubview(Print.text(note, size: 16))
+                slot.addArrangedSubview(Print.link("Retry post status") { [weak self, weak slot] in
+                    if let slot { self?.showPublication(walk, in: slot, owner: owner) }
+                })
+            }
+        }
     }
 
     private func saveCity(_ walk: Walk) -> Walk? {
@@ -239,7 +341,8 @@ final class CardPage: HuntPage {
             return nil
         }
         do {
-            try book.rename(walk, city: name)
+            if cityWasEdited { try book.rename(walk, city: name) }
+            cityWasEdited = false
             return book.walks.first { $0.id == id }
         } catch { notice("Couldn’t save city", error.localizedDescription); return nil }
     }

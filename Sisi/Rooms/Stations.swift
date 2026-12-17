@@ -413,6 +413,21 @@ enum SocialInvite {
         }
     }
 
+    // The server and existing app versions expect the invitation at the very
+    // end of a letter. Keep the editable note separate until the wire boundary.
+    func appending(to note: String) -> String {
+        note.isEmpty ? invitation : note + "  " + invitation
+    }
+
+    static func split(_ text: String) -> (note: String, attachment: SocialInvite?) {
+        guard let choice = read(text) else { return (text, nil) }
+        let ending = choice.invitation
+        if text == ending { return ("", choice) }
+        let suffix = "  " + ending
+        guard text.hasSuffix(suffix) else { return (text, nil) }
+        return (String(text.dropLast(suffix.count)), choice)
+    }
+
     static func read(_ text: String) -> SocialInvite? {
         if let room = Station.allCases.first(where: { text.hasSuffix($0.invitation) }) {
             let track = room.tracks.first { text.hasSuffix(SocialInvite.room(room, track: $0).invitation) }
@@ -501,22 +516,20 @@ final class StationsPage: WalkPage {
         savedRequest?.cancel()
         clear()
         if homeSection == nil { header("Rooms") }
-        let intro = Print.display("City sessions", size: 33, color: .paper, design: .serif)
-        body.addArrangedSubview(Print.sideBySide(intro, art: "Headphones", width: 56))
+        if homeSection != nil {
+            let intro = Print.display("City sessions", size: 34, color: .paper, design: .serif)
+            body.addArrangedSubview(Print.sideBySide(intro, art: "Headphones", width: 52))
+        }
         let choices = Section.allCases.map { section in
-            let option = Print.option(section.rawValue, selected: selected == section) { [weak self] in
+            Print.option(section.rawValue, selected: selected == section, darkAccent: .lemonade) { [weak self] in
                 guard let self, self.selected != section else { return }
                 self.selected = section
                 self.render()
             }
-            if selected == section {
-                option.layer.borderColor = UIColor.lemonade.cgColor
-                option.layer.borderWidth = 2
-                option.layer.cornerRadius = 14
-            }
-            return option
         }
-        body.addArrangedSubview(adaptive(choices, minimum: 65))
+        let filters = adaptive(choices, minimum: 62)
+        filters.spacing = 6
+        body.addArrangedSubview(filters)
         var list = Station.allCases
         switch selected {
         case .all: list = [.blue, .vinyl, .rain, .market]
@@ -541,24 +554,51 @@ final class StationsPage: WalkPage {
         rooms(list)
     }
 
+    private func program(_ room: Station, featured: Bool) -> PrintAction {
+        let count: String
+        if room.video {
+            let total = room.filmShelf.count + (room.episode == nil ? 0 : 1)
+            count = "\(total) films"
+        } else {
+            count = "\(room.tracks.count) tracks"
+        }
+        let name = Print.display(room.name, size: featured ? 29 : 23,
+                                 color: featured ? .ink : .paper, design: .serif)
+        let genre = Print.text(room.category, size: 14, weight: .bold, color: featured ? .ink : room.theme)
+        let face: UIStackView
+        if featured {
+            let photo = ProgramPhoto(room.cover, tint: room.theme, ratio: 0.63, pixels: 1280)
+            let copy = Print.column([genre, name], gap: 3)
+            let caption = Print.sideBySide(copy, art: room.video ? "FilmRoll" : "Headphones", width: 54)
+            face = Print.column([photo, Print.inset([caption], on: room.theme, pad: 14)], gap: 0)
+        } else {
+            let photo = ProgramPhoto(room.cover, tint: room.theme, ratio: 1, pixels: 420)
+            photo.layer.cornerCurve = .continuous
+            photo.layer.cornerRadius = 14
+            let meta = Print.text(count, size: 14, weight: .medium, color: .paper.withAlphaComponent(0.82))
+            let copy = Print.column([genre, name, meta], gap: 4)
+            face = Print.row([photo, copy], gap: 15, equal: false)
+            face.alignment = .center
+            let width = photo.widthAnchor.constraint(equalToConstant: 94)
+            width.priority = UILayoutPriority(765)
+            width.isActive = true
+            photo.widthAnchor.constraint(lessThanOrEqualTo: face.widthAnchor, multiplier: 0.3).isActive = true
+        }
+        let item = PrintAction(face, label: room.name, detail: room.category + ", " + count) { [weak self] in
+            self?.push(StationPage(room))
+        }
+        face.layer.cornerRadius = featured ? 20 : 14
+        return item
+    }
+
     private func rooms(_ list: [Station]) {
         if list.isEmpty {
-            body.addArrangedSubview(Print.text("Open a room and tap Save room to come back to it here.", color: .paper))
+            let title = Print.display("Your shortlist", size: 25, color: .paper, design: .serif)
+            let hint = Print.text("Tap Save room in a session to keep it here.", size: 16, color: .paper)
+            body.addArrangedSubview(Print.sideBySide(Print.column([title, hint], gap: 6), art: "Headphones"))
         }
-        for index in stride(from: 0, to: list.count, by: 2) {
-            let pair = list[index..<min(list.count, index+2)]
-            if pair.count == 1 {
-                let item = list[index]
-                let title = Print.display(item.name, size: 24, color: .ink)
-                let caption = Print.text(item.category, size: 16, color: .ink)
-                let face = Print.column([ProgramPhoto(item.cover, tint: item.theme, ratio: 0.94),
-                                         Print.inset([title, caption], on: item.theme)], gap: 0)
-                body.addArrangedSubview(PrintAction(face, label: item.name, detail: item.category) { [weak self] in
-                    self?.push(StationPage(item))
-                })
-            } else {
-                body.addArrangedSubview(adaptive(pair.map { stationTile($0, compact: false) }, minimum: 139))
-            }
+        for (index, room) in list.enumerated() {
+            body.addArrangedSubview(program(room, featured: index == 0))
         }
         if !list.isEmpty { body.addArrangedSubview(ProgramPhoto.retryRow(ink: .pool)) }
         if homeSection == nil {

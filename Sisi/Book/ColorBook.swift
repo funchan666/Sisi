@@ -82,6 +82,28 @@ final class ColorBook {
         return updated
     }
 
+    enum SubmissionState { case sending, received, absent }
+
+    func recordSubmission(_ post: UUID, state: SubmissionState, for walk: Walk, owner account: UUID) throws {
+        guard account.uuidString == owner, let i = walks.firstIndex(where: { $0.id == walk.id }),
+              walks[i].pendingPostID == nil || walks[i].pendingPostID == post else {
+            throw WalkError.missing
+        }
+        var next = walks
+        switch state {
+        case .sending:
+            guard walks[i].complete, walks[i].finds.map(\.id) == walk.finds.map(\.id) else { throw WalkError.missing }
+            next[i].pendingPostID = post
+        case .received:
+            next[i].lastPostID = post
+            next[i].pendingPostID = nil
+        case .absent:
+            guard walks[i].pendingPostID == post else { return }
+            next[i].pendingPostID = nil
+        }
+        try commit(next)
+    }
+
     func rename(_ walk: Walk, city: String) throws {
         guard let i = walks.firstIndex(where: { $0.id == walk.id }) else { throw WalkError.missing }
         var next = walks

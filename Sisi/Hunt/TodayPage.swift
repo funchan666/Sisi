@@ -27,18 +27,19 @@ final class TodayPage: HuntPage {
 
     private func refresh() {
         clear()
-        let useOrange = traitCollection.userInterfaceStyle == .dark
         let walk = book.current()
         let q = walk.quest
         today = q.day
         foreground = q.target.foreground
         setNeedsStatusBarAppearanceUpdate()
         bleed.backgroundColor = q.target.color
-        let mark = Print.link("Back", ink: foreground, icon: "Return") { [weak self] in self?.pop() }
+        let back = Print.link("", icon: "Return") { [weak self] in self?.pop() }
+        back.accessibilityLabel = "Back"
+        back.widthAnchor.constraint(equalToConstant: 44).isActive = true
         let album = Print.link("My book", ink: foreground) { [weak self] in self?.push(BookPage()) }
         album.contentHorizontalAlignment = .right
-        let mast = adaptive([mark, album])
-        mast.alignment = .fill
+        let mast = Print.row([back, album], equal: false)
+        mast.alignment = .center
         let name = Print.display(q.name, size: 59, color: foreground)
         name.adjustsFontSizeToFitWidth = true
         name.minimumScaleFactor = 0.68
@@ -66,38 +67,30 @@ final class TodayPage: HuntPage {
             })
             return
         }
-        let title = walk.complete ? "Today’s card is ready" : "Today’s walk"
-        let count = Print.text("\(walk.finds.count) / 3", size: 17, weight: .bold, mono: true)
-        let status = Print.column([Print.display(title, size: 25), count], gap: 4)
-        let notes = Print.column([status], gap: 5)
-        if !walk.complete {
-            let prompt = walk.finds.isEmpty ? "Find three shades of \(q.name.lowercased()). " : ""
-            notes.addArrangedSubview(Print.text(prompt + q.clue))
+        let count = walk.finds.count
+        let title: String
+        switch count {
+        case 0: title = "Find \(q.name.lowercased()) in 3 photos"
+        case 1: title = "First photo saved"
+        case 2: title = "One more photo to go"
+        default: title = "Your card is ready"
+        }
+        let notes = Print.column([Print.display(title, size: 25)], gap: 5)
+        if walk.complete {
+            notes.addArrangedSubview(Print.text("All 3 photos are in My book. You decide whether to share them.", size: 16))
+        } else {
+            notes.addArrangedSubview(Print.text(q.clue))
+            let guide = count == 0 ? "Tap the color in each photo to save it. Your walk starts private." :
+                "\(count) of 3 saved in My book. Choose a different photo for your next find."
+            notes.addArrangedSubview(Print.text(guide, size: 15, weight: .medium))
         }
         body.addArrangedSubview(notes)
         if walk.complete {
-            body.addArrangedSubview(Print.button("View color card", orange: useOrange) { [weak self] in
+            body.addArrangedSubview(Print.button("View color card", orange: true) { [weak self] in
                 self?.push(CardPage(walk))
             })
         } else {
-            let options = sources(for: walk)
-            let add = Print.button("Add a photo", orange: useOrange) { [weak self] in
-                guard let self else { return }
-                if self.today != ColorQuest.today().day { self.refresh(); return }
-                if options.superview != nil {
-                    options.removeFromSuperview()
-                    return
-                }
-                guard let addIndex = self.body.arrangedSubviews.firstIndex(where: { $0.accessibilityIdentifier == "today.add" }) else { return }
-                self.body.insertArrangedSubview(options, at: addIndex + 1)
-                self.view.layoutIfNeeded()
-                self.reveal(options)
-                self.scroll.scrollRectToVisible(options.convert(options.bounds, to: self.scroll),
-                                                animated: !UIAccessibility.isReduceMotionEnabled)
-                UIAccessibility.post(notification: .layoutChanged, argument: options.arrangedSubviews.first)
-            }
-            add.accessibilityIdentifier = "today.add"
-            body.addArrangedSubview(add)
+            body.addArrangedSubview(sources(for: walk))
         }
         body.addArrangedSubview(inviteToWalk(q.target))
     }

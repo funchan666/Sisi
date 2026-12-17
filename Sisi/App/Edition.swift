@@ -119,6 +119,16 @@ extension Print {
         return line
     }
 
+    // Keep utility actions compact so real messages and photographs stay in view.
+    static func quickLink(_ title: String, art name: String, on paper: UIColor,
+                          action: @escaping () -> Void) -> PrintAction {
+        let titleLabel = text(title, size: 16, weight: .bold, color: .ink)
+        let line = sideBySide(titleLabel, art: name, width: 38, leading: true)
+        line.spacing = 7
+        let face = inset([line], on: paper, pad: 10)
+        return PrintAction(face, label: title, action: action)
+    }
+
     static func shortcut(_ title: String, art name: String, on paper: UIColor,
                          action: @escaping () -> Void) -> PrintAction {
         let image = UIImageView(image: UIImage(named: name))
@@ -145,11 +155,21 @@ extension Print {
         return PrintAction(column([panorama(scene), line], gap: 0), label: title, detail: note, action: action)
     }
 
-    static func option(_ label: String, selected: Bool, action: @escaping () -> Void) -> UIButton {
-        let title = text(label, size: 15, weight: selected ? .heavy : .medium, color: selected ? .paper : .ink)
+    static func option(_ label: String, selected: Bool, darkAccent: UIColor? = nil,
+                       action: @escaping () -> Void) -> UIButton {
+        let ink: UIColor
+        let fill: UIColor
+        if let darkAccent {
+            ink = selected ? .ink : .paper
+            fill = selected ? darkAccent : UIColor.paper.withAlphaComponent(0.12)
+        } else {
+            ink = selected ? .paper : .printInk
+            fill = selected ? .stock(0x28204D, 0x58438E) : UIColor.printInk.withAlphaComponent(0.07)
+        }
+        let title = text(label, size: 15, weight: selected ? .heavy : .semibold, color: ink)
         title.textAlignment = .center
-        let button = PrintAction(inset([title], on: selected ? .indigoPrint : .paper, pad: 6),
-                                 label: label, action: action)
+        let face = inset([title], on: fill, pad: 6)
+        let button = PrintAction(face, label: label, action: action)
         if selected { button.accessibilityTraits.insert(.selected) }
         return button
     }

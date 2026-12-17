@@ -3,19 +3,155 @@ import UIKit
 extension WalkPage {
     func photo(_ path: String, in target: UIImageView, pixels: CGFloat = 820) {
         let owner = cloud.user
-        Task { [weak target, weak self] in
-            guard let self else { return }
+        target.image = nil
+        Task { [weak target] in
             do {
-                guard target != nil, owner == self.cloud.user else { return }
-                let data = try await self.cloud.photo(path)
-                guard let target, owner == self.cloud.user else { return }
-                guard let image = await UIImage(data: data)?.byPreparingThumbnail(ofSize: CGSize(width: pixels, height: pixels)),
-                      owner == self.cloud.user else { throw ServiceError("Couldn’t open photo.") }
-                target.image = image
+                guard target != nil, owner == Cloud.shared.user else { return }
+                let image = try await Cloud.shared.memberPhoto(path, pixels: pixels)
+                guard owner == Cloud.shared.user else { return }
+                target?.image = image
             } catch {
-                target?.accessibilityLabel = "Photo unavailable"
-                target?.image = UIImage(named:"Prints")
-                target?.contentMode = .scaleAspectFit
+                guard let target, owner == Cloud.shared.user else { return }
+                target.accessibilityLabel = "Photo unavailable"
+                let message = Print.text("No photo", size: 13, weight: .semibold, color: .ink)
+                message.backgroundColor = .paper
+                message.textAlignment = .center
+                message.numberOfLines = 1
+                message.adjustsFontSizeToFitWidth = true
+                message.minimumScaleFactor = 0.75
+                message.translatesAutoresizingMaskIntoConstraints = false
+                target.addSubview(message)
+                NSLayoutConstraint.activate([
+                    message.centerXAnchor.constraint(equalTo: target.centerXAnchor),
+                    message.centerYAnchor.constraint(equalTo: target.centerYAnchor),
+                    message.widthAnchor.constraint(lessThanOrEqualTo: target.widthAnchor)
+                ])
+            }
+        }
+    }
+}
+
+private extension Cloud {
+    func memberPhoto(_ path: String, pixels: CGFloat) async throws -> UIImage {
+        let data = try await photo(path)
+        try Task.checkCancellation()
+        guard let image = await UIImage(data: data)?.byPreparingThumbnail(ofSize: CGSize(width: pixels, height: pixels))
+        else { throw ServiceError("Couldn’t open photo.") }
+        return image
+    }
+}
+
+// Open a walk at the tapped frame. Never reuse a previous frame while
+// requesting a different photograph, even if the user turns back quickly.
+private final class WalkPhotosPage: WalkPage {
+    private let post: WallCard
+    private var index: Int
+    private var request: Task<Void, Never>?
+    private let picture = UIImageView()
+    private let opening = Print.text("Opening photo…", size: 16, color: .paper)
+    private let detail = Print.column([], gap: 10)
+    private let position = Print.text("", size: 16, weight: .bold, color: .paper, mono: true)
+    private lazy var previousButton = Print.link("Previous", ink: .paper) { [weak self] in self?.turn(-1) }
+    private lazy var nextButton = Print.link("Next", ink: .paper) { [weak self] in self?.turn(1) }
+
+    init(_ post: WallCard, startingAt index: Int) {
+        self.post = post
+        self.index = index
+        super.init(nibName: nil, bundle: nil)
+        dark = true
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        header(post.hue)
+        position.textAlignment = .center
+        body.addArrangedSubview(adaptive([previousButton, position, nextButton], minimum: 84))
+        body.addArrangedSubview(picture)
+        body.addArrangedSubview(detail)
+        picture.contentMode = .scaleAspectFit
+        picture.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        picture.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        let portrait = picture.heightAnchor.constraint(equalTo: picture.widthAnchor, multiplier: 1.18)
+        portrait.priority = .defaultHigh
+        opening.textAlignment = .center
+        opening.translatesAutoresizingMaskIntoConstraints = false
+        picture.addSubview(opening)
+        NSLayoutConstraint.activate([
+            portrait,
+            picture.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor, multiplier: 0.6),
+            opening.centerXAnchor.constraint(equalTo: picture.centerXAnchor),
+            opening.centerYAnchor.constraint(equalTo: picture.centerYAnchor),
+            opening.widthAnchor.constraint(lessThanOrEqualTo: picture.widthAnchor)
+        ])
+        picture.isAccessibilityElement = true
+        picture.isUserInteractionEnabled = true
+        for direction: UISwipeGestureRecognizer.Direction in [.left, .right] {
+            let gesture = UISwipeGestureRecognizer(target: self, action: #selector(swipe(_:)))
+            gesture.direction = direction
+            if let back = navigationController?.interactivePopGestureRecognizer { gesture.require(toFail: back) }
+            picture.addGestureRecognizer(gesture)
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        loadPhoto()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        request?.cancel()
+        picture.image = nil
+    }
+
+    @objc private func swipe(_ gesture: UISwipeGestureRecognizer) {
+        turn(gesture.direction == .left ? 1 : -1)
+    }
+
+    private func turn(_ delta: Int) {
+        guard post.photos.indices.contains(index + delta) else { return }
+        index += delta
+        loadPhoto()
+    }
+
+    private func loadPhoto() {
+        request?.cancel()
+        guard let owner = cloud.user, post.photos.indices.contains(index) else { return }
+        let path = post.photos[index]
+        picture.image = nil
+        picture.isHidden = false
+        opening.isHidden = false
+        picture.backgroundColor = .indigoPrint
+        position.text = "\(index + 1) / \(post.photos.count)"
+        previousButton.isEnabled = index > 0
+        nextButton.isEnabled = index + 1 < post.photos.count
+        for button in [previousButton, nextButton] { button.alpha = button.isEnabled ? 1 : 0.4 }
+        detail.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        picture.accessibilityLabel = "Opening photo"
+        request = Task { [weak self] in
+            do {
+                let image = try await Cloud.shared.memberPhoto(path, pixels: 2048)
+                guard let self, !Task.isCancelled, owner == cloud.user else { return }
+                opening.isHidden = true
+                picture.image = image
+                picture.backgroundColor = .clear
+                picture.accessibilityLabel = "\(post.name), \(post.hue), photo \(index + 1)"
+                if post.colors.indices.contains(index) {
+                    let shade = Shade(rgb: post.colors[index])
+                    let action = huntButton(shade)
+                    action.setTitle("Find this color · " + shade.hex, for: .normal)
+                    detail.addArrangedSubview(action)
+                }
+                detail.addArrangedSubview(Print.text([post.name, post.city, post.day].filter { !$0.isEmpty }.joined(separator: " · "),
+                                                    size: 16, color: .paper))
+                UIAccessibility.post(notification: .layoutChanged, argument: picture)
+            } catch {
+                guard let self, !Task.isCancelled, owner == cloud.user else { return }
+                picture.isHidden = true
+                detail.addArrangedSubview(Print.text("Photo unavailable. Check your connection or return to the walk.",
+                                                    size: 16, color: .paper))
+                detail.addArrangedSubview(Print.link("Retry photo", ink: .lemonade) { [weak self] in self?.loadPhoto() })
             }
         }
     }
@@ -43,8 +179,13 @@ class MemberPage: MediaPage {
         for reason in ["Privacy or location", "Harassment", "Stolen work", "Spam", "Unsafe content"] {
             page.body.addArrangedSubview(Print.link(reason) { [weak self, weak page] in
                 page?.dismiss(animated:true) {
-                    self?.change("report",["kind":kind,"id":id.uuidString,"reason":reason]) { [weak self] in
-                        self?.returnAfterModeration()
+                    let effect = kind == "profile" ?
+                        "You’ll no longer see each other’s profiles or be able to message each other. Unblocking won’t undo this report." :
+                        "This \(kind) will be hidden from you and sent for review."
+                    self?.notice("Send report?", reason + ". " + effect, confirm: "Send report") { [weak self] in
+                        self?.change("report", ["kind": kind, "id": id.uuidString, "reason": reason]) { [weak self] in
+                            self?.returnAfterModeration("Report sent", "Thank you. Your report has been submitted for review.")
+                        }
                     }
                 }
             })
@@ -54,17 +195,62 @@ class MemberPage: MediaPage {
     }
 
     func block(_ id: UUID) {
-        notice("Block this person?", "Their posts and conversations will be hidden. You can unblock them in Account.", confirm:"Block") { [weak self] in
+        notice("Block this person?", "You’ll stop following each other. Posts and chats will be hidden. If you unblock them in Me, you’ll need to follow each other again.", confirm:"Block") { [weak self] in
             self?.change("block",["id":id.uuidString]) { [weak self] in
-                self?.returnAfterModeration()
+                self?.returnAfterModeration("Blocked", "You can manage blocked people in Me under Privacy & safety.")
             }
         }
     }
 
-    private func returnAfterModeration() {
-        guard let nav = navigationController else { return }
-        if nav.viewControllers.first === self { refresh() }
-        else { nav.popToRootViewController(animated: true) }
+    private func returnAfterModeration(_ title: String, _ message: String) {
+        guard let nav = navigationController, nav.topViewController === self,
+              let root = nav.viewControllers.first as? WalkPage else { return }
+        if root === self {
+            refresh()
+            notice(title, message)
+        } else {
+            nav.popToRootViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+            if let transition = nav.transitionCoordinator {
+                transition.animate(alongsideTransition: nil) { [weak root] context in
+                    if !context.isCancelled { root?.notice(title, message) }
+                }
+            } else { root.notice(title, message) }
+        }
+    }
+
+    // A walk is read left to right, then down the second column. The palette
+    // and the full-size viewer use exactly the same indices as this spread.
+    private func photoSpread(_ post: WallCard, expanded: Bool) -> UIView {
+        let frames = post.photos.enumerated().map { index, path -> UIView in
+            let image = UIImageView()
+            image.contentMode = .scaleAspectFill
+            image.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            image.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+            if post.colors.indices.contains(index) { image.backgroundColor = Shade(rgb: post.colors[index]).color }
+            photo(path, in: image, pixels: index == 0 ? 1024 : 640)
+            let item = PrintAction(image, label: "\(post.hue), photo \(index + 1)") { [weak self] in
+                guard let self else { return }
+                if expanded { self.push(WalkPhotosPage(post, startingAt: index)) }
+                else { self.push(DiscussionPage(post.id)) }
+            }
+            image.layer.cornerRadius = 0
+            item.accessibilityHint = expanded ? "View full photo" : "Open walk and comments"
+            return item
+        }
+        let spread: UIStackView
+        if frames.count == 3 {
+            let pair = Print.column(Array(frames.dropFirst()), gap: 4)
+            pair.distribution = .fillEqually
+            spread = Print.row([frames[0], pair], gap: 4, equal: false)
+            frames[0].widthAnchor.constraint(equalTo: spread.widthAnchor, multiplier: 0.59).isActive = true
+        } else {
+            spread = Print.row(frames, gap: 4)
+        }
+        spread.heightAnchor.constraint(equalTo: spread.widthAnchor, multiplier: expanded ? 0.88 : 0.71).isActive = true
+        spread.layer.cornerCurve = .continuous
+        spread.layer.cornerRadius = 18
+        spread.clipsToBounds = true
+        return spread
     }
 
     func card(_ post: WallCard) -> UIView {
@@ -72,7 +258,7 @@ class MemberPage: MediaPage {
         let container = Print.column([], gap: 9)
         let author = Print.text(post.name, size: 19, weight: .heavy)
         let place = post.city.isEmpty ? post.hue : post.city + " · " + post.hue
-        let date = Print.text(place + "   " + post.day, size: 14, weight: .medium,
+        let date = Print.text(place + " · " + post.day, size: 14, weight: .medium,
                               color: ink.withAlphaComponent(0.78))
         let byline = PrintAction(Print.column([author, date], gap: 3), label: post.name, detail: date.text) {
             [weak self] in
@@ -87,31 +273,16 @@ class MemberPage: MediaPage {
         let row = Print.row([byline, options], gap: 12, equal: false)
         row.alignment = .center
         container.addArrangedSubview(row)
-        let photos = post.photos.enumerated().map { index, path -> UIView in
-            let image = Print.art(nil, ratio: expanded ? 0.78 : 1.21)
-            if post.colors.indices.contains(index) { image.backgroundColor = Shade(rgb: post.colors[index]).color }
-            photo(path, in: image, pixels: expanded ? 1440 : 480)
-            let item = PrintAction(image, label: "\(post.hue), photo \(index + 1)") { [weak self] in
-                guard let self else { return }
-                if expanded {
-                    let page = WalkPage()
-                    page.dark = true
-                    page.loadViewIfNeeded()
-                    page.header(post.hue)
-                    let full = Print.art(nil, ratio: 1.26, label: place, fit: true)
-                    page.body.addArrangedSubview(full)
-                    self.photo(path, in: full, pixels: 2048)
-                    self.push(page)
-                } else { self.push(DiscussionPage(post.id)) }
-            }
-            item.accessibilityHint = expanded ? "View full photo" : "Open walk and comments"
-            return item
-        }
-        if !photos.isEmpty {
-            container.addArrangedSubview(expanded ? Print.column(photos, gap: 6) : Print.row(photos, gap: 4))
+        if !post.photos.isEmpty {
+            container.addArrangedSubview(photoSpread(post, expanded: expanded))
             if post.status == "approved" {
+                if expanded {
+                    container.addArrangedSubview(Print.text("Open a photo or tap a color to start a walk.", size: 15, weight: .semibold))
+                }
                 let colors = post.colors.map { huntButton(Shade(rgb: $0)) }
-                container.addArrangedSubview(adaptive(colors, minimum: 95))
+                let palette = adaptive(colors, minimum: 88)
+                palette.spacing = 4
+                container.addArrangedSubview(palette)
             } else {
                 container.addArrangedSubview(adaptive(post.colors.map { Print.swatch(Shade(rgb: $0)) }, minimum: 95))
             }
@@ -132,6 +303,11 @@ class MemberPage: MediaPage {
             var count = post.likes
             func updateTitle(_ control: UIButton) {
                 control.setTitle("\(liked ? "Unlike" : "Like")  \(count)", for: .normal)
+                control.backgroundColor = liked ? .petal : .printInk.withAlphaComponent(0.06)
+                control.setTitleColor(liked ? .ink : .printInk, for: .normal)
+                control.setTitleColor((liked ? UIColor.ink : .printInk).withAlphaComponent(0.6), for: .highlighted)
+                if liked { control.accessibilityTraits.insert(.selected) }
+                else { control.accessibilityTraits.remove(.selected) }
             }
             updateTitle(like)
             like.addAction(UIAction { [weak self, weak like] _ in
@@ -149,8 +325,13 @@ class MemberPage: MediaPage {
                 if let detail = self as? DiscussionPage { detail.compose() }
                 else { self?.push(DiscussionPage(post.id, showComments: true)) }
             }
-            container.addArrangedSubview(adaptive([like, comments], minimum: 135))
-        } else {
+            comments.backgroundColor = .printInk.withAlphaComponent(0.06)
+            for action in [like, comments] {
+                action.layer.cornerCurve = .continuous
+                action.layer.cornerRadius = 12
+            }
+            container.addArrangedSubview(adaptive([like, comments], minimum: 132))
+        } else if !expanded {
             let state = post.status == "pending" ? "In review" : "Not approved"
             container.addArrangedSubview(Print.text(state, size: 15, weight: .bold))
         }
@@ -188,6 +369,10 @@ class MemberPage: MediaPage {
     func edit(_ id: UUID, value: String, post: Bool) {
         let page = WalkPage()
         page.loadViewIfNeeded()
+        page.body.addArrangedSubview(Print.display(post ? "Edit caption" : "Edit comment", size: 24))
+        if post {
+            page.body.addArrangedSubview(Print.text("Saving a new caption returns this walk to review. Other people won’t see it until it’s approved again.", size: 16))
+        }
         let field = Print.field(post ? "Caption" : "Comment",value:value)
         page.body.addArrangedSubview(field)
         page.body.addArrangedSubview(Print.button(post ? "Submit edit for review" : "Save comment", orange:true) { [weak self, weak page] in
@@ -197,6 +382,7 @@ class MemberPage: MediaPage {
                 guard (post || !text.isEmpty), text.unicodeScalars.count <= 350 else {
                     throw ServiceError(post ? "Use up to 350 characters." : "Write 1 to 350 characters.")
                 }
+                guard text != value else { page?.dismiss(animated: true); return }
                 try await self.cloud.apply(post ? "editPost" : "editComment", ["id": id.uuidString, "text": text])
                 page?.dismiss(animated:true) { self.refresh() }
             }
@@ -222,6 +408,9 @@ final class WallPage: MemberPage {
     override func viewDidLoad() {
         super.viewDidLoad()
         if homeSection == .city {
+            for event in [UIApplication.significantTimeChangeNotification, Notification.Name.NSCalendarDayChanged] {
+                NotificationCenter.default.addObserver(self, selector: #selector(checkDay), name: event, object: nil)
+            }
             NotificationCenter.default.addObserver(self, selector: #selector(showWelcomeIfNeeded),
                                                    name: CityWallet.changed, object: nil)
         }
@@ -249,6 +438,10 @@ final class WallPage: MemberPage {
               navigationController?.presentedViewController == nil, !isBeingDismissed,
               navigationController?.transitionCoordinator == nil, CityWallet.shared.takeWelcome() else { return }
         let page = WelcomeCoinsPage()
+        page.onWalk = { [weak self] in
+            guard let self, self.cloud.user != nil else { return }
+            self.openToday()
+        }
         page.sheetPresentationController?.detents = [.large()]
         present(page, animated: !UIAccessibility.isReduceMotionEnabled)
     }
@@ -262,8 +455,8 @@ final class WallPage: MemberPage {
     }
     private var loadTask: Task<Void, Never>?
 
-    func checkDay() {
-        if day != ColorQuest.today().day { refresh() }
+    @objc func checkDay() {
+        if viewIfLoaded?.window != nil, day != ColorQuest.today().day { refresh() }
     }
 
     private func socialHeader() {
@@ -274,21 +467,50 @@ final class WallPage: MemberPage {
 
         let walk = book.current()
         let shade = walk.quest.target
-        let step = walk.complete ? "View your card" : walk.finds.isEmpty ? "Start a walk" : "Continue walking"
-        let progress = book.failed ? "Open your book" : "\(step)   ·   \(walk.finds.count)/3"
+        let progress: String
+        if book.failed { progress = "Reopen My book" }
+        else if walk.complete { progress = "3 of 3 saved · View card" }
+        else if walk.finds.isEmpty { progress = "Start a three-photo walk" }
+        else { progress = "\(walk.finds.count) of 3 saved · Add a photo" }
+        let name = Print.display(walk.quest.name, size: 36, color: shade.foreground)
+        name.adjustsFontSizeToFitWidth = true
+        name.minimumScaleFactor = 0.7
+        name.numberOfLines = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? 0 : 1
         let title = Print.column([
-            Print.text("TODAY’S COLOR", size: 12, weight: .bold, color: shade.foreground, mono: true),
-            Print.display(walk.quest.name, size: 32, color: shade.foreground),
-            Print.text(progress, size: 16, weight: .semibold, color: shade.foreground)
-        ], gap: 5)
-        let art = Print.sideBySide(title, art: walk.complete ? "Prints" : "Camera", width: 96)
-        let hero = Print.inset([art], on: shade.color, pad: 18)
-        let open = PrintAction(hero, label: "Today’s color, " + walk.quest.name, detail: progress) { [weak self] in
-            if walk.complete { self?.push(CardPage(walk)) } else { self?.openToday() }
+            Print.text("TODAY’S COLOR", size: 13, weight: .bold, color: shade.foreground, mono: true),
+            name,
+            Print.text(shade.hex, size: 16, weight: .bold, color: shade.foreground, mono: true)
+        ], gap: 3)
+        let artwork: UIView
+        if let find = walk.finds.last, let photo = book.preview(find, pixels: 360) {
+            let shot = Print.art(photo, ratio: 0.94)
+            let print = Print.inset([shot], on: .paper, pad: 5)
+            print.directionalLayoutMargins.bottom = 12
+            print.layer.cornerRadius = 5
+            let width = print.widthAnchor.constraint(equalToConstant: 106)
+            width.priority = UILayoutPriority(765)
+            width.isActive = true
+            artwork = print
+        } else {
+            artwork = Print.spot("Camera", width: 108)
+        }
+        let line = Print.row([title, artwork], gap: 10, equal: false)
+        line.alignment = .center
+        artwork.widthAnchor.constraint(lessThanOrEqualTo: line.widthAnchor, multiplier: 0.35).isActive = true
+        let cover = Print.inset([line], on: shade.color, pad: 16)
+        let prompt = Print.text(progress, size: 16, weight: .bold, color: .paper)
+        let foot = Print.inset([prompt], on: .ink, pad: 12)
+        foot.directionalLayoutMargins = .init(top: 11, leading: 16, bottom: 11, trailing: 16)
+        let hero = Print.column([cover, foot], gap: 0)
+        let open = PrintAction(hero, label: "Today’s color, " + walk.quest.name, detail: shade.hex + ". " + progress) { [weak self] in
+            guard let self else { return }
+            if self.book.failed { self.push(BookPage()) }
+            else if walk.complete && walk.quest.day == ColorQuest.today().day { self.push(CardPage(walk)) }
+            else { self.openToday() }
         }
         hero.layer.cornerRadius = 22
         body.addArrangedSubview(open)
-        body.setCustomSpacing(23, after: open)
+        body.setCustomSpacing(15, after: open)
         let heading = Print.display("City wall", size: 26)
         let reload = Print.link("Refresh") { [weak self] in self?.refresh() }
         reload.contentHorizontalAlignment = .right
@@ -321,24 +543,30 @@ final class WallPage: MemberPage {
     }
 
     private func emptyFeed() {
-        let message: String
-        if likedOnly { message = "Walks you like will appear here." }
-        else if feed == .following { message = "Follow a photographer to see their new walks here." }
-        else if feed == .today { message = "No walks in \(ColorQuest.today().name) yet. Share your take on today’s color." }
-        else { message = "Three photos make a walk. Share yours with the city." }
-        let line = Print.text(message, size: 17, weight: .medium)
-        line.textAlignment = .center
-        if !likedOnly && feed == .latest {
-            let scene = Print.panorama("CityPrints")
-            scene.layer.cornerRadius = 16
-            body.addArrangedSubview(scene)
+        if likedOnly {
+            body.addArrangedSubview(Print.sideBySide(Print.text("Tap Like on a walk to keep it here."), art: "Prints"))
+            body.addArrangedSubview(Print.link("Browse City wall") { [weak self] in
+                (self?.navigationController as? WalkNavigation)?.select(.city)
+            })
+            return
         }
-        body.addArrangedSubview(line)
-        if likedOnly { return }
         if feed == .following {
-            body.addArrangedSubview(Print.link("Find friends") { [weak self] in self?.push(PeoplePage(.find)) })
-        } else {
-            body.addArrangedSubview(Print.link("Open my book") { [weak self] in self?.push(BookPage()) })
+            body.addArrangedSubview(Print.sideBySide(Print.text("No new walks here. Follow photographers to see what they find."), art: "Walker"))
+            body.addArrangedSubview(Print.link("Find photographers") { [weak self] in self?.push(PeoplePage(.find)) })
+            return
+        }
+        let walk = book.current()
+        let heading = feed == .today ? "No \(walk.quest.name) walks yet" : "The wall is open"
+        let prompt: String
+        if book.failed { prompt = "Reopen My book to continue your walks." }
+        else if walk.complete { prompt = "Your card is ready. Choose what to share with the city." }
+        else { prompt = "Collect three photos in today’s color, then share your card here." }
+        let text = Print.column([Print.display(heading, size: 21), Print.text(prompt, size: 16)], gap: 5)
+        body.addArrangedSubview(Print.sideBySide(text, art: "Bird", width: 84, leading: true))
+        if feed == .latest {
+            body.addArrangedSubview(Print.display("Explore a room", size: 23))
+            body.addArrangedSubview(adaptive([stationTile(.blue, compact: true), stationTile(.vinyl, compact: true)], minimum: 133))
+            body.addArrangedSubview(ProgramPhoto.retryRow(ink: ink))
         }
     }
 
@@ -405,6 +633,10 @@ final class DiscussionPage: MemberPage {
     override var stock: UIColor { .streetPaper }
     let id: UUID
     private let entry = Print.field("Comment on this walk")
+    private let counter = Print.text("0 / 350", size: 14, weight: .medium, mono: true)
+    private lazy var publish = Print.button("Send comment", orange: true) { [weak self] in self?.submitComment() }
+    private var sendingComment = false
+    private var commentText: String { (entry.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
     private var pending = UUID()
     private var load: Task<Void,Never>?
     private var showComments: Bool
@@ -418,8 +650,69 @@ final class DiscussionPage: MemberPage {
         super.viewDidLoad()
         header("Discussion")
         body.addArrangedSubview(Print.text("Opening walk…", size: 15))
-        entry.addAction(UIAction { [weak self] _ in self?.pending = UUID() }, for:.editingChanged)
+        counter.textAlignment = .right
+        entry.addAction(UIAction { [weak self] _ in
+            self?.pending = UUID()
+            self?.updateComposer()
+        }, for: .editingChanged)
     }
+
+    override func allowsBackNavigation() -> Bool {
+        if sendingComment {
+            notice("Sending your comment", "Wait for confirmation before leaving this discussion.")
+            return false
+        }
+        guard !commentText.isEmpty else { return true }
+        notice("Discard your comment?", "Your text won’t be saved if you leave this discussion.",
+               confirm: "Discard comment") { [weak self] in
+            self?.entry.text = ""
+            self?.pop()
+        }
+        return false
+    }
+
+    private func updateComposer() {
+        let count = commentText.unicodeScalars.count
+        counter.text = count > 350 ? "Remove \(count - 350) characters" : "\(count) / 350"
+        counter.textColor = count > 350 ? .stock(0xA03028, 0xFFB5AD) : .printInk
+        publish.isEnabled = !sendingComment && (1...350).contains(count)
+        publish.alpha = publish.isEnabled ? 1 : 0.5
+    }
+
+    private func submitComment() {
+        guard !working, !sendingComment, let owner = cloud.user else { return }
+        let text = commentText
+        guard (1...350).contains(text.unicodeScalars.count) else { return }
+        let operation = pending
+        sendingComment = true
+        updateComposer()
+        performWork("Posting comment…") { [weak self] in
+            guard let self else { return }
+            defer {
+                self.sendingComment = false
+                self.updateComposer()
+            }
+            guard self.cloud.user == owner else { return }
+            do {
+                try await self.cloud.apply("comment", ["id": self.id.uuidString, "key": operation.uuidString, "text": text])
+            } catch let error as URLError {
+                guard self.cloud.user == owner, !Task.isCancelled, error.code != .cancelled else { return }
+                guard let comments: [WallLine] = try? await self.cloud.rpc("comments", ["id": self.id.uuidString]),
+                      comments.contains(where: { $0.id == operation && $0.author == owner && $0.body == text }) else {
+                    throw ServiceError("Couldn’t confirm your comment. Retry without changing the text to avoid a second copy.")
+                }
+            }
+            guard self.cloud.user == owner else { return }
+            if self.pending == operation {
+                self.entry.text = ""
+                self.pending = UUID()
+                self.entry.resignFirstResponder()
+            }
+            self.showComments = true
+            self.refresh()
+        }
+    }
+
     func compose() { entry.becomeFirstResponder() }
     override func refresh() {
         load?.cancel()
@@ -430,35 +723,47 @@ final class DiscussionPage: MemberPage {
                 guard let post = posts.first else { throw ServiceError("That post is no longer visible.") }
                 let lines: [WallLine] = post.status == "approved" ? try await cloud.rpc("comments",["id":id.uuidString]) : []
                 try Task.checkCancellation()
+                let editing = entry.isFirstResponder
+                if !sendingComment, lines.contains(where: {
+                    $0.id == pending && $0.author == cloud.user && $0.body == commentText
+                }) {
+                    entry.text = ""
+                    pending = UUID()
+                }
                 clear()
-                header("Discussion")
+                header(post.status == "approved" ? "Discussion" : "Post status")
+                if post.status != "approved" {
+                    let waiting = post.status == "pending"
+                    let caption = waiting ? "Only you can see this walk while it’s in review." :
+                        "This walk wasn’t published. Tap More to edit the caption for another review or delete the post."
+                    body.addArrangedSubview(Print.inset([
+                        Print.text(waiting ? "In review" : "Not approved", size: 21, weight: .heavy, color: .ink),
+                        Print.text(caption, size: 16, color: .ink)
+                    ], on: waiting ? .lemonade : .petal))
+                    body.addArrangedSubview(Print.link("Refresh status") { [weak self] in self?.refresh() })
+                }
                 body.addArrangedSubview(card(post))
                 guard post.status == "approved" else { return }
                 let heading = Print.display("Comments", size: 24)
                 body.addArrangedSubview(heading)
-                body.addArrangedSubview(entry)
-                body.addArrangedSubview(Print.button("Send comment", orange:true) { [weak self] in
-                    guard let self, let text = self.entry.text?.trimmingCharacters(in: .whitespacesAndNewlines),
-                          !text.isEmpty, text.unicodeScalars.count <= 350 else {
-                        self?.notice("Check your comment", "Write between 1 and 350 characters.")
-                        return
-                    }
-                    let key = self.pending
-                    self.change("comment",["id":self.id.uuidString,"key":key.uuidString,"text":text]) { [weak self] in
-                        if self?.pending == key {
-                            self?.entry.text = ""
-                            self?.pending = UUID()
-                            self?.showComments = true
-                        }
-                        self?.refresh()
-                    }
-                })
+                updateComposer()
+                body.addArrangedSubview(Print.column([entry, counter], gap: 4))
+                body.addArrangedSubview(publish)
+                if lines.isEmpty {
+                    body.addArrangedSubview(Print.text("No comments yet. Which detail caught your eye?", size: 16))
+                } else if lines.count == 100 {
+                    body.addArrangedSubview(Print.text("Showing the latest 100 comments.", size: 15))
+                }
+                if editing { entry.becomeFirstResponder() }
                 for line in lines {
                     let author = Print.link(line.name, ink: .ink) { [weak self] in self?.push(ProfilePage(line.author)) }
                     author.contentHorizontalAlignment = .left
                     let message = Print.text(line.body, color: .ink)
                     let comment = Print.inset([author, message], on: .paper, pad: 12, gap: 3)
                     comment.layer.cornerRadius = 15
+                    if let stamp = LetterTime.label(line.created) {
+                        comment.addArrangedSubview(Print.text(stamp, size: 13, weight: .medium, color: .indigoPrint))
+                    }
                     if line.author == cloud.user {
                         comment.addArrangedSubview(adaptive([
                             Print.link("Edit", ink: .ink) { [weak self] in self?.edit(line.id, value: line.body, post: false) },

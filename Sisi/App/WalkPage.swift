@@ -25,7 +25,7 @@ class WalkPage: UIViewController {
         let minimum: CGFloat
     }
     private var rows = [Row]()
-    private var working = false
+    private(set) var working = false
 
     var ink: UIColor { dark ? .paper : .printInk }
     override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .default }
@@ -50,7 +50,8 @@ class WalkPage: UIViewController {
         scrollStart = scroll.topAnchor.constraint(equalTo: fullBleed ? view.topAnchor : safe.topAnchor)
         scrollEnd = scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         let wide = body.widthAnchor.constraint(equalTo: frame.widthAnchor)
-        wide.priority = .defaultHigh
+        // Pin the readable column before sizing multi-line labels and artwork.
+        wide.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -65,8 +66,10 @@ class WalkPage: UIViewController {
         dismiss.cancelsTouchesInView = false
         dismiss.delegate = self
         scroll.addGestureRecognizer(dismiss)
-        NotificationCenter.default.addObserver(self, selector: #selector(revealField),
-                                                name: UIResponder.keyboardDidShowNotification, object: nil)
+        for event in [UIResponder.keyboardDidShowNotification, UIResponder.keyboardDidChangeFrameNotification,
+                      UITextField.textDidBeginEditingNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(revealField), name: event, object: nil)
+        }
     }
 
     func installHeader(_ strip: UIView) {
@@ -108,14 +111,16 @@ class WalkPage: UIViewController {
             image.contentMode = .scaleAspectFit
             image.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             image.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-            image.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            image.heightAnchor.constraint(equalToConstant: active ? 30 : 26).isActive = true
             let label = Print.text(destination.rawValue, size: 12, weight: active ? .heavy : .semibold,
-                                   color: active ? .ink : ink)
+                                   color: .ink)
             label.numberOfLines = 1
             label.adjustsFontSizeToFitWidth = true
             label.minimumScaleFactor = 0.65
             label.textAlignment = .center
             let face = Print.inset([image, label], on: active ? .lemonade : .clear, pad: 4, gap: 2)
+            face.directionalLayoutMargins = .init(top: active ? 4 : 6, leading: 2,
+                                                   bottom: active ? 4 : 6, trailing: 2)
             let control = PrintAction(face, label: destination.rawValue) { [weak self] in
                 (self?.navigationController as? WalkNavigation)?.select(destination)
             }
@@ -125,8 +130,14 @@ class WalkPage: UIViewController {
             control.largeContentImage = image.image
             return control
         }
-        let strip = Print.inset([Print.row(items, gap: 3)], on: .clear, pad: 0)
-        strip.directionalLayoutMargins = .init(top: 7, leading: 0, bottom: 5, trailing: 0)
+        // Artwork is drawn in navy ink. Keep a light paper backing in every section.
+        let dock = Print.inset([Print.row(items, gap: 1)], on: .paper, pad: 4)
+        dock.layer.cornerCurve = .continuous
+        dock.layer.cornerRadius = 18
+        dock.layer.borderColor = UIColor.ink.withAlphaComponent(0.12).cgColor
+        dock.layer.borderWidth = 1
+        let strip = Print.inset([dock], on: .clear, pad: 0)
+        strip.directionalLayoutMargins = .init(top: 4, leading: 0, bottom: 4, trailing: 0)
         strip.addInteraction(UILargeContentViewerInteraction(delegate: nil))
         strip.accessibilityTraits.insert(.tabBar)
         return strip
@@ -141,8 +152,10 @@ class WalkPage: UIViewController {
             }
             return nil
         }
-        guard let f = active(in: body) else { return }
-        scroll.scrollRectToVisible(f.convert(f.bounds.insetBy(dx: 0, dy: -16), to: scroll), animated: true)
+        guard viewIfLoaded?.window != nil, !scroll.isDragging, let f = active(in: body) else { return }
+        view.layoutIfNeeded()
+        scroll.scrollRectToVisible(f.convert(f.bounds.insetBy(dx: 0, dy: -16), to: scroll),
+                                   animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
     override func viewDidLayoutSubviews() {
@@ -245,14 +258,24 @@ class WalkPage: UIViewController {
         guard navigationController?.topViewController === self, navigationController?.transitionCoordinator == nil else { return }
         navigationController?.pushViewController(vc, animated: true)
     }
-    func pop() { navigationController?.popViewController(animated: true) }
+    func allowsBackNavigation() -> Bool { true }
+
+    func pop() {
+        guard navigationController?.topViewController === self, navigationController?.transitionCoordinator == nil,
+              allowsBackNavigation() else { return }
+        navigationController?.popViewController(animated: true)
+    }
 
     func notice(_ title: String, _ detail: String, confirm: String? = nil, action: (() -> Void)? = nil) {
-        guard presentedViewController == nil, viewIfLoaded?.window != nil else { return }
+        guard presentedViewController == nil, viewIfLoaded?.window != nil,
+              navigationController == nil || navigationController?.topViewController === self else { return }
+        view.endEditing(true)
         let page = WalkPage()
         page.loadViewIfNeeded()
-        page.body.addArrangedSubview(Print.text(title, size: 28, weight: .black))
-        page.body.addArrangedSubview(Print.text(detail))
+        let copy = Print.column([Print.display(title, size: 27), Print.text(detail)], gap: 10)
+        copy.isLayoutMarginsRelativeArrangement = true
+        copy.directionalLayoutMargins = .init(top: 18, leading: 0, bottom: 4, trailing: 0)
+        page.body.addArrangedSubview(copy)
         if let confirm {
             page.body.addArrangedSubview(Print.button(confirm, orange: true) { [weak page] in
                 page?.dismiss(animated: true, completion: action)
@@ -265,10 +288,8 @@ class WalkPage: UIViewController {
         present(page, animated: true)
     }
 
-    func performWork(_ block: @escaping @MainActor () async throws -> Void) {
-        guard !working else { return }
-        working = true
-        let status = Print.text("Working…", size: 14, weight: .bold, color: .ink)
+    func activityFlag(_ title: String) -> UIView {
+        let status = Print.text(title, size: 14, weight: .bold, color: .ink)
         status.textAlignment = .center
         let flag = Print.inset([status], on: .lemonade, pad: 9)
         flag.isUserInteractionEnabled = false
@@ -281,6 +302,13 @@ class WalkPage: UIViewController {
             flag.bottomAnchor.constraint(equalTo: scroll.bottomAnchor, constant: -10)
         ])
         UIAccessibility.post(notification: .announcement, argument: status.text)
+        return flag
+    }
+
+    func performWork(_ title: String = "Working…", _ block: @escaping @MainActor () async throws -> Void) {
+        guard !working else { return }
+        working = true
+        let flag = activityFlag(title)
         Task { [weak self] in
             defer { self?.working = false; flag.removeFromSuperview() }
             do { try await block() }
@@ -297,7 +325,10 @@ extension WalkPage: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         var v = touch.view
         while let node = v {
-            if node is UIControl { return false }
+            if node is UIControl || node is UITextView { return false }
+            if node !== scroll, node.gestureRecognizers?.contains(where: { $0 is UITapGestureRecognizer }) == true {
+                return false
+            }
             v = node.superview
         }
         return true
