@@ -335,7 +335,7 @@ class WalkPage: UIViewController {
                 page?.dismiss(animated: true, completion: action)
             })
         }
-        page.body.addArrangedSubview(Print.link(confirm == nil ? "Close" : "Cancel") { [weak page] in
+        page.body.addArrangedSubview(Print.control(confirm == nil ? "Close" : "Cancel") { [weak page] in
             page?.dismiss(animated: true)
         })
         page.sheetPresentationController?.detents = [.medium(), .large()]

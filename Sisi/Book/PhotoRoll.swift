@@ -56,7 +56,7 @@ final class CityIndexPage: WalkPage {
             })
         }
         if places.count > limit {
-            body.addArrangedSubview(Print.link("More cities") { [weak self] in
+            body.addArrangedSubview(Print.control("More cities") { [weak self] in
                 self?.limit += 10
                 self?.render()
             })
@@ -131,19 +131,17 @@ final class PhotoRollPage: WalkPage {
         let label = Print.text("\(walk.quest.day)    \(find.shade.hex)", size: 15, weight: .bold,
                                color: find.shade.foreground, mono: true)
         plate.addArrangedSubview(Print.inset([name, label], on: find.shade.color, pad: 14))
-        let back = Print.link("Previous", ink: .paper) { [weak self] in self?.move(-1) }
-        let next = Print.link("Next", ink: .paper) { [weak self] in self?.move(1) }
+        let back = Print.control("Previous", ink: .paper) { [weak self] in self?.move(-1) }
+        let next = Print.control("Next", ink: .paper) { [weak self] in self?.move(1) }
         back.isEnabled = position > 0
         next.isEnabled = position + 1 < items.count
-        back.alpha = back.isEnabled ? 1 : 0.45
-        next.alpha = next.isEnabled ? 1 : 0.45
         let page = Print.text(count, size: 15, weight: .bold, color: .paper, mono: true)
         page.textAlignment = .center
         plate.addArrangedSubview(adaptive([back, page, next], minimum: 87))
         plate.addArrangedSubview(Print.button("Open color card", orange: true) { [weak self] in
             self?.push(CardPage(walk))
         })
-        plate.addArrangedSubview(Print.link("Hunt \(find.shade.hex)", ink: .paper) { [weak self] in
+        plate.addArrangedSubview(Print.control("Hunt \(find.shade.hex)", ink: .paper) { [weak self] in
             self?.hunt(find.shade)
         })
     }

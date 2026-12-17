@@ -198,7 +198,7 @@ private final class EditionPage: WalkPage {
                 self.notice("Palette saved", "Open Palette studio to name it or copy all six colors.")
             } catch { self.notice("Couldn’t save", error.localizedDescription) }
         })
-        body.addArrangedSubview(Print.link("Copy six colors") { [weak self] in
+        body.addArrangedSubview(Print.control("Copy six colors") { [weak self] in
             let text = shades.map(\.hex).joined(separator: "  ")
             UIPasteboard.general.string = text
             self?.notice("Palette copied", text)

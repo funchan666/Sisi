@@ -132,8 +132,8 @@ final class ExplorePage: WalkPage {
             if let quest = pool.randomElement() { self?.hunt(quest.target) }
         })
         body.addArrangedSubview(adaptive([
-            Print.link("Choose a HEX color") { [weak self] in self?.push(HexPage()) },
-            Print.link("My book") { [weak self] in self?.push(BookPage()) }
+            Print.control("Choose a HEX color") { [weak self] in self?.push(HexPage()) },
+            Print.control("My book") { [weak self] in self?.push(BookPage()) }
         ]))
     }
 }
@@ -155,7 +155,7 @@ private final class HexPage: WalkPage {
         field.addAction(UIAction { [weak self] _ in self?.updatePreview() }, for: .editingChanged)
         body.addArrangedSubview(field)
         body.addArrangedSubview(preview)
-        body.addArrangedSubview(Print.link("Use today’s color") { [weak self] in
+        body.addArrangedSubview(Print.control("Use today’s color") { [weak self] in
             self?.field.text = ColorQuest.today().target.hex
             self?.updatePreview()
         })

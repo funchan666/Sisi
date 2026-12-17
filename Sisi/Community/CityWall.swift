@@ -51,8 +51,8 @@ private final class WalkPhotosPage: WalkPage {
     private let opening = Print.text("Opening photo…", size: 16, color: .paper)
     private let detail = Print.column([], gap: 10)
     private let position = Print.text("", size: 16, weight: .bold, color: .paper, mono: true)
-    private lazy var previousButton = Print.link("Previous", ink: .paper) { [weak self] in self?.turn(-1) }
-    private lazy var nextButton = Print.link("Next", ink: .paper) { [weak self] in self?.turn(1) }
+    private lazy var previousButton = Print.control("Previous", ink: .paper) { [weak self] in self?.turn(-1) }
+    private lazy var nextButton = Print.control("Next", ink: .paper) { [weak self] in self?.turn(1) }
 
     init(_ post: WallCard, startingAt index: Int) {
         self.post = post
@@ -126,7 +126,6 @@ private final class WalkPhotosPage: WalkPage {
         position.text = "\(index + 1) / \(post.photos.count)"
         previousButton.isEnabled = index > 0
         nextButton.isEnabled = index + 1 < post.photos.count
-        for button in [previousButton, nextButton] { button.alpha = button.isEnabled ? 1 : 0.4 }
         detail.arrangedSubviews.forEach { $0.removeFromSuperview() }
         picture.accessibilityLabel = "Opening photo"
         request = Task { [weak self] in
@@ -151,7 +150,7 @@ private final class WalkPhotosPage: WalkPage {
                 picture.isHidden = true
                 detail.addArrangedSubview(Print.text("Photo unavailable. Check your connection or return to the walk.",
                                                     size: 16, color: .paper))
-                detail.addArrangedSubview(Print.link("Retry photo", ink: .lemonade) { [weak self] in self?.loadPhoto() })
+                detail.addArrangedSubview(Print.control("Retry photo", ink: .lemonade) { [weak self] in self?.loadPhoto() })
             }
         }
     }
@@ -177,7 +176,7 @@ class MemberPage: MediaPage {
         page.loadViewIfNeeded()
         page.body.addArrangedSubview(Print.text("Report \(kind)", size:28, weight:.black))
         for reason in ["Privacy or location", "Harassment", "Stolen work", "Spam", "Unsafe content"] {
-            page.body.addArrangedSubview(Print.link(reason) { [weak self, weak page] in
+            page.body.addArrangedSubview(Print.control(reason) { [weak self, weak page] in
                 page?.dismiss(animated:true) {
                     let effect = kind == "profile" ?
                         "You’ll no longer see each other’s profiles or be able to message each other. Unblocking won’t undo this report." :
@@ -190,7 +189,7 @@ class MemberPage: MediaPage {
                 }
             })
         }
-        page.body.addArrangedSubview(Print.link("Cancel") { [weak page] in page?.dismiss(animated:true) })
+        page.body.addArrangedSubview(Print.control("Cancel") { [weak page] in page?.dismiss(animated:true) })
         present(page,animated:true)
     }
 
@@ -267,7 +266,7 @@ class MemberPage: MediaPage {
                 profile.scroll.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
             } else { self?.push(ProfilePage(post.author)) }
         }
-        let options = Print.link("More") { [weak self] in self?.postActions(post) }
+        let options = Print.control("More") { [weak self] in self?.postActions(post) }
         options.accessibilityLabel = post.author == cloud.user ? "Edit or delete post" : "Report post or block author"
         options.setContentCompressionResistancePriority(UILayoutPriority(760), for: .horizontal)
         options.setContentHuggingPriority(UILayoutPriority(760), for: .horizontal)
@@ -290,7 +289,7 @@ class MemberPage: MediaPage {
         }
         if !post.caption.isEmpty { container.addArrangedSubview(Print.text(post.caption)) }
         if let video = post.video {
-            container.addArrangedSubview(Print.link("Watch clip") { [weak self] in
+            container.addArrangedSubview(Print.quickLink("Watch clip", art: "FilmRoll", on: .cornflower, compact: true) { [weak self] in
                 self?.performWork { [weak self] in
                     guard let self else { return }
                     let url = try await self.cloud.stream(video)
@@ -299,14 +298,13 @@ class MemberPage: MediaPage {
             })
         }
         if post.status == "approved" {
-            let like = Print.link("", action: {})
+            let like = Print.control("", action: {})
             var liked = post.liked
             var count = post.likes
             func updateTitle(_ control: UIButton) {
                 control.setTitle("\(liked ? "Unlike" : "Like")  \(count)", for: .normal)
-                control.backgroundColor = liked ? .petal : .printInk.withAlphaComponent(0.06)
+                control.backgroundColor = liked ? .petal : .printInk.withAlphaComponent(0.11)
                 control.setTitleColor(liked ? .ink : .printInk, for: .normal)
-                control.setTitleColor((liked ? UIColor.ink : .printInk).withAlphaComponent(0.6), for: .highlighted)
                 if liked { control.accessibilityTraits.insert(.selected) }
                 else { control.accessibilityTraits.remove(.selected) }
             }
@@ -322,14 +320,9 @@ class MemberPage: MediaPage {
                     if !liked, let wall = self as? WallPage, wall.likedOnly { wall.refresh() }
                 }
             }, for: .touchUpInside)
-            let comments = Print.link("Comments  \(post.replies)") { [weak self] in
+            let comments = Print.control("Comments  \(post.replies)") { [weak self] in
                 if let detail = self as? DiscussionPage { detail.compose() }
                 else { self?.push(DiscussionPage(post.id, showComments: true)) }
-            }
-            comments.backgroundColor = .printInk.withAlphaComponent(0.06)
-            for action in [like, comments] {
-                action.layer.cornerCurve = .continuous
-                action.layer.cornerRadius = 12
             }
             container.addArrangedSubview(adaptive([like, comments], minimum: 132))
         } else if !expanded {
@@ -343,14 +336,14 @@ class MemberPage: MediaPage {
         let menu = WalkPage()
         menu.loadViewIfNeeded()
         menu.body.addArrangedSubview(Print.display("Walk options", size: 26))
-        func option(_ title: String, _ action: @escaping () -> Void) {
-            menu.body.addArrangedSubview(Print.link(title) { [weak menu] in
+        func option(_ title: String, ink: UIColor = .printInk, _ action: @escaping () -> Void) {
+            menu.body.addArrangedSubview(Print.control(title, ink: ink) { [weak menu] in
                 menu?.dismiss(animated: true, completion: action)
             })
         }
         if post.author == cloud.user {
             option("Edit caption") { [weak self] in self?.edit(post.id, value: post.caption, post: true) }
-            option("Delete post") { [weak self] in
+            option("Delete post", ink: .removalInk) { [weak self] in
                 self?.notice("Delete post?", "Your private book is unchanged.", confirm: "Delete") { [weak self] in
                     self?.change("deletePost", ["id": post.id.uuidString]) { [weak self] in
                         if self is DiscussionPage { self?.pop() } else { self?.refresh() }
@@ -360,7 +353,7 @@ class MemberPage: MediaPage {
         } else {
             option("View profile") { [weak self] in self?.push(ProfilePage(post.author)) }
             option("Report post") { [weak self] in self?.report("post", id: post.id) }
-            option("Block photographer") { [weak self] in self?.block(post.author) }
+            option("Block photographer", ink: .removalInk) { [weak self] in self?.block(post.author) }
         }
         option("Cancel") {}
         menu.sheetPresentationController?.detents = [.medium(), .large()]
@@ -388,7 +381,7 @@ class MemberPage: MediaPage {
                 page?.dismiss(animated:true) { self.refresh() }
             }
         })
-        page.body.addArrangedSubview(Print.link("Cancel") { [weak page] in page?.dismiss(animated:true) })
+        page.body.addArrangedSubview(Print.control("Cancel") { [weak page] in page?.dismiss(animated:true) })
         present(page,animated:true)
     }
 }
@@ -462,9 +455,8 @@ final class WallPage: MemberPage {
 
     private func socialHeader() {
         let brand = Print.display("Sisi", size: 38)
-        let people = Print.link("Find friends") { [weak self] in self?.push(PeoplePage(.find)) }
-        people.contentHorizontalAlignment = .right
-        body.addArrangedSubview(adaptive([brand, people], minimum: 128))
+        let people = Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in self?.push(PeoplePage(.find)) }
+        body.addArrangedSubview(adaptive([brand, Print.trailing(people)], minimum: 136))
 
         let walk = book.current()
         let shade = walk.quest.target
@@ -513,11 +505,10 @@ final class WallPage: MemberPage {
         body.addArrangedSubview(open)
         body.setCustomSpacing(15, after: open)
         let heading = Print.display("City wall", size: 26)
-        let reload = Print.link("Refresh") { [weak self] in self?.refresh() }
-        reload.contentHorizontalAlignment = .right
-        let row = adaptive([heading, reload])
+        let reload = Print.control("Refresh") { [weak self] in self?.refresh() }
+        let row = adaptive([heading, Print.trailing(reload)])
         body.addArrangedSubview(row)
-        body.setCustomSpacing(5, after: row)
+        body.setCustomSpacing(9, after: row)
         let tabs = Feed.allCases.map { item in
             Print.option(item.rawValue, selected: item == feed) { [weak self] in
                 guard let self, item != self.feed else { return }
@@ -546,14 +537,14 @@ final class WallPage: MemberPage {
     private func emptyFeed() {
         if likedOnly {
             body.addArrangedSubview(Print.sideBySide(Print.text("Tap Like on a walk to keep it here."), art: "Prints"))
-            body.addArrangedSubview(Print.link("Browse City wall") { [weak self] in
+            body.addArrangedSubview(Print.control("Browse City wall") { [weak self] in
                 (self?.navigationController as? WalkNavigation)?.select(.city)
             })
             return
         }
         if feed == .following {
             body.addArrangedSubview(Print.sideBySide(Print.text("No new walks here. Follow photographers to see what they find."), art: "Walker"))
-            body.addArrangedSubview(Print.link("Find photographers") { [weak self] in self?.push(PeoplePage(.find)) })
+            body.addArrangedSubview(Print.control("Find photographers") { [weak self] in self?.push(PeoplePage(.find)) })
             return
         }
         let walk = book.current()
@@ -621,7 +612,7 @@ final class WallPage: MemberPage {
     }
 
     private func moreButton(_ title: String) {
-        let button = Print.link(title, action: {})
+        let button = Print.control(title, action: {})
         button.addAction(UIAction { [weak self, weak button] _ in
             button?.removeFromSuperview()
             self?.loadMore()
@@ -741,7 +732,7 @@ final class DiscussionPage: MemberPage {
                         Print.text(waiting ? "In review" : "Not approved", size: 21, weight: .heavy, color: .ink),
                         Print.text(caption, size: 16, color: .ink)
                     ], on: waiting ? .lemonade : .petal))
-                    body.addArrangedSubview(Print.link("Refresh status") { [weak self] in self?.refresh() })
+                    body.addArrangedSubview(Print.control("Refresh status") { [weak self] in self?.refresh() })
                 }
                 body.addArrangedSubview(card(post))
                 guard post.status == "approved" else { return }
@@ -767,19 +758,18 @@ final class DiscussionPage: MemberPage {
                     }
                     if line.author == cloud.user {
                         comment.addArrangedSubview(adaptive([
-                            Print.link("Edit", ink: .ink) { [weak self] in self?.edit(line.id, value: line.body, post: false) },
-                            Print.link("Delete", ink: .ink) { [weak self] in
+                            Print.control("Edit", ink: .ink) { [weak self] in self?.edit(line.id, value: line.body, post: false) },
+                            Print.control("Delete", ink: Shade(rgb: 0xA03028).color) { [weak self] in
                                 self?.notice("Delete comment?", "This removes your comment from the walk.", confirm: "Delete") { [weak self] in
                                     self?.change("deleteComment", ["id": line.id.uuidString])
                                 }
                             }
                         ]))
                     } else {
-                        let report = Print.link("Report comment", ink: .ink) { [weak self] in
+                        let report = Print.control("Report comment", ink: .ink) { [weak self] in
                             self?.report("comment", id: line.id)
                         }
-                        report.contentHorizontalAlignment = .right
-                        comment.addArrangedSubview(report)
+                        comment.addArrangedSubview(Print.trailing(report))
                     }
                     body.addArrangedSubview(comment)
                 }
@@ -797,7 +787,7 @@ final class DiscussionPage: MemberPage {
                     clear()
                     header("Discussion")
                     body.addArrangedSubview(Print.text(error.localizedDescription))
-                    body.addArrangedSubview(Print.link("Retry") { [weak self] in self?.refresh() })
+                    body.addArrangedSubview(Print.control("Retry") { [weak self] in self?.refresh() })
                 }
             }
         }

@@ -60,7 +60,7 @@ final class PeoplePage: MemberPage {
             body.addArrangedSubview(query)
             body.addArrangedSubview(Print.button("Search") { [weak self] in self?.search() })
             if let code = cloud.user?.friendCode {
-                body.addArrangedSubview(Print.link("Copy my code · " + code) { [weak self] in
+                body.addArrangedSubview(Print.control("Copy my code · " + code) { [weak self] in
                     UIPasteboard.general.string = code
                     self?.notice("Code copied", "Share it with a friend so they can find you in Sisi.")
                 })
@@ -91,7 +91,7 @@ final class PeoplePage: MemberPage {
         results.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if kind == .find {
             guard !searched.isEmpty else { discover(); return }
-            let back = Print.link("Browse photographers") { [weak self] in
+            let back = Print.control("Browse photographers") { [weak self] in
                 self?.query.text = ""
                 self?.searched = ""
                 self?.refresh()
@@ -138,7 +138,7 @@ final class PeoplePage: MemberPage {
             }
             if followers == nil || followers?.isEmpty == false {
                 let label = followers == nil ? "Retry follower list" : "See all followers"
-                inbox.addArrangedSubview(Print.link(label) { [weak self] in
+                inbox.addArrangedSubview(Print.control(label) { [weak self] in
                     guard let self else { return }
                     self.push(PeoplePage(.followers, invite: self.invite))
                 })
@@ -173,7 +173,7 @@ final class PeoplePage: MemberPage {
                 }
             } catch {
                 guard !Task.isCancelled, self.cloud.user == owner else { return }
-                wall.addArrangedSubview(Print.link("Retry City wall") { [weak self] in self?.refresh() })
+                wall.addArrangedSubview(Print.control("Retry City wall") { [weak self] in self?.refresh() })
             }
         }
     }
@@ -201,7 +201,7 @@ final class PeoplePage: MemberPage {
                     }
                     results.addArrangedSubview(Print.sideBySide(Print.text(message), art: "Bird", width: 80))
                     if kind != .find && !(navigationController?.viewControllers.dropLast().last is PeoplePage) {
-                        results.addArrangedSubview(Print.link("Find friends") { [weak self] in
+                        results.addArrangedSubview(Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in
                             guard let self else { return }
                             self.radio?.stopRadio()
                             self.push(PeoplePage(.find, invite: self.invite))
@@ -231,7 +231,7 @@ final class PeoplePage: MemberPage {
     }
 
     private func more(_ label: String, after cursor: UUID?) {
-        let item = Print.link(label, action: {})
+        let item = Print.control(label, action: {})
         item.addAction(UIAction { [weak self, weak item] _ in
             item?.removeFromSuperview()
             self?.loadPeople(after: cursor)
@@ -278,19 +278,19 @@ final class ProfilePage: MemberPage {
             } catch {
                 guard !Task.isCancelled else { return }
                 body.addArrangedSubview(Print.text(error.localizedDescription))
-                body.addArrangedSubview(Print.link("Try again") { [weak self] in self?.refresh() })
+                body.addArrangedSubview(Print.control("Try again") { [weak self] in self?.refresh() })
             }
         }
     }
 
     private func editProfile(_ person: Photographer) {
         body.addArrangedSubview(adaptive([
-            Print.link(editingProfile ? "Cancel" : "Edit profile") { [weak self] in
+            Print.control(editingProfile ? "Cancel" : "Edit profile") { [weak self] in
                 self?.editingProfile.toggle()
                 self?.nameDraft = nil
                 self?.refresh()
             },
-            Print.link("Copy my code") { [weak self] in
+            Print.control("Copy my code") { [weak self] in
                 UIPasteboard.general.string = person.id.friendCode
                 self?.notice("Code copied", "Your friends can use this code in Find friends.")
             }
@@ -314,9 +314,9 @@ final class ProfilePage: MemberPage {
         })
         let use: (Data) -> Void = { [weak self] data in self?.avatar(data) }
         body.addArrangedSubview(adaptive([
-            Print.link("Take portrait") { [weak self] in self?.camera(photo: use) },
-            Print.link("Choose portrait") { [weak self] in self?.library(photo: use) }
-        ]))
+            Print.quickLink("Take portrait", art: "Camera", on: .lemonade, compact: true) { [weak self] in self?.camera(photo: use) },
+            Print.quickLink("Choose portrait", art: "Prints", on: .pool, compact: true) { [weak self] in self?.library(photo: use) }
+        ], minimum: 144))
     }
 
     private func relationship(_ person: Photographer) {
@@ -333,29 +333,31 @@ final class ProfilePage: MemberPage {
                 guard let self else { return }
                 self.push(ChatPage(person.id, person.name, invite: self.invite))
             })
-            body.addArrangedSubview(callButtons(for: person.id))
+            body.addArrangedSubview(callButtons { [weak self] kind in
+                self?.startCall(kind, to: person.id)
+            })
         } else {
             let hint = person.following ? "Following · Chat opens when they follow you back." :
                 person.follows ? "They follow you. Follow back to chat and exchange invitations." :
                 "Follow each other to exchange messages and invitations."
             body.addArrangedSubview(Print.text(hint, size: 15))
             if person.following {
-                body.addArrangedSubview(Print.link("Check follow status") { [weak self] in self?.refresh() })
+                body.addArrangedSubview(Print.control("Check follow status") { [weak self] in self?.refresh() })
             }
         }
         if !person.following {
             body.addArrangedSubview(Print.button(title, orange: true, action: update))
         }
         var options = [
-            Print.link("Report") { [weak self] in self?.report("profile", id: person.id) },
-            Print.link("Block") { [weak self] in self?.block(person.id) }
+            Print.control("Report") { [weak self] in self?.report("profile", id: person.id) },
+            Print.control("Block", ink: .removalInk) { [weak self] in self?.block(person.id) }
         ]
-        if person.following { options.insert(Print.link(title, action: update), at: 0) }
+        if person.following { options.insert(Print.control(title, action: update), at: 0) }
         body.addArrangedSubview(adaptive(options, minimum: 96))
     }
 
     private func loadPosts(before cursor: UUID?) {
-        let more = Print.link("Loading walks…", action: {})
+        let more = Print.control("Loading walks…", action: {})
         more.isEnabled = false
         body.addArrangedSubview(more)
         load = Task { [weak self, weak more] in
@@ -419,7 +421,7 @@ final class BlockedPage: MemberPage {
     override func refresh() {
         clear()
         header("Blocked people")
-        body.addArrangedSubview(Print.link("Refresh") { [weak self] in self?.refresh() })
+        body.addArrangedSubview(Print.control("Refresh") { [weak self] in self?.refresh() })
         request?.cancel()
         request = Task { [weak self] in
             guard let self else { return }
@@ -428,7 +430,7 @@ final class BlockedPage: MemberPage {
                 try Task.checkCancellation()
                 if rows.isEmpty { body.addArrangedSubview(Print.text("No one is blocked.")) }
                 for p in rows {
-                    body.addArrangedSubview(Print.link("Unblock " + p.name) { [weak self] in
+                    body.addArrangedSubview(Print.control("Unblock " + p.name) { [weak self] in
                         self?.change("unblock",["id":p.id.uuidString])
                     })
                 }
@@ -462,7 +464,7 @@ final class InboxPage: MemberPage {
         if let invite {
             body.addArrangedSubview(invite.heading())
             body.addArrangedSubview(Print.text("Choose a friend, then review your invitation before sending.", size: 15))
-            body.addArrangedSubview(Print.link("Copy invitation") { [weak self] in
+            body.addArrangedSubview(Print.control("Copy invitation") { [weak self] in
                 UIPasteboard.general.string = invite.invitation
                 self?.notice("Invitation copied", invite.invitation)
             })
@@ -481,11 +483,10 @@ final class InboxPage: MemberPage {
             ], minimum: 139))
         } else { body.addArrangedSubview(friends) }
         let title = Print.display("Recent", size: 23)
-        let refresh = Print.link("Refresh") { [weak self] in self?.checkInbox() }
-        refresh.contentHorizontalAlignment = .right
-        let line = adaptive([title, refresh])
+        let refresh = Print.control("Refresh") { [weak self] in self?.checkInbox() }
+        let line = adaptive([title, Print.trailing(refresh)])
         body.addArrangedSubview(line)
-        body.setCustomSpacing(5, after: line)
+        body.setCustomSpacing(9, after: line)
         body.addArrangedSubview(status)
         body.setCustomSpacing(5, after: status)
         body.addArrangedSubview(recent)
@@ -670,7 +671,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             guard let self else { return }
             self.push(ProfilePage(self.id))
         }
-        let options = Print.link("More") { [weak self] in self?.chatOptions() }
+        let options = Print.control("More") { [weak self] in self?.chatOptions() }
         options.setContentHuggingPriority(UILayoutPriority(765), for: .horizontal)
         options.accessibilityLabel = "Call, invite or block"
         let bar = Print.row([back, profile, options], gap: 10, equal: false)
@@ -733,24 +734,24 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         let menu = WalkPage()
         menu.loadViewIfNeeded()
         menu.body.addArrangedSubview(Print.display(name, size: 24))
-        func add(_ title: String, _ action: @escaping () -> Void) {
-            menu.body.addArrangedSubview(Print.link(title) { [weak menu] in
-                menu?.dismiss(animated: true, completion: action)
-            })
-        }
-        for kind in [CallKind.voice, .video] {
-            add(kind.title) { [weak self] in
+        menu.body.addArrangedSubview(menu.callButtons { [weak self, weak menu] kind in
+            menu?.dismiss(animated: true) { [weak self] in
                 guard let self else { return }
                 self.startCall(kind, to: self.id)
             }
-        }
-        add("Invite to a room or walk") { [weak self] in self?.chooseInvite() }
-        add("Block") { [weak self] in
-            guard let self else { return }
-            self.block(self.id)
-        }
+        })
+        menu.body.addArrangedSubview(Print.quickLink("Invite to a room or walk", art: "FieldMap", on: .lemonade) {
+            [weak self, weak menu] in
+            menu?.dismiss(animated: true) { [weak self] in self?.chooseInvite() }
+        })
+        menu.body.addArrangedSubview(Print.control("Block", ink: .removalInk) { [weak self, weak menu] in
+            menu?.dismiss(animated: true) { [weak self] in
+                guard let self else { return }
+                self.block(self.id)
+            }
+        })
         menu.body.addArrangedSubview(Print.text("Tap a received message to report it. For an invitation without a note, tap Report below the card.", size: 15))
-        add("Cancel") {}
+        menu.body.addArrangedSubview(Print.control("Cancel") { [weak menu] in menu?.dismiss(animated: true) })
         menu.sheetPresentationController?.detents = [.medium(), .large()]
         present(menu, animated: true)
     }
@@ -768,7 +769,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
                 page?.dismiss(animated: true) { self?.attach(choice) }
             })
         }
-        page.body.addArrangedSubview(Print.link("Cancel") { [weak page] in page?.dismiss(animated: true) })
+        page.body.addArrangedSubview(Print.control("Cancel") { [weak page] in page?.dismiss(animated: true) })
         page.sheetPresentationController?.detents = [.large()]
         present(page, animated: true)
     }
@@ -776,7 +777,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         attachments.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if let offer {
             let action = attached == nil ? "Add" : "Replace with"
-            let button = Print.link("\(action) \(offer.name)") { [weak self] in self?.attach(offer) }
+            let button = Print.control("\(action) \(offer.name)", ink: .ink, fill: .cornflower) { [weak self] in self?.attach(offer) }
             button.titleLabel?.numberOfLines = 1
             button.titleLabel?.lineBreakMode = .byTruncatingTail
             attachments.addArrangedSubview(button)
@@ -786,7 +787,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         name.numberOfLines = 1
         name.lineBreakMode = .byTruncatingTail
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let remove = Print.link("Remove", ink: .indigoPrint) { [weak self] in
+        let remove = Print.control("Remove", ink: .indigoPrint, fill: .paper) { [weak self] in
             guard let self else { return }
             self.attached = nil
             self.renderAttachment()
@@ -800,8 +801,8 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         row.alignment = .center
         remove.widthAnchor.constraint(lessThanOrEqualTo: row.widthAnchor, multiplier: 0.42).isActive = true
         let band = Print.inset([row], on: .spearmint, pad: 0)
-        band.directionalLayoutMargins = .init(top: 0, leading: 12, bottom: 0, trailing: 10)
-        band.layer.cornerRadius = 12
+        band.directionalLayoutMargins = .init(top: 4, leading: 12, bottom: 4, trailing: 4)
+        band.layer.cornerRadius = 16
         attachments.addArrangedSubview(band)
     }
 
@@ -1013,10 +1014,10 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         stampLabel.textAlignment = mine ? .right : .left
         if !mine, parts.note.isEmpty, invitation != nil {
             // An invitation with no note still needs a visible report action.
-            let report = Print.link("Report") { [weak self] in self?.report("message", id: line.id) }
+            let report = Print.control("Report") { [weak self] in self?.report("message", id: line.id) }
             report.accessibilityLabel = "Report this invitation"
             report.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 14, weight: .semibold))
-            report.contentHorizontalAlignment = .trailing
+            report.setContentHuggingPriority(UILayoutPriority(760), for: .horizontal)
             let footer = Print.row([stampLabel, report], gap: 6, equal: false)
             footer.alignment = .center
             bubble.addArrangedSubview(footer)
@@ -1034,12 +1035,10 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
 
     private func offerLatest() {
         guard newMessages.arrangedSubviews.isEmpty else { return }
-        let control = Print.link("New messages · Jump to latest", ink: .ink) { [weak self] in
+        let control = Print.control("New messages · Jump to latest", ink: .ink, fill: .lemonade) { [weak self] in
             self?.scrollToLatest()
             self?.markReadIfVisible()
         }
-        control.backgroundColor = .lemonade
-        control.layer.cornerRadius = 12
         control.titleLabel?.numberOfLines = 1
         control.titleLabel?.adjustsFontSizeToFitWidth = true
         newMessages.addArrangedSubview(control)

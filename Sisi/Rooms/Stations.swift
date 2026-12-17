@@ -462,7 +462,7 @@ enum SocialInvite {
 
 extension WalkPage {
     func inviteToWalk(_ shade: Shade) -> UIButton {
-        Print.link("Invite a friend to find this color", ink: ink) { [weak self] in
+        Print.quickLink("Invite a friend to find this color", art: "FieldMap", on: .spearmint, compact: true) { [weak self] in
             self?.openMessages(invite: .color(shade))
         }
     }
@@ -542,7 +542,7 @@ final class StationsPage: WalkPage {
                     self.rooms(Station.allCases.filter { keys.contains($0.rawValue) })
                 } catch {
                     guard !Task.isCancelled, let self else { return }
-                    self.body.addArrangedSubview(Print.link("Retry saved rooms", ink: .paper) { [weak self] in self?.render() })
+                    self.body.addArrangedSubview(Print.control("Retry saved rooms", ink: .paper) { [weak self] in self?.render() })
                 }
             }
             return
@@ -600,7 +600,7 @@ final class StationsPage: WalkPage {
         }
         if !list.isEmpty { body.addArrangedSubview(ProgramPhoto.retryRow(ink: .pool)) }
         if homeSection == nil {
-            body.addArrangedSubview(Print.link("Messages", ink: .paper) { [weak self] in self?.openMessages() })
+            body.addArrangedSubview(Print.control("Messages", ink: .paper) { [weak self] in self?.openMessages() })
         }
     }
 }

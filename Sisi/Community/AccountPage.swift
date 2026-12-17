@@ -328,11 +328,11 @@ final class AccountPage: WalkPage {
             self?.push(ProfilePage(id))
         })
         let connections = adaptive([
-            Print.link("Friends") { [weak self] in self?.push(PeoplePage(.friends)) },
-            Print.link("Following") { [weak self] in self?.push(PeoplePage(.following)) },
-            Print.link("Followers") { [weak self] in self?.push(PeoplePage(.followers)) }
-        ], minimum: 88)
-        connections.spacing = 3
+            Print.control("Friends") { [weak self] in self?.push(PeoplePage(.friends)) },
+            Print.control("Following") { [weak self] in self?.push(PeoplePage(.following)) },
+            Print.control("Followers") { [weak self] in self?.push(PeoplePage(.followers)) }
+        ], minimum: 92)
+        connections.spacing = 6
         let profile = Print.column([profileSlot, connections], gap: 6)
         body.addArrangedSubview(profile)
         body.addArrangedSubview(albumSlot)
@@ -365,8 +365,8 @@ final class AccountPage: WalkPage {
             body.addArrangedSubview(Print.text("Signing out ends access permanently. To remove your posts and account data, delete your account before signing out.", size: 15))
         }
         body.addArrangedSubview(adaptive([
-            Print.link("Sign out") { [weak self] in self?.exitAccount(false) },
-            Print.link("Delete account", ink: .stock(0xA03028, 0xFFB5AD)) { [weak self] in self?.exitAccount(true) }
+            Print.control("Sign out") { [weak self] in self?.exitAccount(false) },
+            Print.control("Delete account", ink: .removalInk) { [weak self] in self?.exitAccount(true) }
         ], minimum: 135))
     }
 
@@ -450,7 +450,7 @@ final class SitePage: WalkPage, WKNavigationDelegate {
         body.addArrangedSubview(state)
         body.addArrangedSubview(web)
         web.heightAnchor.constraint(equalTo:scroll.frameLayoutGuide.heightAnchor, multiplier:0.72).isActive = true
-        body.addArrangedSubview(Print.link("Reload") { [weak self] in self?.refresh() })
+        body.addArrangedSubview(Print.control("Reload") { [weak self] in self?.refresh() })
         refresh()
     }
     private func refresh() {

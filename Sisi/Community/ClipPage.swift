@@ -17,7 +17,7 @@ final class ClipPage: MemberPage {
     private var resumeTime: Double?
     private var lastPosition: Double = 0
     private let time = Print.text("Loading clip…", size: 15, color: .paper, mono: true)
-    private lazy var play = Print.link("Pause", ink: .paper) { [weak self] in self?.togglePlayback() }
+    private lazy var play = Print.control("Pause", ink: .ink, fill: .lemonade) { [weak self] in self?.togglePlayback() }
 
     init(_ url: URL, post: WallCard? = nil, program: Station.Film? = nil) {
         let clip = AVPlayer(url:url)
@@ -56,7 +56,7 @@ final class ClipPage: MemberPage {
             controls.addArrangedSubview(kind)
         }
         if !silent {
-            let mute = Print.link("Mute",ink:.paper) {}
+            let mute = Print.control("Mute", ink: .paper) {}
             mute.addAction(UIAction { [weak self, weak mute] _ in
                 guard let self else { return }
                 self.player.isMuted.toggle()
@@ -73,10 +73,11 @@ final class ClipPage: MemberPage {
         time.textAlignment = .center
         controls.addArrangedSubview(time)
         controls.addArrangedSubview(adaptive([
-            Print.link("Back 5s", ink: .paper) { seek(-5) }, Print.link("Ahead 5s", ink: .paper) { seek(5) }
+            Print.control("Back 5s", ink: .paper) { seek(-5) },
+            Print.control("Ahead 5s", ink: .paper) { seek(5) }
         ]))
         if let post, post.status == "approved" {
-            let like = Print.link(post.liked ? "Unlike" : "Like",ink:.paper) {}
+            let like = Print.control(post.liked ? "Unlike" : "Like", ink: .paper) {}
             like.addAction(UIAction { [weak self, weak like] _ in
                 self?.performWork { [weak self, weak like] in
                     guard let self, let current = self.post else { return }
@@ -86,9 +87,9 @@ final class ClipPage: MemberPage {
                     like?.setTitle(self.post?.liked == true ? "Unlike" : "Like",for:.normal)
                 }
             },for:.touchUpInside)
-            var items: [UIView] = [like, Print.link("Discuss",ink:.paper) { [weak self] in self?.push(DiscussionPage(post.id)) }]
+            var items: [UIView] = [like, Print.control("Discuss", ink: .paper) { [weak self] in self?.push(DiscussionPage(post.id)) }]
             if post.author != cloud.user {
-                items.append(Print.link("Report",ink:.paper) { [weak self] in self?.player.pause(); self?.report("post",id:post.id) })
+                items.append(Print.control("Report", ink: .paper) { [weak self] in self?.player.pause(); self?.report("post",id:post.id) })
             }
             controls.addArrangedSubview(adaptive(items))
         }

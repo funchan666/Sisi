@@ -6,16 +6,17 @@ enum CallKind {
     var art: String { self == .voice ? "CallVoice" : "CallVideo" }
 }
 
-extension MemberPage {
-    func callButtons(for peer: UUID) -> UIStackView {
+extension WalkPage {
+    func callButtons(_ handle: @escaping (CallKind) -> Void) -> UIStackView {
         adaptive([CallKind.voice, .video].map { kind in
-            let caption = Print.text(kind.title, size: 16, weight: .heavy, color: .ink)
-            let line = Print.sideBySide(caption, art: kind.art, width: 38, leading: true)
-            let face = Print.inset([line], on: kind == .voice ? .spearmint : .cornflower, pad: 10)
-            return PrintAction(face, label: kind.title) { [weak self] in self?.startCall(kind, to: peer) }
-        })
+            Print.quickLink(kind.title, art: kind.art, on: kind == .voice ? .spearmint : .cornflower) {
+                handle(kind)
+            }
+        }, minimum: 146)
     }
+}
 
+extension MemberPage {
     func startCall(_ kind: CallKind, to id: UUID) {
         guard let me = cloud.user, me != id else { return }
         view.endEditing(true)
@@ -205,14 +206,14 @@ final class CallPage: MemberPage {
             self?.retry()
         })
         if case let .member(person) = target {
-            commands.addArrangedSubview(Print.link("Send a message", ink: .paper) { [weak self] in
+            commands.addArrangedSubview(Print.control("Send a message", ink: .paper) { [weak self] in
                 guard let self, let nav = self.navigationController, self.owner == self.book.owner else { return }
                 var pages = Array(nav.viewControllers.dropLast())
                 if !(pages.last is ChatPage) { pages.append(ChatPage(person.id, person.name)) }
                 nav.setViewControllers(pages, animated: true)
             })
         }
-        commands.addArrangedSubview(Print.link("Close", ink: .paper) { [weak self] in self?.endCall() })
+        commands.addArrangedSubview(Print.control("Close", ink: .paper) { [weak self] in self?.endCall() })
         reveal(commands)
         UIAccessibility.post(notification: .announcement, argument: status.text)
     }

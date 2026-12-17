@@ -36,9 +36,8 @@ final class TodayPage: HuntPage {
         let back = Print.link("", icon: "Return") { [weak self] in self?.pop() }
         back.accessibilityLabel = "Back"
         back.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        let album = Print.link("My book", ink: foreground) { [weak self] in self?.push(BookPage()) }
-        album.contentHorizontalAlignment = .right
-        let mast = Print.row([back, album], equal: false)
+        let album = Print.quickLink("My book", art: "PocketBook", on: .paper, compact: true) { [weak self] in self?.push(BookPage()) }
+        let mast = Print.row([back, Print.trailing(album)], equal: false)
         mast.alignment = .center
         let name = Print.display(q.name, size: 59, color: foreground)
         name.adjustsFontSizeToFitWidth = true

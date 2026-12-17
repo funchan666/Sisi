@@ -124,12 +124,19 @@ small{display:block;font-size:.88em;line-height:1.3}
 .inbox .unread p{opacity:1}
 .inbox .unread small{opacity:1;color:#44328a;font-weight:730}
 
+.key,.actions b{display:flex;align-items:center;justify-content:center;gap:.45em;padding:.48em .68em;background:#0d18231c;border-radius:.8em;min-height:2.94em;font-size:.94em;font-weight:700;line-height:1.15}
+.top .key{font-size:.9em}
+.key:has(img){padding:.54em;justify-content:flex-start}
+.key.sky{background:#aacbff;color:var(--ink)}
+.city .byline{margin-top:.65em}
+.coins .top{margin-bottom:.48em}
+.city .top+.tabs,.inbox .top+.tabs{margin-top:.56em}
 @media(max-width:1000px){section{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 4%}}
 @media(max-width:640px){section{grid-template-columns:minmax(0,1fr)}main{width:min(92%,410px);padding:24px 0}header{gap:12px}}
 </style>
 <main>
 <header><h1><span>Sisi</span>城市寻色</h1>
-<p>第二版六屏静态设计稿。<a style="color:inherit;font-weight:650" href="Sisi-UI-Overview-v2.png">查看全部 23 个界面</a>。人物昵称、对话、作品和余额均为示例。照片取自项目的 Supabase 公共节目库，需要联网查看。实际换行及交互以 iOS 应用为准。</p></header>
+<p>第三版六屏静态设计稿。<a style="color:inherit;font-weight:650" href="Sisi-UI-Overview-v3.png">查看全部 23 个界面</a>。人物昵称、对话、作品和余额均为示例。照片取自项目的 Supabase 公共节目库，需要联网查看。实际换行及交互以 iOS 应用为准。</p></header>
 <section>
 <figure>
 <figcaption><b>01</b>一键登录</figcaption>
@@ -140,14 +147,14 @@ small{display:block;font-size:.88em;line-height:1.3}
 <figure>
 <figcaption><b>02</b>今日色与城市墙</figcaption>
 <div class="screen city" lang="en"><div class="page" tabindex="0">
-<div class="top"><h2>Sisi</h2>Find friends</div>
+<div class="top"><h2>Sisi</h2><b class="key sky"><img alt="" src="../Sisi/Resources/Art.xcassets/Walker.imageset/Walker.png" style="width:1.86em;height:1.86em;">Find friends</b></div>
 <div class="daily">
   <div class="row"><div><div class="mono">TODAY’S COLOR</div><h2>Tomato</h2><div class="mono" style="font-size:1em">#EF4538</div></div><img class="" alt="" src="../Sisi/Resources/Art.xcassets/Camera.imageset/Camera.png" ></div>
   <strong>Start a three-photo walk</strong>
 </div>
-<div class="top"><h3>City wall</h3>Refresh</div>
+<div class="top"><h3>City wall</h3><b class="key">Refresh</b></div>
 <div class="tabs"><span class="selected">Latest</span><span>Same hue</span><span>Following</span></div>
-<div class="byline top"><div><h4>Mira</h4><small>Tomato · 2026-12-17</small></div>More</div>
+<div class="byline top"><div><h4>Mira</h4><small>Tomato · 2026-12-17</small></div><b class="key">More</b></div>
 <div class="spread"><img alt="Red bouquets" class="photo" src="https://pwkzbusigaucjgygybro.supabase.co/storage/v1/object/public/sisi-programs/tulip-red-ad0e79136270.jpg"><img alt="Scarlet circle" class="photo" src="https://pwkzbusigaucjgygybro.supabase.co/storage/v1/object/public/sisi-programs/flag-red-be58e7fddf4a.jpg"><img alt="Petal cart" class="photo" src="https://pwkzbusigaucjgygybro.supabase.co/storage/v1/object/public/sisi-programs/rose-cart-497ed057a9c8.jpg"></div>
 <div class="palette"><span style="background:#d9482c;color:#fff">#D9482C</span><span style="background:#d11225;color:#fff">#D11225</span><span style="background:#ef7986">#EF7986</span></div>
 <p style="margin:.62em 0">Three shades of red on my way to the market.</p>
@@ -169,7 +176,7 @@ small{display:block;font-size:.88em;line-height:1.3}
 <div class="screen inbox" lang="en"><div class="page" tabindex="0">
 
 <div class="row quick"><b style="background:var(--sun)"><img class="" alt="" src="../Sisi/Resources/Art.xcassets/Mailbox.imageset/Mailbox.png" >New chat</b><b style="background:#aacbff"><img class="" alt="" src="../Sisi/Resources/Art.xcassets/Walker.imageset/Walker.png" >Find friends</b></div>
-<div class="top"><h3 style="font-size:1.38em">Recent</h3>Refresh</div>
+<div class="top"><h3 style="font-size:1.38em">Recent</h3><b class="key">Refresh</b></div>
 <div class="tabs"><span class="selected">All chats</span><span>Unread · 1</span></div>
 <div class="thread unread"><b style="background:var(--sun)">M</b><div><h4>Mira</h4><p>Look for the red awning on the corner.</p><small>2 unread · 4:24 PM</small></div></div>
 <div class="thread"><b style="background:var(--pool)">T</b><div><h4>Theo</h4><p>Vinyl Club · Vocal &amp; guitar</p><small>3:08 PM</small></div></div>
@@ -179,7 +186,7 @@ small{display:block;font-size:.88em;line-height:1.3}
 <figure>
 <figcaption><b>05</b>聊天与邀请</figcaption>
 <div class="screen chat" lang="en"><div class="page" tabindex="0">
-<div class="top"><div class="row"><img class="return" alt="Back" src="../Sisi/Resources/Art.xcassets/Return.imageset/Return.png" ><h4>Mira</h4></div>More</div>
+<div class="top"><div class="row"><img class="return" alt="Back" src="../Sisi/Resources/Art.xcassets/Return.imageset/Return.png" ><h4>Mira</h4></div><b class="key">More</b></div>
 <div class="bubble"><p>What color should we look for today?</p><small>4:17 PM</small></div>
 <div class="bubble mine"><p>How about the market at sunset?</p>
 <div class="row invite"><div><b>Walk together</b><h3>#EF4538</h3></div><img class="" alt="" src="../Sisi/Resources/Art.xcassets/FieldMap.imageset/FieldMap.png" ></div>
@@ -194,7 +201,7 @@ small{display:block;font-size:.88em;line-height:1.3}
 <div class="row meter"><div><div class="mono">AVAILABLE COINS</div><h2>360</h2><small>Coins never expire</small></div><img class="" alt="" src="../Sisi/Resources/Art.xcassets/CityCoin.imageset/CityCoin.png" style='width:31%'></div>
 <div class="costs">Neon palette · 120 coins<br>Three-stop trail · 240 coins</div>
 <p style="margin-top:.35em">Chat, calls, invitations and rooms are free.</p>
-<div class="top" style="margin-top:.85em"><h3>Top up</h3><small>Check purchases</small></div>
+<div class="top" style="margin-top:.85em"><h3>Top up</h3><b class="key">Check purchases</b></div>
 <p>One-time packs in US dollars. Tap a pack to see your App Store price before you pay.</p>
 <div class="packs"><div class="pack"><b>500</b><small>coins</small><strong>US$0.99</strong></div>
 <div class="pack"><b>1,050</b><small>coins</small><strong>US$1.99</strong></div>

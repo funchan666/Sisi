@@ -273,7 +273,7 @@ private final class GamePage: WalkPage {
                 body.addArrangedSubview(Print.text("Picked \(choices.count) of 5", weight: .bold))
             }
             if !choices.isEmpty {
-                body.addArrangedSubview(Print.link("Undo last pick") { [weak self] in
+                body.addArrangedSubview(Print.control("Undo last pick") { [weak self] in
                     guard let self, self.revision == version, !self.choices.isEmpty else { return }
                     self.choices.removeLast()
                     self.render()
@@ -326,7 +326,7 @@ private final class GamePage: WalkPage {
             body.addArrangedSubview(Print.text("Best \(record.best)/5   ·   \(record.plays) games   ·   \(record.perfect) perfect", weight: .bold))
         } else {
             body.addArrangedSubview(Print.text("Your score couldn’t be saved."))
-            body.addArrangedSubview(Print.link("Retry save") { [weak self] in
+            body.addArrangedSubview(Print.control("Retry save") { [weak self] in
                 self?.saveScore()
                 self?.render()
             })
@@ -337,7 +337,7 @@ private final class GamePage: WalkPage {
             self?.start(0)
         })
         body.addArrangedSubview(Print.swatch(board.target, name: "Last color"))
-        body.addArrangedSubview(Print.link("Hunt this shade") { [weak self] in
+        body.addArrangedSubview(Print.control("Hunt this shade") { [weak self] in
             guard let self else { return }
             self.hunt(self.board.target)
         })

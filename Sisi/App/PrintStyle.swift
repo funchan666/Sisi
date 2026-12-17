@@ -10,19 +10,42 @@ extension UIColor {
 
 private final class MultilineLink: UIButton {
     private var measuredWidth: CGFloat = 0
+    var padded = false
+
+    private var sideInset: CGFloat { padded ? 10 : 0 }
+
+    override var isEnabled: Bool {
+        didSet { if padded { alpha = isEnabled ? 1 : 0.45 } }
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            guard padded, isEnabled, oldValue != isHighlighted else { return }
+            let pressed = isHighlighted
+            UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : (pressed ? 0.08 : 0.17),
+                           delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseOut]) {
+                self.alpha = pressed ? 0.7 : 1
+            }
+        }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard bounds.width > 0, let label = titleLabel, measuredWidth != bounds.width else { return }
-        measuredWidth = bounds.width
+        guard bounds.width > 2 * sideInset, let label = titleLabel else { return }
+        let content = bounds.insetBy(dx: sideInset, dy: 0)
+        if padded { label.frame = content }
+        guard measuredWidth != content.width else { return }
+        measuredWidth = content.width
         label.preferredMaxLayoutWidth = measuredWidth
         invalidateIntrinsicContentSize()
     }
 
     override var intrinsicContentSize: CGSize {
         var size = super.intrinsicContentSize
+        if size.width > 0 { size.width += 2 * sideInset }
         if let label = titleLabel, measuredWidth > 0 {
             let limit = CGSize(width: measuredWidth, height: .greatestFiniteMagnitude)
-            size.height = max(44, ceil(label.sizeThatFits(limit).height) + 6)
+            size.height = max(44, ceil(label.sizeThatFits(limit).height) + (padded ? 14 : 6))
         }
         return size
     }
@@ -114,11 +137,31 @@ enum Print {
             face.alignment = .center
             return PrintAction(face, label: caption, action: action)
         }
+        return textButton(title, ink: ink, fill: nil, action: action)
+    }
+
+    // Secondary actions share the same live title as plain links, including
+    // playback state, retry labels and counts updated after a server response.
+    static func control(_ title: String, ink: UIColor = .printInk, fill: UIColor? = nil,
+                        action: @escaping () -> Void) -> UIButton {
+        textButton(title, ink: ink, fill: fill ?? ink.withAlphaComponent(0.11), action: action)
+    }
+
+    private static func textButton(_ title: String, ink: UIColor, fill: UIColor?,
+                                   action: @escaping () -> Void) -> UIButton {
         let b = MultilineLink(frame: .zero)
+        if let fill {
+            b.padded = true
+            b.backgroundColor = fill
+            b.layer.cornerRadius = 12
+            b.layer.cornerCurve = .continuous
+        }
         b.setTitle(title, for: .normal)
         b.setTitleColor(ink, for: .normal)
-        b.setTitleColor(ink.withAlphaComponent(0.55), for: .highlighted)
-        b.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 17, weight: .bold))
+        if fill == nil { b.setTitleColor(ink.withAlphaComponent(0.55), for: .highlighted) }
+        else { b.titleLabel?.lineBreakMode = .byWordWrapping }
+        let font = UIFont.systemFont(ofSize: fill == nil ? 17 : 15, weight: .bold)
+        b.titleLabel?.font = UIFontMetrics.default.scaledFont(for: font)
         b.titleLabel?.numberOfLines = 0
         b.titleLabel?.adjustsFontForContentSizeCategory = true
         b.titleLabel?.textAlignment = .center
@@ -126,6 +169,13 @@ enum Print {
         b.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         b.addAction(UIAction { _ in action() }, for: .touchUpInside)
         return b
+    }
+
+    // Let adaptive stacks own the column width without stretching a short action.
+    static func trailing(_ action: UIButton) -> UIStackView {
+        let slot = column([action], gap: 0)
+        slot.alignment = .trailing
+        return slot
     }
 
     static func row(_ items: [UIView], gap: CGFloat = 8, equal: Bool = true) -> UIStackView {

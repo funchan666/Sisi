@@ -232,7 +232,7 @@ final class BingoPage: WalkPage {
         }
         let all = StreetBoard.allCases
         let next = all[(route.rawValue + 1) % all.count]
-        body.addArrangedSubview(Print.link("Next board · " + next.name) { [weak self] in
+        body.addArrangedSubview(Print.control("Next board · " + next.name) { [weak self] in
             guard let self else { return }
             self.route = next
             self.render()
@@ -277,12 +277,12 @@ private final class StampPage: WalkPage {
             let view = Print.art(book.preview(hit.find, pixels: 680), ratio: 0.55, label: place)
             body.addArrangedSubview(view)
             body.addArrangedSubview(Print.swatch(hit.find.shade))
-            body.addArrangedSubview(Print.link("Open \(place) · \(hit.walk.quest.day)") { [weak self] in
+            body.addArrangedSubview(Print.control("Open \(place) · \(hit.walk.quest.day)") { [weak self] in
                 self?.push(CardPage(hit.walk))
             })
         }
         if hits.count > limit {
-            body.addArrangedSubview(Print.link("More photos") { [weak self] in
+            body.addArrangedSubview(Print.control("More photos") { [weak self] in
                 guard let self else { return }
                 self.limit += 8
                 self.render()

@@ -59,8 +59,8 @@ extension WalkPage {
                 guard let detail else { return }
                 detail.extractPrint(from: detail.book.file(find))
             })
-            detail.body.addArrangedSubview(Print.link("Hunt this shade") { [weak detail] in detail?.hunt(find.shade) })
-            detail.body.addArrangedSubview(Print.link("Remove from book") { [weak detail] in
+            detail.body.addArrangedSubview(Print.control("Hunt this shade") { [weak detail] in detail?.hunt(find.shade) })
+            detail.body.addArrangedSubview(Print.control("Remove from book", ink: .removalInk) { [weak detail] in
                 let hasEdition = ColorEdition.allCases.contains { CityWallet.shared.owns($0, on: walk.id) }
                 let effect: String
                 if walk.finds.count == 1 {
@@ -99,7 +99,7 @@ final class BookPage: WalkPage {
         header("My book")
         if book.failed {
             body.addArrangedSubview(Print.text(WalkError.unavailable.rawValue))
-            body.addArrangedSubview(Print.link("Try again") { [weak self] in
+            body.addArrangedSubview(Print.control("Try again") { [weak self] in
                 guard let self else { return }
                 self.book.open(self.cloud.user)
                 self.render()
@@ -160,7 +160,7 @@ final class BookPage: WalkPage {
                 body.addArrangedSubview(page)
             }
             if walks.count > limit {
-                body.addArrangedSubview(Print.link("Older walks") { [weak self] in
+                body.addArrangedSubview(Print.control("Older walks") { [weak self] in
                     self?.limit += 12
                     self?.render()
                 })
@@ -253,18 +253,18 @@ final class CardPage: HuntPage {
                 body.addArrangedSubview(publication)
                 showPublication(walk, in: publication, owner: owner)
             }
-            let copy = Print.link("Copy colors") { [weak self] in
+            let copy = Print.control("Copy colors") { [weak self] in
                 let shades = walk.finds.map { $0.shade.hex }.joined(separator: "  ")
                 UIPasteboard.general.string = shades
                 self?.notice("Three colors copied", shades)
             }
-            let invite = Print.link("Invite a friend") { [weak self] in
+            let invite = Print.quickLink("Invite a friend", art: "FieldMap", on: .spearmint, compact: true) { [weak self] in
                 self?.openMessages(invite: .color(walk.quest.target))
             }
-            body.addArrangedSubview(adaptive([copy, invite], minimum: 131))
+            body.addArrangedSubview(adaptive([copy, invite], minimum: 149))
         }
 
-        let save = Print.link("Save city") { [weak self] in
+        let save = Print.control("Save city", ink: .paper, fill: .indigoPrint) { [weak self] in
             guard let self, let updated = self.saveCity(walk) else { return }
             self.city.text = updated.city
             self.render()
@@ -333,7 +333,7 @@ final class CardPage: HuntPage {
                 slot.addArrangedSubview(Print.button("View last post", orange: true) { [weak self] in
                     self?.push(DiscussionPage(id))
                 })
-                slot.addArrangedSubview(Print.link("Create another post") { [weak self] in
+                slot.addArrangedSubview(Print.control("Create another post") { [weak self] in
                     self?.notice("Create a separate post?", "Your previous post stays as it is. To change its caption, open it and tap More.",
                                  confirm: "New post", action: create)
                 })
@@ -343,7 +343,7 @@ final class CardPage: HuntPage {
                 let note = walk.pendingPostID == nil ? "Your card is saved. Couldn’t check the last post." :
                     "Your last submission may have arrived. Check its status before posting again."
                 slot.addArrangedSubview(Print.text(note, size: 16))
-                slot.addArrangedSubview(Print.link("Retry post status") { [weak self, weak slot] in
+                slot.addArrangedSubview(Print.control("Retry post status") { [weak self, weak slot] in
                     if let slot { self?.showPublication(walk, in: slot, owner: owner) }
                 })
             }

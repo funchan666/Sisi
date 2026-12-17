@@ -15,6 +15,7 @@ extension UIColor {
         let night = Shade(rgb: dark).color
         return UIColor { $0.userInterfaceStyle == .dark ? night : sun }
     }
+    static let removalInk = stock(0xA03028, 0xFFB5AD)
     static let albumPaper = stock(0xF4EFFF, 0x211D30)
     static let streetPaper = stock(0xEAF6FF, 0x0C2235)
     static let mintPaper = stock(0xE3F7EF, 0x102A25)
@@ -120,12 +121,12 @@ extension Print {
     }
 
     // Keep utility actions compact so real messages and photographs stay in view.
-    static func quickLink(_ title: String, art name: String, on paper: UIColor,
+    static func quickLink(_ title: String, art name: String, on paper: UIColor, compact: Bool = false,
                           action: @escaping () -> Void) -> PrintAction {
-        let titleLabel = text(title, size: 16, weight: .bold, color: .ink)
-        let line = sideBySide(titleLabel, art: name, width: 38, leading: true)
+        let titleLabel = text(title, size: compact ? 15 : 16, weight: .bold, color: .ink)
+        let line = sideBySide(titleLabel, art: name, width: compact ? 28 : 38, leading: true)
         line.spacing = 7
-        let face = inset([line], on: paper, pad: 10)
+        let face = inset([line], on: paper, pad: compact ? 8 : 10)
         return PrintAction(face, label: title, action: action)
     }
 

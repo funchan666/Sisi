@@ -143,7 +143,7 @@ final class ProgramPhoto: UIImageView {
                 $0.window === self.window && !$0.isUserInteractionEnabled
             }
             if show && arrangedSubviews.isEmpty {
-                addArrangedSubview(Print.link("Retry missing photos", ink: ink) { [weak self] in
+                addArrangedSubview(Print.control("Retry missing photos", ink: ink) { [weak self] in
                     if let window = self?.window { ProgramPhoto.retryVisible(in: window) }
                 })
                 isHidden = false
@@ -156,7 +156,7 @@ final class ProgramPhoto: UIImageView {
 
     private let request: Request
     private let message = Print.text("", size: 14, weight: .semibold, color: .ink)
-    private lazy var retry = Print.link("Reload photos", ink: .ink) { [weak self] in
+    private lazy var retry = Print.control("Reload photos", ink: .ink, fill: .paper) { [weak self] in
         guard let window = self?.window else { return }
         ProgramPhoto.retryVisible(in: window)
     }

@@ -60,7 +60,7 @@ final class SamplePage: WalkPage {
         message.isHidden = true
         body.addArrangedSubview(feedback)
         point = nil
-        let suggest = Print.link("Suggest a point", ink: .paper) { [weak self] in
+        let suggest = Print.control("Suggest a point", ink: .paper) { [weak self] in
             guard let self else { return }
             let version = self.revision
             self.performWork("Finding the closest shade…") { [weak self] in

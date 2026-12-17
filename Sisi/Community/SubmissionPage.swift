@@ -28,7 +28,7 @@ final class SubmissionPage: MediaPage {
         body.addArrangedSubview(triptych(walk, compact:true))
         guard cloud.user != nil else {
             body.addArrangedSubview(Print.text(cloud.configured ? "Sign in before starting a walk to publish it. Your guest book stays private." : Cloud.offline))
-            if cloud.configured { body.addArrangedSubview(Print.link("Account") { [weak self] in self?.push(AccountPage()) }) }
+            if cloud.configured { body.addArrangedSubview(Print.control("Account") { [weak self] in self?.push(AccountPage()) }) }
             return
         }
         body.addArrangedSubview(Print.display("\(walk.quest.name) · \(walk.quest.day)", size: 21))
@@ -80,8 +80,8 @@ final class SubmissionPage: MediaPage {
     private func videoControls() {
         preview.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if let clip {
-            preview.addArrangedSubview(Print.link("Watch clip") { [weak self] in self?.push(ClipPage(clip)) })
-            preview.addArrangedSubview(Print.link("Remove clip") { [weak self] in
+            preview.addArrangedSubview(Print.quickLink("Watch clip", art: "FilmRoll", on: .cornflower, compact: true) { [weak self] in self?.push(ClipPage(clip)) })
+            preview.addArrangedSubview(Print.control("Remove clip") { [weak self] in
                 try? FileManager.default.removeItem(at: clip)
                 self?.clip = nil
                 self?.submissionID = UUID()
@@ -90,9 +90,9 @@ final class SubmissionPage: MediaPage {
         } else {
             let use: (URL) -> Void = { [weak self] url in self?.prepare(url) }
             preview.addArrangedSubview(adaptive([
-                Print.link("Film clip") { [weak self] in self?.camera(clip: use) },
-                Print.link("Add clip") { [weak self] in self?.library(clip: use) }
-            ]))
+                Print.quickLink("Film clip", art: "CallVideo", on: .pool, compact: true) { [weak self] in self?.camera(clip: use) },
+                Print.quickLink("Add clip", art: "FilmRoll", on: .cornflower, compact: true) { [weak self] in self?.library(clip: use) }
+            ], minimum: 126))
         }
     }
 
@@ -191,7 +191,7 @@ final class SubmissionPage: MediaPage {
         let publicCity = includeCity ? walk.city : ""
         actions.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let progress = Print.text("Checking submission…", size: 17, weight: .bold, color: .ink)
-        let cancel = Print.link("Stop upload") { [weak self] in self?.upload?.cancel() }
+        let cancel = Print.control("Stop upload") { [weak self] in self?.upload?.cancel() }
         actions.addArrangedSubview(Print.inset([progress], on: .lemonade))
         actions.addArrangedSubview(cancel)
         view.layoutIfNeeded()
@@ -305,7 +305,7 @@ final class SubmissionPage: MediaPage {
             let stack = Array(nav.viewControllers.dropLast()) + [DiscussionPage(self.submissionID)]
             nav.setViewControllers(stack, animated: true)
         })
-        body.addArrangedSubview(Print.link("Back to my card") { [weak self] in self?.pop() })
+        body.addArrangedSubview(Print.control("Back to my card") { [weak self] in self?.pop() })
         scroll.setContentOffset(.zero, animated: false)
         UIAccessibility.post(notification: .screenChanged, argument: title)
     }

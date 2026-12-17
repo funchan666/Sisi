@@ -92,17 +92,15 @@ final class CoinPage: WalkPage {
             updateShortfall()
         }
         body.addArrangedSubview(CoinMeter())
-        let check = Print.link("Check purchases") { [weak self] in self?.checkPurchases() }
+        let check = Print.control("Check purchases") { [weak self] in self?.checkPurchases() }
         check.accessibilityHint = "Refresh your balance and check unfinished purchases with Apple"
-        check.contentHorizontalAlignment = .trailing
-        check.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 15, weight: .bold))
-        let heading = adaptive([Print.display("Top up", size: 27), check], minimum: 136)
+        let heading = adaptive([Print.display("Top up", size: 27), Print.trailing(check)], minimum: 146)
         let pricing = Print.text("One-time packs in US dollars. Tap a pack to see your App Store price before you pay.", size: 15)
         let summary = ColorEdition.allCases.map { "\($0.name) · \($0.cost) coins" }.joined(separator: "\n")
         let costs = Print.text(summary, size: 15, weight: .semibold)
         let free = Print.text("Chat, calls, invitations and rooms are free.", size: 15)
         body.addArrangedSubview(Print.column([costs, free], gap: 5))
-        body.addArrangedSubview(Print.column([heading, pricing], gap: 3))
+        body.addArrangedSubview(Print.column([heading, pricing], gap: 8))
         let packs = CoinPack.all
         let grid = Print.column([], gap: 10)
         for offset in stride(from: 0, to: packs.count, by: 3) {
@@ -131,7 +129,7 @@ final class CoinPage: WalkPage {
             body.addArrangedSubview(Print.sideBySide(detail, art: edition == .neon ? "InstantPrint" : "FieldMap",
                                                    width: 64, leading: true))
         }
-        body.addArrangedSubview(Print.link("Open My book") { [weak self] in
+        body.addArrangedSubview(Print.control("Open My book") { [weak self] in
             guard let self else { return }
             if let book = self.navigationController?.viewControllers.last(where: { $0 is BookPage }) {
                 self.navigationController?.popToViewController(book, animated: true)
@@ -303,7 +301,7 @@ final class WelcomeCoinsPage: WalkPage {
             guard let self else { return }
             self.dismiss(animated: true, completion: self.onWalk)
         })
-        body.addArrangedSubview(Print.link("Browse City wall", ink: .paper) { [weak self] in
+        body.addArrangedSubview(Print.control("Browse City wall", ink: .paper) { [weak self] in
             self?.dismiss(animated: true)
         })
     }

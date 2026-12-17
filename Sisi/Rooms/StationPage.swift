@@ -21,26 +21,26 @@ final class StationPage: MemberPage {
         self.adaptive([])
     }
     private lazy var timeRow = adaptive([nowPlaying, elapsed])
-    private lazy var restart = Print.link("Restart", ink: .paper) { [weak self] in
+    private lazy var restart = Print.control("Restart", ink: .paper) { [weak self] in
         self?.stopFollowingClock()
         self?.player?.seek(to: .zero)
     }
     private lazy var steps = adaptive([
-        Print.link("Back 15s", ink: .paper) { [weak self] in self?.skip(-15) },
-        Print.link("Ahead 15s", ink: .paper) { [weak self] in self?.skip(15) }
+        Print.control("Back 15s", ink: .paper) { [weak self] in self?.skip(-15) },
+        Print.control("Ahead 15s", ink: .paper) { [weak self] in self?.skip(15) }
     ])
     private var trackIndex = 0
     private var radioRequest: Task<Void, Never>?
     private var syncWhenReady = false
     private var filmRequest: Task<Void, Never>?
     private var trackStatus: NSKeyValueObservation?
-    private lazy var play = Print.link("Play", ink: .paper) { [weak self] in self?.toggleAudio() }
+    private lazy var play = Print.control("Play", ink: .ink, fill: .lemonade) { [weak self] in self?.toggleAudio() }
     private let nowPlaying = Print.text("", size: 15, weight: .semibold, color: .paper)
     private var player: AVPlayer?
     private var lastStatus: NSKeyValueObservation?
     private var tick: Any?
     private let elapsed = Print.text("", size: 15, weight: .semibold, color: .paper, mono: true)
-    private let syncButton = Print.link("Listen together", ink: .lemonade) {}
+    private let syncButton = Print.control("Listen together", ink: .ink, fill: .spearmint) {}
     private var followingClock = false
     private var synchronization: Task<Void, Never>?
     private var request = UUID()
@@ -82,13 +82,13 @@ final class StationPage: MemberPage {
         }
 
         let join = room.video ? "Join video" : "Join voice"
-        let enter = Print.link(join, ink: room.theme) { [weak self] in
+        let enter = Print.control(join, ink: .paper) { [weak self] in
             guard let self, self.owner == self.book.owner else { return }
             self.push(CallPage(.room(self.room), kind: self.room.video ? .video : .voice))
         }
         body.addArrangedSubview(adaptive([
             saveSlot, enter,
-            Print.link("Invite", ink: .paper) { [weak self] in
+            Print.quickLink("Invite", art: "FieldMap", on: .spearmint, compact: true) { [weak self] in
                 guard let self else { return }
                 let tracks = self.room.tracks
                 let selected = tracks.indices.contains(self.trackIndex) ? tracks[self.trackIndex] : nil
@@ -105,7 +105,7 @@ final class StationPage: MemberPage {
         body.addArrangedSubview(shelfButtons)
         body.addArrangedSubview(shelfItems)
         renderShelf()
-        body.addArrangedSubview(Print.link("More rooms", ink: .paper) { [weak self] in
+        body.addArrangedSubview(Print.control("More rooms", ink: .paper) { [weak self] in
             guard let self else { return }
             if self.navigationController?.viewControllers.dropLast().last is StationsPage { self.pop() }
             else { self.push(StationsPage()) }
@@ -187,7 +187,7 @@ final class StationPage: MemberPage {
         count.textAlignment = .center
         count.accessibilityLabel = "\(section) \(position)"
         func turn(_ text: String, by delta: Int, enabled: Bool) -> UIButton {
-            let button = Print.link(text, ink: room.theme) { [weak self] in
+            let button = Print.control(text, ink: room.theme) { [weak self] in
                 guard let self else { return }
                 switch self.shelf {
                 case .films: self.filmPage += delta
@@ -198,7 +198,6 @@ final class StationPage: MemberPage {
             }
             button.accessibilityLabel = text + " " + section.lowercased()
             button.isEnabled = enabled
-            button.alpha = enabled ? 1 : 0.5
             return button
         }
         return adaptive([turn("Previous", by: -1, enabled: range.lowerBound > 0), count,
@@ -213,7 +212,7 @@ final class StationPage: MemberPage {
         let walk = PrintAction(Print.column([photo, label], gap: 0), label: "Find " + prompt.title,
                                detail: prompt.shade.hex) { [weak self] in self?.hunt(prompt.shade) }
         walk.accessibilityHint = "Start or resume this color walk"
-        let invite = Print.link("Invite a friend", ink: room.theme) { [weak self] in
+        let invite = Print.quickLink("Invite a friend", art: "FieldMap", on: .spearmint, compact: true) { [weak self] in
             self?.openMessages(invite: .color(prompt.shade))
         }
         invite.accessibilityLabel = "Invite a friend to find " + prompt.title
@@ -277,12 +276,12 @@ final class StationPage: MemberPage {
         let hue = ColorQuest.custom(room.shade).name
         neighbors.addArrangedSubview(Print.display(hue + " on City wall", size: 23, color: .paper))
         guard let member = cloud.user else {
-            neighbors.addArrangedSubview(Print.link("Sign in to meet photographers", ink: room.theme) { [weak self] in
+            neighbors.addArrangedSubview(Print.control("Sign in to meet photographers", ink: room.theme) { [weak self] in
                 self?.push(AccountPage())
             })
             return
         }
-        neighbors.addArrangedSubview(Print.link("Find friends", ink: room.theme) { [weak self] in
+        neighbors.addArrangedSubview(Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in
             self?.push(PeoplePage(.find))
         })
         let busy = Print.text("Finding color cards…", size: 15, color: .paper)
@@ -309,7 +308,7 @@ final class StationPage: MemberPage {
                     }
                     author.accessibilityHint = "Open photographer profile"
                     self.neighbors.addArrangedSubview(author)
-                    self.neighbors.addArrangedSubview(Print.link("View walk and comments", ink: self.room.theme) {
+                    self.neighbors.addArrangedSubview(Print.control("View walk and comments", ink: self.room.theme) {
                         [weak self] in self?.push(DiscussionPage(post.id))
                     })
                     if authors.count == 3 { break }
@@ -321,7 +320,7 @@ final class StationPage: MemberPage {
                 }
             } catch {
                 guard let self, !Task.isCancelled else { return }
-                self.neighbors.addArrangedSubview(Print.link("Reload color cards", ink: self.room.theme) { [weak self] in
+                self.neighbors.addArrangedSubview(Print.control("Reload color cards", ink: self.room.theme) { [weak self] in
                     self?.refresh()
                 })
             }
@@ -335,6 +334,7 @@ final class StationPage: MemberPage {
         saveSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let busy = Print.text(saving ? "Saving…" : "Checking…", size: 15, color: .paper)
         busy.textAlignment = .center
+        busy.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         saveSlot.addArrangedSubview(busy)
         saveRequest = Task { [weak self] in
             guard let self else { return }
@@ -346,15 +346,18 @@ final class StationPage: MemberPage {
                 let keys = try await cloud.savedRooms(setting: desired == nil ? nil : room, saved: desired == true)
                 try Task.checkCancellation()
                 let saved = keys.contains(room.rawValue)
-                saveSlot.addArrangedSubview(Print.link(saved ? "Unsave" : "Save room", ink: room.theme) { [weak self] in
+                let save = Print.control(saved ? "Unsave" : "Save room", ink: saved ? .ink : .paper,
+                                         fill: saved ? room.theme : nil) { [weak self] in
                     self?.renderSave(setting: !saved)
-                })
+                }
+                if saved { save.accessibilityTraits.insert(.selected) }
+                saveSlot.addArrangedSubview(save)
                 if desired != nil {
                     UIAccessibility.post(notification: .announcement, argument: saved ? "Room saved" : "Removed from saved")
                 }
             } catch {
                 guard !Task.isCancelled, owner == book.owner else { return }
-                saveSlot.addArrangedSubview(Print.link("Retry", ink: room.theme) { [weak self] in
+                saveSlot.addArrangedSubview(Print.control("Retry", ink: room.theme) { [weak self] in
                     self?.renderSave(setting: desired)
                 })
                 if desired != nil { notice("Couldn’t update saved rooms", error.localizedDescription) }
@@ -392,7 +395,7 @@ final class StationPage: MemberPage {
         elapsed.text = "0:00"
         transport.addArrangedSubview(timeRow)
         play.setTitle("Play", for: .normal)
-        let sound = Print.link(muted ? "Unmute" : "Mute", ink: .paper) {}
+        let sound = Print.control(muted ? "Unmute" : "Mute", ink: .paper) {}
         sound.addAction(UIAction { [weak sound, weak self] _ in
             guard let player = self?.player else { return }
             player.isMuted.toggle()
@@ -416,7 +419,7 @@ final class StationPage: MemberPage {
                 page.loadViewIfNeeded()
                 page.body.addArrangedSubview(Print.display(selected.title, size: 26, color: .paper))
                 for credit in selected.credits { page.body.addArrangedSubview(credit.link()) }
-                page.body.addArrangedSubview(Print.link("Close", ink: .paper) { [weak page] in page?.dismiss(animated: true) })
+                page.body.addArrangedSubview(Print.control("Close", ink: .paper) { [weak page] in page?.dismiss(animated: true) })
                 page.sheetPresentationController?.detents = [.medium(), .large()]
                 self.present(page, animated: true)
             })
@@ -458,7 +461,6 @@ final class StationPage: MemberPage {
     private func enableSeeking(_ ready: Bool) {
         for control in [restart] + steps.arrangedSubviews.compactMap({ $0 as? UIButton }) {
             control.isEnabled = ready
-            control.alpha = ready ? 1 : 0.45
         }
     }
 
@@ -646,7 +648,7 @@ final class StationPage: MemberPage {
 
     func stopControl() -> UIButton? {
         guard followingClock else { return nil }
-        let stop = Print.link("Stop " + room.name) {}
+        let stop = Print.control("Stop " + room.name) {}
         stop.addAction(UIAction { [weak self, weak stop] _ in
             self?.pause()
             stop?.removeFromSuperview()

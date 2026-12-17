@@ -72,7 +72,7 @@ final class StudioPage: MediaPage {
                 })
             }
             if sets.count > limit {
-                body.addArrangedSubview(Print.link("Older palettes") { [weak self] in
+                body.addArrangedSubview(Print.control("Older palettes") { [weak self] in
                     guard let self else { return }
                     self.limit += 10
                     self.render()
@@ -121,7 +121,7 @@ private final class InkPage: WalkPage {
         body.addArrangedSubview(Print.button(stored ? "Save name" : "Save palette", orange: true) { [weak self] in
             self?.save()
         })
-        body.addArrangedSubview(Print.link("Copy all colors") { [weak self] in
+        body.addArrangedSubview(Print.control("Copy all colors") { [weak self] in
             guard let self else { return }
             let hexes = self.item.shades.map(\.hex).joined(separator: "  ")
             UIPasteboard.general.string = hexes
@@ -131,7 +131,7 @@ private final class InkPage: WalkPage {
         let shades = item.shades.map { huntButton($0) }
         body.addArrangedSubview(Print.column(shades, gap: 3))
         if stored {
-            body.addArrangedSubview(Print.link("Delete palette") { [weak self] in
+            body.addArrangedSubview(Print.control("Delete palette", ink: .removalInk) { [weak self] in
                 self?.notice("Delete palette?", "Your walks and photos stay in My book.", confirm: "Delete") { [weak self] in
                     guard let self, self.owner == self.book.owner else { return }
                     do {
