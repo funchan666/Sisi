@@ -139,7 +139,7 @@ final class PhotoRollPage: WalkPage {
         next.alpha = next.isEnabled ? 1 : 0.45
         let page = Print.text(count, size: 15, weight: .bold, color: .paper, mono: true)
         page.textAlignment = .center
-        plate.addArrangedSubview(Print.row([back, page, next], gap: 3))
+        plate.addArrangedSubview(adaptive([back, page, next], minimum: 87))
         plate.addArrangedSubview(Print.button("Open color card", orange: true) { [weak self] in
             self?.push(CardPage(walk))
         })

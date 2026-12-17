@@ -16,7 +16,7 @@ extension MemberPage {
         })
     }
 
-    private func startCall(_ kind: CallKind, to id: UUID) {
+    func startCall(_ kind: CallKind, to id: UUID) {
         guard let me = cloud.user, me != id else { return }
         view.endEditing(true)
         performWork { [weak self] in

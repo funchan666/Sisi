@@ -12,14 +12,12 @@ final class ClipPage: MemberPage {
     private var readiness: NSKeyValueObservation?
     private let program: Station.Film?
     private let source: URL
-    private let silent: Bool
     private let time = Print.text("Loading clip…", size: 15, color: .paper, mono: true)
     private lazy var play = Print.link("Pause", ink: .paper) { [weak self] in self?.togglePlayback() }
 
-    init(_ url: URL, post: WallCard? = nil, program: Station.Film? = nil, silent: Bool = false) {
+    init(_ url: URL, post: WallCard? = nil, program: Station.Film? = nil) {
         let clip = AVPlayer(url:url)
         self.source = url
-        self.silent = silent
         player = clip
         movie = AVPlayerLayer(player:clip)
         self.post = post
@@ -31,29 +29,25 @@ final class ClipPage: MemberPage {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        movie.videoGravity = program == nil ? .resizeAspectFill : .resizeAspect
-        let controls = Print.column([],gap:5)
+        movie.videoGravity = .resizeAspect
+        let controls = Print.column([], gap: 5)
         controls.backgroundColor = .ink
         var buttons = [play]
-        if let program {
-            header(program.title)
-            // Changing the container never replaces the item or its playhead.
-            screen.layer.addSublayer(movie)
-            body.addArrangedSubview(screen)
-            let ratio: CGFloat = program.landscape ? 9.0 / 16.0 : 16.0 / 9.0
-            let natural = screen.heightAnchor.constraint(equalTo: screen.widthAnchor, multiplier: ratio)
-            natural.priority = UILayoutPriority(740)
-            NSLayoutConstraint.activate([
-                natural, screen.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor,
-                                                        multiplier: 0.66)
-            ])
+        header(program?.title ?? post?.hue ?? "Your clip")
+        screen.layer.addSublayer(movie)
+        body.addArrangedSubview(screen)
+        let ratio: CGFloat = program?.landscape == true ? 9.0 / 16.0 : 16.0 / 9.0
+        let natural = screen.heightAnchor.constraint(equalTo: screen.widthAnchor, multiplier: ratio)
+        natural.priority = UILayoutPriority(740)
+        NSLayoutConstraint.activate([
+            natural,
+            screen.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor, multiplier: 0.61)
+        ])
+        let silent = program?.silent == true
+        if program != nil {
             let kind = Print.text(silent ? "Silent short" : "Replay", size: 16, weight: .bold, color: .lemonade)
             kind.textAlignment = .center
             controls.addArrangedSubview(kind)
-        } else {
-            view.layer.insertSublayer(movie, at: 0)
-            let back = Print.link(" Back", ink: .paper, icon: "Return") { [weak self] in self?.pop() }
-            buttons.insert(back, at: 0)
         }
         if !silent {
             let mute = Print.link("Mute",ink:.paper) {}
@@ -70,8 +64,10 @@ final class ClipPage: MemberPage {
             guard let self, let duration = self.player.currentItem?.duration.seconds, duration.isFinite else { return }
             self.player.seek(to:CMTime(seconds:min(duration,max(0,self.player.currentTime().seconds+delta)),preferredTimescale:600))
         }
+        time.textAlignment = .center
+        controls.addArrangedSubview(time)
         controls.addArrangedSubview(adaptive([
-            Print.link("Back 5s",ink:.paper) { seek(-5) }, time, Print.link("Ahead 5s",ink:.paper) { seek(5) }
+            Print.link("Back 5s", ink: .paper) { seek(-5) }, Print.link("Ahead 5s", ink: .paper) { seek(5) }
         ]))
         if let post {
             let like = Print.link(post.liked ? "Unlike" : "Like",ink:.paper) {}
@@ -149,7 +145,7 @@ final class ClipPage: MemberPage {
         super.viewDidLayoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        movie.frame = program == nil ? view.bounds : screen.bounds
+        movie.frame = screen.bounds
         CATransaction.commit()
     }
     override func viewDidAppear(_ animated:Bool) {

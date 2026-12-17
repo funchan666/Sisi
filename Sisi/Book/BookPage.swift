@@ -55,7 +55,9 @@ extension WalkPage {
             })
             detail.body.addArrangedSubview(Print.link("Hunt this shade") { [weak detail] in detail?.hunt(find.shade) })
             detail.body.addArrangedSubview(Print.link("Remove from book") { [weak detail] in
-                detail?.notice("Remove this find?", "This removes the private photo. Existing City wall posts stay online until you delete them separately.", confirm: "Remove") { [weak detail] in
+                let hasEdition = ColorEdition.allCases.contains { CityWallet.shared.owns($0, on: walk.id) }
+                let effect = hasEdition ? " Color lab needs a finished card. Deleting its last photo removes access to the unlocks on this card." : ""
+                detail?.notice("Remove this find?", "This removes the private photo. Existing City wall posts stay online until you delete them separately." + effect, confirm: "Remove") { [weak detail] in
                     guard let detail else { return }
                     do {
                         try detail.book.remove(find, from: walk)
@@ -86,6 +88,12 @@ final class BookPage: WalkPage {
         header("My book")
         if book.failed {
             body.addArrangedSubview(Print.text(WalkError.unavailable.rawValue))
+            body.addArrangedSubview(Print.link("Try again") { [weak self] in
+                guard let self else { return }
+                self.book.open(self.cloud.user)
+                self.render()
+            })
+            return
         } else if book.walks.isEmpty {
             body.addArrangedSubview(Print.panorama("AlbumDesk"))
             body.addArrangedSubview(Print.display("Your first page", size: 34, design: .serif))
@@ -140,7 +148,7 @@ final class BookPage: WalkPage {
                 })
             }
         }
-        body.addArrangedSubview(Print.link("Account & privacy") { [weak self] in self?.push(AccountPage()) })
+
     }
 }
 
@@ -207,6 +215,12 @@ final class CardPage: HuntPage {
                 body.addArrangedSubview(Print.button("Copy colors", orange: true, action: copy))
             }
         }
+        if walk.complete && cloud.user != nil {
+            body.addArrangedSubview(Print.story("Color lab", note: "Neon palette · 120 coins     Three-stop trail · 240 coins",
+                                                scene: "RainStreet", paper: .pool) { [weak self] in
+                self?.push(ColorLabPage(walk.id))
+            })
+        }
         body.addArrangedSubview(inviteToWalk(walk.quest.target))
         body.addArrangedSubview(city)
         body.addArrangedSubview(Print.link("Save city") { [weak self] in
@@ -215,12 +229,17 @@ final class CardPage: HuntPage {
             self.render()
             self.notice("Saved", "Your color card is in My book.")
         })
-        body.addArrangedSubview(Print.text("Tap a photo to view or remove it. Only you can see this page until you submit it.", size: 15))
+        body.addArrangedSubview(Print.text("Tap a photo to view or remove it. Your photos stay private until you submit them.", size: 15))
     }
 
     private func saveCity(_ walk: Walk) -> Walk? {
+        let name = (city.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.unicodeScalars.count <= 48 else {
+            notice("City name too long", "Use up to 48 characters.")
+            return nil
+        }
         do {
-            try book.rename(walk, city: city.text ?? "")
+            try book.rename(walk, city: name)
             return book.walks.first { $0.id == id }
         } catch { notice("Couldn’t save city", error.localizedDescription); return nil }
     }

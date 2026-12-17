@@ -45,7 +45,9 @@ extension WalkPage {
         let button = Print.link(shade.hex, ink: shade.foreground) { [weak self] in self?.hunt(shade) }
         button.backgroundColor = shade.color
         button.accessibilityHint = "Start or resume a walk in this color"
-        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 58).isActive = true
+        button.layer.cornerRadius = 10
+        button.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .monospacedSystemFont(ofSize: 15, weight: .bold))
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
         return button
     }
 
@@ -69,7 +71,7 @@ final class ExplorePage: WalkPage {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         clear()
-        header("Explore & play")
+        header(homeSection == nil ? "Explore & play" : "Play")
         let stamps = StreetStamps(book.walks)
         let available = stamps.quests.filter { stamps.matches[$0.name] == nil }
         let front = StreetBoard.featured
@@ -97,6 +99,13 @@ final class ExplorePage: WalkPage {
                 [weak self] in self?.push(StudioPage())
             }, passport
         ]))
+        body.addArrangedSubview(Print.display("Walk together", size: 26))
+        let today = ColorQuest.today()
+        let invite = Print.text("Invite a friend to find " + today.name, size: 18, weight: .heavy, color: today.target.foreground)
+        let line = Print.sideBySide(invite, art: "FieldMap", width: 55)
+        body.addArrangedSubview(PrintAction(Print.inset([line], on: today.target.color), label: invite.text ?? "Invite a friend") { [weak self] in
+            self?.openMessages(invite: .color(today.target))
+        })
         body.addArrangedSubview(Print.display("Free walks", size: 26))
         let hint = available.isEmpty ? "Revisit any of your 21 colors." : "\(available.count) passport colors left to find."
         body.addArrangedSubview(Print.text(hint))

@@ -10,6 +10,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         ColorBook.shared.open(Cloud.shared.user)
+        CityWallet.shared.start()
         let window = UIWindow(windowScene: scene)
         window.rootViewController = WalkNavigation(rootViewController: WalkNavigation.startPage())
         window.makeKeyAndVisible()
@@ -17,7 +18,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        CityWallet.shared.resume()
         (window?.rootViewController as? WalkNavigation)?.updateDay()
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        guard !UIApplication.shared.connectedScenes.contains(where: { $0.activationState == .foregroundActive }) else { return }
+        CityWallet.shared.stopWatching()
     }
 }
 
@@ -84,5 +91,6 @@ final class WalkNavigation: UINavigationController, UIGestureRecognizerDelegate 
     func updateDay() {
         (topViewController as? TodayPage)?.checkDay()
         (topViewController as? WallPage)?.checkDay()
+        (topViewController as? WallPage)?.showWelcomeIfNeeded()
     }
 }

@@ -16,3 +16,7 @@ verify_jwt = false
 [functions.sweep-media]
 # Requires a database-issued, single-use task ticket, consumed via service_role.
 verify_jwt = false
+
+[functions.verify-coins]
+# Verify the bearer session through Auth and validate Apple's signed transaction in the handler.
+verify_jwt = false

@@ -10,6 +10,7 @@ final class AccountPage: WalkPage {
     private static let navy = Shade(rgb: 0x102A47).color
     private static let buttonTitle = "Sign in with one tap"
     override var stock: UIColor { cloud.user == nil ? Self.paper : .peachPaper }
+    override var fullBleed: Bool { submitControl != nil || cloud.user == nil }
     override var preferredStatusBarStyle: UIStatusBarStyle {
         cloud.user == nil ? .darkContent : super.preferredStatusBarStyle
     }
@@ -226,6 +227,7 @@ final class AccountPage: WalkPage {
             if restorePop { pop?.isEnabled = true }
         }
         try await change()
+        CityWallet.shared.accountChanged()
         reset()
     }
 
@@ -255,22 +257,73 @@ final class AccountPage: WalkPage {
         }
     }
 
-    private func showAccount(_ id: UUID) {
-        header("Account")
-        body.addArrangedSubview(adaptive([
-            Print.shortcut("My profile", art: "Walker", on: .lemonade) { [weak self] in self?.push(ProfilePage(id)) },
-            Print.shortcut("Messages", art: "Mailbox", on: .cornflower) { [weak self] in self?.push(InboxPage()) }
-        ]))
-        body.addArrangedSubview(Print.link("Blocked people") { [weak self] in self?.push(BlockedPage()) })
-        let heading = Print.display("Street etiquette", size: 23)
-        let rules = Print.text("Avoid identifiable bystanders, private addresses and license plates. No harassment, spam or stolen work. Use Report or Block on City wall.", size: 16)
-        body.addArrangedSubview(Print.column([heading, rules], gap: 6))
-        if cloud.isDeviceAccount {
-            body.addArrangedSubview(Print.text("Signing out ends access permanently. To remove your data, delete your account before signing out.", size: 16))
+    private let profileSlot = Print.column([], gap: 0)
+    private var profileRequest: Task<Void, Never>?
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        guard let id = cloud.user, profileSlot.superview != nil else { return }
+        profileRequest?.cancel()
+        profileRequest = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let person: Photographer = try await cloud.rpc("person", ["id": id.uuidString])
+                guard !Task.isCancelled, cloud.user == id else { return }
+                let intro = identity(person, note: "View profile · " + id.friendCode, size: 68)
+                let face = Print.inset([intro], on: .paper)
+                let button = PrintAction(face, label: person.name, detail: "My profile") { [weak self] in
+                    self?.push(ProfilePage(id))
+                }
+                profileSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                profileSlot.addArrangedSubview(button)
+            } catch {
+                // The profile link and book remain available when the network is down.
+            }
         }
-        body.addArrangedSubview(Print.button("Sign out", orange: true) { [weak self] in self?.exitAccount(false) })
-        body.addArrangedSubview(Print.link("Delete account") { [weak self] in self?.exitAccount(true) })
-        body.addArrangedSubview(adaptive([siteLink("About Sisi", ""), siteLink("Terms", "terms/"), siteLink("Privacy", "privacy/")]))
+    }
+
+    private func showAccount(_ id: UUID) {
+        header(homeSection == nil ? "Account" : "Me")
+        profileSlot.addArrangedSubview(Print.shortcut("My profile", art: "Walker", on: .paper) { [weak self] in
+            self?.push(ProfilePage(id))
+        })
+        body.addArrangedSubview(profileSlot)
+        body.addArrangedSubview(openWalletButton())
+        let connections = adaptive([
+            Print.link("Friends") { [weak self] in self?.push(PeoplePage(.friends)) },
+            Print.link("Following") { [weak self] in self?.push(PeoplePage(.following)) },
+            Print.link("Followers") { [weak self] in self?.push(PeoplePage(.followers)) }
+        ], minimum: 96)
+        body.addArrangedSubview(connections)
+        body.addArrangedSubview(adaptive([
+            Print.shortcut("My book", art: "PocketBook", on: .lilac) { [weak self] in self?.push(BookPage()) },
+            Print.shortcut("Liked walks", art: "Prints", on: .pool) { [weak self] in
+                let page = WallPage()
+                page.likedOnly = true
+                self?.push(page)
+            }
+        ]))
+        body.addArrangedSubview(Print.display("Privacy & safety", size: 23))
+        let safety = Print.inset([
+            Print.link("Blocked people", ink: .ink) { [weak self] in self?.push(BlockedPage()) },
+            Print.link("Community guidelines", ink: .ink) { [weak self] in
+                self?.notice("Street etiquette", "Avoid identifiable bystanders, private addresses and license plates. No harassment, spam or stolen work. Tap More on a walk to report a post or block its author.")
+            },
+            siteLink("Privacy policy", "privacy/", ink: .ink),
+            siteLink("Terms of use", "terms/", ink: .ink),
+            siteLink("About Sisi", "", ink: .ink)
+        ], on: .paper, pad: 10, gap: 2)
+        safety.layer.cornerRadius = 16
+        safety.arrangedSubviews.compactMap { $0 as? UIButton }.forEach { $0.contentHorizontalAlignment = .leading }
+        body.addArrangedSubview(safety)
+        body.addArrangedSubview(Print.display("Account", size: 23))
+        if cloud.isDeviceAccount {
+            body.addArrangedSubview(Print.text("Signing out ends access permanently. To remove your posts and account data, delete your account before signing out.", size: 15))
+        }
+        body.addArrangedSubview(adaptive([
+            Print.link("Sign out") { [weak self] in self?.exitAccount(false) },
+            Print.link("Delete account", ink: .stock(0xA03028, 0xFFB5AD)) { [weak self] in self?.exitAccount(true) }
+        ], minimum: 135))
     }
 
     private func siteLink(_ title: String, _ path: String, ink: UIColor = .printInk) -> UIButton {
@@ -293,18 +346,24 @@ final class AccountPage: WalkPage {
     }
 
     private func exitAccount(_ delete: Bool) {
+        guard !CityWallet.shared.settling else {
+            notice("Finishing up", "Wait for your coin request to finish before leaving this account.")
+            return
+        }
         let explanation: String
         if delete {
-            explanation = "This permanently removes your profile, posts and conversations, plus this account’s book, palettes and scores on this device. Your guest book stays separate."
+            explanation = "This permanently removes your profile, saved rooms, posts and conversations, plus this account’s book, palettes and scores on this device. Your guest book stays separate."
         } else if cloud.isDeviceAccount {
             explanation = "You’ll permanently lose access to this account, including its book and messages. Your posts will stay online. To remove your data, cancel and choose Delete account."
         } else {
             explanation = "This version can’t sign back in to your previous account. A new sign-in creates a separate account. Signing out leaves your posts online."
         }
-        notice(delete ? "Delete your account?" : "Sign out?", explanation,
+        let warning = " You’ll lose access to your coins and unlocks, including purchases awaiting approval or delivery."
+        notice(delete ? "Delete your account?" : "Sign out?", explanation + warning,
                confirm: delete ? "Delete permanently" : "Sign out") { [weak self] in
             self?.performWork { [weak self] in
                 guard let self else { return }
+                guard !CityWallet.shared.settling else { throw ServiceError("Please wait for your coin request to finish.") }
                 try await self.changeSession { try await self.cloud.leave(deleting: delete) }
             }
         }
@@ -364,6 +423,14 @@ final class SitePage: WalkPage, WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let url = navigationAction.request.url
+        if let url, navigationAction.navigationType == .linkActivated, navigationAction.sourceFrame.isMainFrame,
+           url.absoluteString == "https://reportaproblem.apple.com/" {
+            decisionHandler(.cancel)
+            UIApplication.shared.open(url, options: [:]) { [weak self] opened in
+                if !opened { self?.notice("Apple refunds", "Visit reportaproblem.apple.com in your browser.") }
+            }
+            return
+        }
         if let url, navigationAction.navigationType == .linkActivated,
            navigationAction.sourceFrame.isMainFrame,
            url.absoluteString == "mailto:" + Self.support {

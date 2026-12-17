@@ -8,6 +8,12 @@ final class StationPage: MemberPage {
     private var saveRequest: Task<Void, Never>?
     private var saving = false
     private let saveSlot = Print.column([], gap: 0)
+    private enum Shelf: String, CaseIterable { case films = "Films", colors = "Colors", city = "People" }
+    private var shelf = Shelf.films
+    private var filmPage = 0
+    private var colorPage = 0
+    private let shelfButtons = Print.column([], gap: 0)
+    private let shelfItems = Print.column([], gap: 13)
     private let neighbors = Print.column([], gap: 10)
     private var neighborRequest: Task<Void, Never>?
     private lazy var audioButtons = adaptive([])
@@ -58,23 +64,26 @@ final class StationPage: MemberPage {
         let style = Print.text(room.category, size: 15, weight: .bold, color: .ink)
         let caption = Print.column([title, style], gap: 3)
         let byline = Print.sideBySide(caption, art: room.video ? "CallVideo" : "Headphones", width: 59)
-        body.addArrangedSubview(Print.column([cover, Print.inset([byline], on: room.theme, pad: 12)], gap: 0))
+        let hero = Print.column([cover, Print.inset([byline], on: room.theme, pad: 12)], gap: 0)
+        hero.clipsToBounds = true
+        hero.layer.cornerRadius = 18
+        body.addArrangedSubview(hero)
         body.addArrangedSubview(transport)
         if let episode = room.episode {
-            transport.addArrangedSubview(filmCard(episode, silent: false))
+            transport.addArrangedSubview(filmCard(episode))
         } else {
             syncButton.addAction(UIAction { [weak self] _ in self?.sync() }, for: .touchUpInside)
             prepareRadio()
         }
 
-        let join = room.video ? "Join by video" : "Join by voice"
-        body.addArrangedSubview(Print.link(join, ink: room.theme) { [weak self] in
+        let join = room.video ? "Join video" : "Join voice"
+        let enter = Print.link(join, ink: room.theme) { [weak self] in
             guard let self, self.owner == self.book.owner else { return }
             self.push(CallPage(.room(self.room), kind: self.room.video ? .video : .voice))
-        })
+        }
         body.addArrangedSubview(adaptive([
-            saveSlot,
-            Print.link("Invite a friend", ink: .paper) { [weak self] in
+            saveSlot, enter,
+            Print.link("Invite", ink: .paper) { [weak self] in
                 guard let self else { return }
                 let tracks = self.room.tracks
                 let selected = tracks.indices.contains(self.trackIndex) ? tracks[self.trackIndex] : nil
@@ -86,33 +95,11 @@ final class StationPage: MemberPage {
                     self.push(page)
                 }
             }
-        ]))
-        if !room.features.isEmpty {
-            let heading = room == .vinyl ? "On stage" : "Field films"
-            body.addArrangedSubview(Print.display(heading, size: 23, color: .paper, design: .serif))
-            for film in room.features {
-                body.addArrangedSubview(filmCard(film, silent: false))
-            }
-        }
-        body.addArrangedSubview(Print.display("Find a color", size: 23, color: .paper, design: .serif))
-        body.addArrangedSubview(Print.text("Pick a photo to start a walk or invite a friend to match its color.",
-                                          size: 16, color: .paper))
-        body.addArrangedSubview(adaptive(room.colorWalks.map { colorPrompt($0) }))
-        body.addArrangedSubview(Print.display("Silent shorts", size: 23, color: .paper, design: .serif))
-        for film in room.shorts {
-            body.addArrangedSubview(filmCard(film, silent: true))
-        }
-        if room == .vinyl {
-            // A separate color study, leaving the film card's actual first frame intact.
-            let still = ProgramPhoto("window-guitar-14s.jpg", tint: room.theme, ratio: 0.95,
-                                     label: "Guitar in window light")
-            let caption = Print.text("By the window  /  0:14", size: 15, color: room.theme, mono: true)
-            body.addArrangedSubview(Print.column([still, caption], gap: 6))
-        }
-        body.addArrangedSubview(Print.display(room.topic, size: 24, color: .paper))
-        body.addArrangedSubview(Print.text("Pick the room color for your next walk.", size: 15, color: room.theme))
-        body.addArrangedSubview(huntButton(room.shade))
-        body.addArrangedSubview(neighbors)
+        ], minimum: 95))
+        body.addArrangedSubview(ProgramPhoto.retryRow(ink: room.theme))
+        body.addArrangedSubview(shelfButtons)
+        body.addArrangedSubview(shelfItems)
+        renderShelf()
         body.addArrangedSubview(Print.link("More rooms", ink: .paper) { [weak self] in
             guard let self else { return }
             if self.navigationController?.viewControllers.dropLast().last is StationsPage { self.pop() }
@@ -127,8 +114,100 @@ final class StationPage: MemberPage {
         renderSave()
     }
 
+    private func renderShelf() {
+        shelfButtons.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        shelfItems.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let buttons = Shelf.allCases.map { item in
+            let button = Print.option(item.rawValue, selected: item == shelf) { [weak self] in
+                guard let self, self.shelf != item else { return }
+                self.shelf = item
+                self.selectShelfPage()
+                self.refresh()
+            }
+            if item == shelf {
+                button.layer.borderWidth = 2
+                button.layer.borderColor = room.theme.cgColor
+                button.layer.cornerRadius = 14
+            }
+            return button
+        }
+        shelfButtons.addArrangedSubview(adaptive(buttons, minimum: 85))
+        switch shelf {
+        case .films:
+            let films = room.filmShelf
+            let slice = pageRange(total: films.count, size: 3, page: filmPage)
+            shelfItems.addArrangedSubview(pager("Films", range: slice, total: films.count))
+            for film in films[slice] {
+                shelfItems.addArrangedSubview(filmCard(film))
+            }
+        case .colors:
+            shelfItems.addArrangedSubview(Print.display(room.topic, size: 24, color: .paper))
+            shelfItems.addArrangedSubview(Print.text("Find a shade on your street or invite a friend to look for it.", size: 15, color: .paper))
+            shelfItems.addArrangedSubview(huntButton(room.shade))
+            let prompts = room.photoShelf
+            let slice = pageRange(total: prompts.count, size: 4, page: colorPage)
+            shelfItems.addArrangedSubview(pager("Colors", range: slice, total: prompts.count))
+            for start in stride(from: slice.lowerBound, to: slice.upperBound, by: 2) {
+                let pair = prompts[start..<min(start + 2, slice.upperBound)]
+                shelfItems.addArrangedSubview(adaptive(pair.map { colorPrompt($0) }, minimum: 140))
+            }
+            if room == .vinyl && slice.upperBound == prompts.count {
+                let still = ProgramPhoto("window-guitar-14s.jpg", tint: room.theme, ratio: 0.95,
+                                         label: "Guitar in window light")
+                shelfItems.addArrangedSubview(still)
+                shelfItems.addArrangedSubview(Print.text("By the window", size: 15, color: room.theme))
+            }
+        case .city:
+            shelfItems.addArrangedSubview(neighbors)
+        }
+    }
+
+    private func selectShelfPage() {
+        filmRequest?.cancel()
+        filmRequest = nil
+        renderShelf()
+        view.layoutIfNeeded()
+        reveal(shelfItems)
+        let target = shelfButtons.convert(shelfButtons.bounds, to: scroll)
+        let limit = scroll.contentSize.height - scroll.bounds.height
+        scroll.setContentOffset(CGPoint(x: 0, y: max(0, min(limit, target.minY - 12))),
+                                animated: !UIAccessibility.isReduceMotionEnabled)
+        UIAccessibility.post(notification: .layoutChanged, argument: shelfItems.arrangedSubviews.first)
+    }
+
+    private func pageRange(total: Int, size: Int, page: Int) -> Range<Int> {
+        let start = min(max(page, 0) * size, total)
+        return start..<min(total, start + size)
+    }
+
+    // Create views for this page only. Turning pages releases the previous
+    // network images without changing the room, audio track or invite state.
+    private func pager(_ section: String, range: Range<Int>, total: Int) -> UIView {
+        let position = "\(range.lowerBound + 1)–\(range.upperBound) of \(total)"
+        let count = Print.text(position, size: 14, weight: .bold, color: .paper, mono: true)
+        count.textAlignment = .center
+        count.accessibilityLabel = "\(section) \(position)"
+        func turn(_ text: String, by delta: Int, enabled: Bool) -> UIButton {
+            let button = Print.link(text, ink: room.theme) { [weak self] in
+                guard let self else { return }
+                switch self.shelf {
+                case .films: self.filmPage += delta
+                case .colors: self.colorPage += delta
+                case .city: return
+                }
+                self.selectShelfPage()
+            }
+            button.accessibilityLabel = text + " " + section.lowercased()
+            button.isEnabled = enabled
+            button.alpha = enabled ? 1 : 0.5
+            return button
+        }
+        return adaptive([turn("Previous", by: -1, enabled: range.lowerBound > 0), count,
+                         turn("Next", by: 1, enabled: range.upperBound < total)], minimum: 90)
+    }
+
     private func colorPrompt(_ prompt: Station.PhotoPrompt) -> UIView {
-        let photo = ProgramPhoto(prompt.file, tint: prompt.shade.color, ratio: 1.05)
+        let photo = ProgramPhoto(prompt.file, tint: .paper, ratio: 1.05)
         let title = Print.text(prompt.title, size: 17, weight: .bold, color: prompt.shade.foreground)
         let hex = Print.text(prompt.shade.hex, size: 15, color: prompt.shade.foreground, mono: true)
         let label = Print.inset([title, hex], on: prompt.shade.color, pad: 10, gap: 3)
@@ -143,12 +222,12 @@ final class StationPage: MemberPage {
         return Print.column([walk, invite, credit], gap: 4)
     }
 
-    private func filmCard(_ film: Station.Film, silent: Bool) -> UIView {
+    private func filmCard(_ film: Station.Film) -> UIView {
         let ratio: CGFloat = film.landscape ? 9.0 / 16.0 : 1.55
         let photo = ProgramPhoto(film.slug + ".jpg", tint: room.theme, ratio: ratio,
                                  pixels: film.landscape ? 960 : 560)
         let label = Print.display(film.title, size: 21, color: .ink)
-        let action = silent ? "Play short" : "Play episode"
+        let action = film.silent ? "Play silent short" : "Play episode"
         let cue = Print.text(action + "  ·  " + film.length, size: 15, weight: .bold, color: .ink)
         let card: UIStackView
         if film.landscape {
@@ -157,14 +236,14 @@ final class StationPage: MemberPage {
             let line = Print.row([photo, Print.column([label, cue], gap: 7)], gap: 14, equal: false)
             line.alignment = .center
             photo.widthAnchor.constraint(equalTo: line.widthAnchor, multiplier: 0.28).isActive = true
-            card = Print.inset([line], on: silent ? .paper : room.theme, pad: 10)
+            card = Print.inset([line], on: film.silent ? .paper : room.theme, pad: 10)
         }
         return PrintAction(card, label: film.title, detail: cue.text) { [weak self] in
-            self?.openFilm(film, silent: silent, cue: cue)
+            self?.openFilm(film, cue: cue)
         }
     }
 
-    private func openFilm(_ film: Station.Film, silent: Bool, cue: UILabel) {
+    private func openFilm(_ film: Station.Film, cue: UILabel) {
         guard filmRequest == nil, UIApplication.shared.applicationState == .active else { return }
         pause()
         let title = cue.text
@@ -179,12 +258,12 @@ final class StationPage: MemberPage {
                 guard let self, !Task.isCancelled, self.viewIfLoaded?.window != nil,
                       UIApplication.shared.applicationState == .active,
                       self.owner == self.book.owner else { return }
-                self.push(ClipPage(url, program: film, silent: silent))
+                self.push(ClipPage(url, program: film))
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 self.notice("Film unavailable", "Check your connection and try again.", confirm: "Retry") {
                     [weak self, weak cue] in
-                    if let cue { self?.openFilm(film, silent: silent, cue: cue) }
+                    if let cue { self?.openFilm(film, cue: cue) }
                 }
             }
         }
@@ -195,6 +274,7 @@ final class StationPage: MemberPage {
     override func refresh() {
         neighborRequest?.cancel()
         neighbors.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard shelf == .city else { return }
         let hue = ColorQuest.custom(room.shade).name
         neighbors.addArrangedSubview(Print.display(hue + " on City wall", size: 23, color: .paper))
         guard let member = cloud.user else {
@@ -203,6 +283,9 @@ final class StationPage: MemberPage {
             })
             return
         }
+        neighbors.addArrangedSubview(Print.link("Find friends", ink: room.theme) { [weak self] in
+            self?.push(PeoplePage(.find))
+        })
         let busy = Print.text("Finding color cards…", size: 15, color: .paper)
         neighbors.addArrangedSubview(busy)
         neighborRequest = Task { [weak self] in
@@ -233,6 +316,7 @@ final class StationPage: MemberPage {
                     if authors.count == 3 { break }
                 }
                 if authors.isEmpty {
+                    self.neighbors.addArrangedSubview(self.huntButton(self.room.shade))
                     self.neighbors.addArrangedSubview(Print.text("No cards in this color yet. Start with three photos.",
                                                                   size: 16, color: .paper))
                 }
@@ -263,7 +347,7 @@ final class StationPage: MemberPage {
                 let keys = try await cloud.savedRooms(setting: desired == nil ? nil : room, saved: desired == true)
                 try Task.checkCancellation()
                 let saved = keys.contains(room.rawValue)
-                saveSlot.addArrangedSubview(Print.link(saved ? "Unsave room" : "Save room", ink: room.theme) { [weak self] in
+                saveSlot.addArrangedSubview(Print.link(saved ? "Unsave" : "Save room", ink: room.theme) { [weak self] in
                     self?.renderSave(setting: !saved)
                 })
                 if desired != nil {
@@ -287,8 +371,7 @@ final class StationPage: MemberPage {
         guard tracks.indices.contains(trackIndex) else { return }
         let selected = tracks[trackIndex]
         let track = Print.text(selected.title, size: 21, weight: .bold, color: room.theme)
-        transport.addArrangedSubview(track)
-        transport.addArrangedSubview(Print.text(selected.artist, size: 16, color: .paper))
+        transport.addArrangedSubview(Print.column([track, Print.text(selected.artist, size: 16, color: .paper)], gap: 3))
         if tracks.count > 1 {
             for row in trackRows {
                 row.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -305,7 +388,7 @@ final class StationPage: MemberPage {
                 if index == trackIndex {
                     choice.layer.borderColor = room.theme.cgColor
                     choice.layer.borderWidth = 2
-                    choice.layer.cornerRadius = 7
+                    choice.layer.cornerRadius = 14
                 }
                 trackRows[index / 2].addArrangedSubview(choice)
             }
@@ -331,7 +414,19 @@ final class StationPage: MemberPage {
                              size: 15, color: .paper)
         how.textAlignment = .center
         transport.addArrangedSubview(how)
-        for credit in selected.credits { transport.addArrangedSubview(credit.link()) }
+        if !selected.credits.isEmpty {
+            transport.addArrangedSubview(Print.link("Track credits", ink: room.theme) { [weak self] in
+                guard let self else { return }
+                let page = WalkPage()
+                page.dark = true
+                page.loadViewIfNeeded()
+                page.body.addArrangedSubview(Print.display(selected.title, size: 26, color: .paper))
+                for credit in selected.credits { page.body.addArrangedSubview(credit.link()) }
+                page.body.addArrangedSubview(Print.link("Close", ink: .paper) { [weak page] in page?.dismiss(animated: true) })
+                page.sheetPresentationController?.detents = [.medium(), .large()]
+                self.present(page, animated: true)
+            })
+        }
         let player = AVPlayer()
         player.isMuted = muted
         self.player = player

@@ -1028,6 +1028,2396 @@
         "object_key": "blue-bokeh-e8e5118410bb.jpg",
         "bucket": "sisi-programs"
       }
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Red needle",
+      "source_ids": [
+        "3116519"
+      ],
+      "content": "Red needle",
+      "path": "sisi-programs/stylus-glow-b7e9a0c28ac7.mp4",
+      "bytes": 5461756,
+      "sha256": "b7e9a0c28ac7cf87f9b1b939a70ea16aa08a91ea8a4a306053b7f2c3aeee5872",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 21.419,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 535,
+      "rate": "25/1",
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Films / Play",
+        "object_key": "stylus-glow-b7e9a0c28ac7.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/stylus-glow-bdfb669adcdd.jpg",
+        "bytes": 50823,
+        "sha256": "bdfb669adcddd241fe13aeb4eed24a2a55cd3fc4db13f1eff38677fa47352d1c",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Films / first frame",
+          "object_key": "stylus-glow-bdfb669adcdd.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "A crossing from above",
+      "source_ids": [
+        "4531753"
+      ],
+      "content": "A crossing from above",
+      "path": "sisi-programs/city-current-468387aae85d.mp4",
+      "bytes": 6951092,
+      "sha256": "468387aae85de4c82e186bc1e18765ae254c2d39d8f5306f3ef236bb7ecbe34e",
+      "pixels": [
+        720,
+        1280
+      ],
+      "seconds": 16.171,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 404,
+      "rate": "25/1",
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Films / Play",
+        "object_key": "city-current-468387aae85d.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/city-current-68063ca20b7a.jpg",
+        "bytes": 160438,
+        "sha256": "68063ca20b7a3d0e2398a55a61ef355b47c9642efa9e460d77545fc7b71b7e94",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Films / first frame",
+          "object_key": "city-current-68063ca20b7a.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Clear umbrella",
+      "source_ids": [
+        "4926724"
+      ],
+      "content": "Clear umbrella",
+      "path": "sisi-programs/clear-canopy-9337a2ccf77b.mp4",
+      "bytes": 7438884,
+      "sha256": "9337a2ccf77b7e13c0af057667a9de4c590ef90744c59d2bbbd066e07f2d9bbc",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 15.339,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 383,
+      "rate": "25/1",
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Films / Play",
+        "object_key": "clear-canopy-9337a2ccf77b.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/clear-canopy-41452d57ef54.jpg",
+        "bytes": 57053,
+        "sha256": "41452d57ef543b0516d161313a0b1eda48af3bd445a291fe57957cbf3a3280b0",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Films / first frame",
+          "object_key": "clear-canopy-41452d57ef54.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Market Light",
+      "title": "By the bucket",
+      "source_ids": [
+        "5045930"
+      ],
+      "content": "By the bucket",
+      "path": "sisi-programs/flower-buckets-a1a6acabbea2.mp4",
+      "bytes": 2900581,
+      "sha256": "a1a6acabbea25b4ba304133c97c22039dc19320162cbfb9196f862af3a92a789",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 8.242,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 247,
+      "rate": "30000/1001",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Films / Play",
+        "object_key": "flower-buckets-a1a6acabbea2.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/flower-buckets-af587dfb0606.jpg",
+        "bytes": 170870,
+        "sha256": "af587dfb0606a8423073b2bd7378322e39329923ba6179cf90b3d4acb0451968",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Films / first frame",
+          "object_key": "flower-buckets-af587dfb0606.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Crossing the avenue",
+      "source_ids": [
+        "5220222"
+      ],
+      "content": "Crossing the avenue",
+      "path": "sisi-programs/step-side-f2a870c0ba07.mp4",
+      "bytes": 3115923,
+      "sha256": "f2a870c0ba07aff603d44aca88f830d1ef6cf3d20b473bee2c55af96f03776ea",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 9.343,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 280,
+      "rate": "30000/1001",
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Films / Play",
+        "object_key": "step-side-f2a870c0ba07.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/step-side-045832ae2714.jpg",
+        "bytes": 161126,
+        "sha256": "045832ae27145e02ecb2a1e4edb90587992b982c4e8fdc859cbcd579345bfafe",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Films / first frame",
+          "object_key": "step-side-045832ae2714.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Market Light",
+      "title": "Trimming tulips",
+      "source_ids": [
+        "5404980"
+      ],
+      "content": "Trimming tulips",
+      "path": "sisi-programs/tulip-cut-9dd49067fb7f.mp4",
+      "bytes": 2592059,
+      "sha256": "9dd49067fb7f84d24a4b00e551437a03395c1a334bbe4c941cbfe83d6e71b005",
+      "pixels": [
+        900,
+        1600
+      ],
+      "seconds": 5.88,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 147,
+      "rate": "25/1",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Films / Play",
+        "object_key": "tulip-cut-9dd49067fb7f.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/tulip-cut-99192eb8e45b.jpg",
+        "bytes": 110996,
+        "sha256": "99192eb8e45ba53f57b79b39f99ca83ebbb99c03239f48c007ffb94c7ecd696f",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Films / first frame",
+          "object_key": "tulip-cut-99192eb8e45b.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Market Light",
+      "title": "A rose on the table",
+      "source_ids": [
+        "6911342"
+      ],
+      "content": "A rose on the table",
+      "path": "sisi-programs/rose-table-33294cf527fa.mp4",
+      "bytes": 3120775,
+      "sha256": "33294cf527fae3897c2737d352ac477094078989ddd7ac89459b9c683f07ed7d",
+      "pixels": [
+        720,
+        1280
+      ],
+      "seconds": 10.01,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 240,
+      "rate": "24000/1001",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Films / Play",
+        "object_key": "rose-table-33294cf527fa.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/rose-table-d685a9badab9.jpg",
+        "bytes": 114950,
+        "sha256": "d685a9badab9473bfb9282d118e969ce9aaecc90411ac5b7aa2ecee05997d701",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Films / first frame",
+          "object_key": "rose-table-d685a9badab9.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Red lantern glow",
+      "source_ids": [
+        "7062405"
+      ],
+      "content": "Red lantern glow",
+      "path": "sisi-programs/red-lantern-640bf39b6f08.mp4",
+      "bytes": 4050259,
+      "sha256": "640bf39b6f086286486086d78d0006629ceec01ec255cf25e5f32216f1980215",
+      "pixels": [
+        1600,
+        900
+      ],
+      "seconds": 7.509,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 180,
+      "rate": "24000/1001",
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Films / Play",
+        "object_key": "red-lantern-640bf39b6f08.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/red-lantern-5bd256b3642f.jpg",
+        "bytes": 93739,
+        "sha256": "5bd256b3642fdc6ed96e9b8fd6bdd4811276988557c5b268075e218ca2fb0dc6",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Films / first frame",
+          "object_key": "red-lantern-5bd256b3642f.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Under the red lights",
+      "source_ids": [
+        "7114939"
+      ],
+      "content": "Under the red lights",
+      "path": "sisi-programs/red-alley-fbb32c21c915.mp4",
+      "bytes": 2393110,
+      "sha256": "fbb32c21c915ed50bc536c1f883607b0e809b58e8a96a22e17123bf33a67d1b9",
+      "pixels": [
+        1080,
+        1920
+      ],
+      "seconds": 3.712,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 89,
+      "rate": "24000/1001",
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Films / Play",
+        "object_key": "red-alley-fbb32c21c915.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/red-alley-a423d07fffc5.jpg",
+        "bytes": 150472,
+        "sha256": "a423d07fffc5024448d93d1a943767ae0809bc249c92010e52e8fa1286cbd864",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Films / first frame",
+          "object_key": "red-alley-a423d07fffc5.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Market Light",
+      "title": "Flowers for the vase",
+      "source_ids": [
+        "7331032"
+      ],
+      "content": "Flowers for the vase",
+      "path": "sisi-programs/white-vase-33498bc79bc0.mp4",
+      "bytes": 3123247,
+      "sha256": "33498bc79bc09f6c2bce02ed9b39bbd09b328a978d098636c21bd741a7aeec40",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 11.28,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 282,
+      "rate": "25/1",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Films / Play",
+        "object_key": "white-vase-33498bc79bc0.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/white-vase-72d68fcefd1a.jpg",
+        "bytes": 74826,
+        "sha256": "72d68fcefd1a3412bc5516fda56f570453429d0d781c3a320ddf68c2dd73abd2",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Films / first frame",
+          "object_key": "white-vase-72d68fcefd1a.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Under the booth lights",
+      "source_ids": [
+        "7424063"
+      ],
+      "content": "Under the booth lights",
+      "path": "sisi-programs/dj-night-8e1f05fd050f.mp4",
+      "bytes": 3669385,
+      "sha256": "8e1f05fd050f7de8d94fbf9a4138a0ebf02c74b984762a7ab0602beb423fe7d6",
+      "pixels": [
+        720,
+        1280
+      ],
+      "seconds": 11.478,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 344,
+      "rate": "30000/1001",
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Films / Play",
+        "object_key": "dj-night-8e1f05fd050f.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/dj-night-9322d7562037.jpg",
+        "bytes": 61816,
+        "sha256": "9322d75620378f79df16e08f8b55c17901d0396d4100344c68421c55fe6c39fd",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Films / first frame",
+          "object_key": "dj-night-9322d7562037.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Teal on the keys",
+      "source_ids": [
+        "7722453"
+      ],
+      "content": "Teal on the keys",
+      "path": "sisi-programs/teal-keys-f1b76ae4618d.mp4",
+      "bytes": 4698059,
+      "sha256": "f1b76ae4618d789e09b524df42d459cdf7b227e1e9eba5b6bdd0abb2be1938a0",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 12.2,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 305,
+      "rate": "25/1",
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Films / Play",
+        "object_key": "teal-keys-f1b76ae4618d.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/teal-keys-279c8bd4489b.jpg",
+        "bytes": 57206,
+        "sha256": "279c8bd4489be3057ecf2df61182e6afe2b7a285927671cd464b1ad8f3397c8b",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Films / first frame",
+          "object_key": "teal-keys-279c8bd4489b.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Two hands in ivory",
+      "source_ids": [
+        "8265435"
+      ],
+      "content": "Two hands in ivory",
+      "path": "sisi-programs/ivory-hands-1a1463f59b47.mp4",
+      "bytes": 3219771,
+      "sha256": "1a1463f59b4718e4f43ebf9f1ab97c05d83e19102ae821c938cbabb22334d610",
+      "pixels": [
+        1600,
+        900
+      ],
+      "seconds": 6.72,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 168,
+      "rate": "25/1",
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Films / Play",
+        "object_key": "ivory-hands-1a1463f59b47.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/ivory-hands-871a56e543db.jpg",
+        "bytes": 110906,
+        "sha256": "871a56e543db6f86b9ee4ad520b0d0d05c4130aa8b522ce4683221836523052a",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Films / first frame",
+          "object_key": "ivory-hands-871a56e543db.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Market Light",
+      "title": "Wrapped in pink",
+      "source_ids": [
+        "8279425"
+      ],
+      "content": "Wrapped in pink",
+      "path": "sisi-programs/pink-paper-4f184801713e.mp4",
+      "bytes": 4176907,
+      "sha256": "4f184801713e5298b903e75286655a017b630f13ddb4ea30e4d40dfa654c7cf6",
+      "pixels": [
+        1080,
+        1920
+      ],
+      "seconds": 7.125,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 171,
+      "rate": "24/1",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Films / Play",
+        "object_key": "pink-paper-4f184801713e.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/pink-paper-a71a5a5afc80.jpg",
+        "bytes": 162746,
+        "sha256": "a71a5a5afc80d76808e7ea5ab7f4592edf9858daba090d04b467c0a94db3f145",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Films / first frame",
+          "object_key": "pink-paper-a71a5a5afc80.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Market Light",
+      "title": "Morning baskets",
+      "source_ids": [
+        "8484921"
+      ],
+      "content": "Morning baskets",
+      "path": "sisi-programs/morning-baskets-840eb35668f2.mp4",
+      "bytes": 11051812,
+      "sha256": "840eb35668f2042b484130f188e39aa3be31fb816e39fc6c6ea8a59fdfc854d9",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 28.544,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 684,
+      "rate": "24000/1001",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Films / Play",
+        "object_key": "morning-baskets-840eb35668f2.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/morning-baskets-e3e9bc91c058.jpg",
+        "bytes": 237892,
+        "sha256": "e3e9bc91c0581782a89b4ed6426297c42fd3b7a2641a2d81987383616d2ee0ac",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Films / first frame",
+          "object_key": "morning-baskets-e3e9bc91c058.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": false
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Shifting the dial",
+      "source_ids": [
+        "9003937"
+      ],
+      "content": "Shifting the dial",
+      "path": "sisi-programs/dial-shift-52044ef4e1e8.mp4",
+      "bytes": 6072059,
+      "sha256": "52044ef4e1e8d07afc771917038d07b9ac11378d5305c32491c6cdf01297d3b9",
+      "pixels": [
+        1920,
+        1080
+      ],
+      "seconds": 9.96,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 249,
+      "rate": "25/1",
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Films / Play",
+        "object_key": "dial-shift-52044ef4e1e8.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/dial-shift-65833071424f.jpg",
+        "bytes": 110797,
+        "sha256": "65833071424f96a34d69f4c7d9cefc58a450a987ada4fd70b6fc1290f5d4a5dd",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Films / first frame",
+          "object_key": "dial-shift-65833071424f.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "One ear on the mix",
+      "source_ids": [
+        "9005222"
+      ],
+      "content": "One ear on the mix",
+      "path": "sisi-programs/cue-mix-0b9fa9f3620b.mp4",
+      "bytes": 6314244,
+      "sha256": "0b9fa9f3620b7e6e7158ae25faa895552c5097e42c43e991ba8576aea373cdd4",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 16.44,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 411,
+      "rate": "25/1",
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Films / Play",
+        "object_key": "cue-mix-0b9fa9f3620b.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/cue-mix-c13a735cd918.jpg",
+        "bytes": 93712,
+        "sha256": "c13a735cd9185bae82723ed0793cb9d32a7f9955ee2c4a59144b825f118b6cef",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Films / first frame",
+          "object_key": "cue-mix-c13a735cd918.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "A swirl of gold",
+      "source_ids": [
+        "9046229"
+      ],
+      "content": "A swirl of gold",
+      "path": "sisi-programs/latte-sun-bc3ec2c21eb2.mp4",
+      "bytes": 3567613,
+      "sha256": "bc3ec2c21eb26de11f0a040a3f92f6fddf8bde3ae00024d3c8f0b7ad45c7b7fd",
+      "pixels": [
+        900,
+        1600
+      ],
+      "seconds": 10.01,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 240,
+      "rate": "24000/1001",
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Films / Play",
+        "object_key": "latte-sun-bc3ec2c21eb2.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/latte-sun-1d98816d027b.jpg",
+        "bytes": 44817,
+        "sha256": "1d98816d027b4ff62d7ce2e7cf7baadd8c0e6c05f9fea71cc26807d78674ca98",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Films / first frame",
+          "object_key": "latte-sun-1d98816d027b.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Market Light",
+      "title": "The apple stand",
+      "source_ids": [
+        "9613892"
+      ],
+      "content": "The apple stand",
+      "path": "sisi-programs/apple-day-75d352968984.mp4",
+      "bytes": 2259741,
+      "sha256": "75d352968984166743db01cd2b60898af95738ba3c804a822e371ec165b1fc0a",
+      "pixels": [
+        720,
+        1280
+      ],
+      "seconds": 10.01,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 240,
+      "rate": "24000/1001",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Films / Play",
+        "object_key": "apple-day-75d352968984.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/apple-day-bf65058cc283.jpg",
+        "bytes": 115316,
+        "sha256": "bf65058cc2838ae9b29d9bed0374fa40be48227ad94b00ca0016129855eb03ce",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Films / first frame",
+          "object_key": "apple-day-bf65058cc283.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Between the towers",
+      "source_ids": [
+        "9921093"
+      ],
+      "content": "Between the towers",
+      "path": "sisi-programs/canal-night-154a57f38e1a.mp4",
+      "bytes": 4155731,
+      "sha256": "154a57f38e1a9e072a608cf0f63b3cf2c081148fc0669255992a5d5111ec47f6",
+      "pixels": [
+        720,
+        1280
+      ],
+      "seconds": 16.021,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 480,
+      "rate": "30000/1001",
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Films / Play",
+        "object_key": "canal-night-154a57f38e1a.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/canal-night-87f9a8515cc4.jpg",
+        "bytes": 151137,
+        "sha256": "87f9a8515cc4fece6a28d665db712ac44551c38ca6da9922d0bcf812a1577b30",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Films / first frame",
+          "object_key": "canal-night-87f9a8515cc4.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": false
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Through wet glass",
+      "source_ids": [
+        "9931014"
+      ],
+      "content": "Through wet glass",
+      "path": "sisi-programs/wet-lens-660f484a2e14.mp4",
+      "bytes": 4851903,
+      "sha256": "660f484a2e14e180a6c1146d24bd2b7252825e0c9f3e2b2421e0800232aa5315",
+      "pixels": [
+        720,
+        1280
+      ],
+      "seconds": 13.5,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 405,
+      "rate": "30/1",
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Films / Play",
+        "object_key": "wet-lens-660f484a2e14.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/wet-lens-9dc673f758a0.jpg",
+        "bytes": 102860,
+        "sha256": "9dc673f758a0e1bf1336c66ac0af929931929df6206b2ec43eb5cc6a6188ce8b",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Films / first frame",
+          "object_key": "wet-lens-9dc673f758a0.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Lights along the roof",
+      "source_ids": [
+        "9935080"
+      ],
+      "content": "Lights along the roof",
+      "path": "sisi-programs/roofline-59bc7dc9b670.mp4",
+      "bytes": 5387088,
+      "sha256": "59bc7dc9b670a9d4243ae379344d8e13e6267722127a807755537d29c3962262",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 15.133,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 454,
+      "rate": "30/1",
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Films / Play",
+        "object_key": "roofline-59bc7dc9b670.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/roofline-197ee2546934.jpg",
+        "bytes": 99914,
+        "sha256": "197ee2546934df2092680b14cb04b7eb07cec1a019daa5f13feaa2cdeb1e99f5",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Films / first frame",
+          "object_key": "roofline-197ee2546934.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Amber rails",
+      "source_ids": [
+        "9945634"
+      ],
+      "content": "Amber rails",
+      "path": "sisi-programs/amber-rails-96e8065a08eb.mp4",
+      "bytes": 3720282,
+      "sha256": "96e8065a08eba1229c65402c27a025ba366009423fb208f1024b16d186c00d16",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 10.233,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 307,
+      "rate": "30/1",
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Films / Play",
+        "object_key": "amber-rails-96e8065a08eb.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/amber-rails-b19e5ecf3efb.jpg",
+        "bytes": 131319,
+        "sha256": "b19e5ecf3efb507ecef7f403a31051c2334f380a1a84b87f76e1a3aae1f96078",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Films / first frame",
+          "object_key": "amber-rails-b19e5ecf3efb.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "A storm after dark",
+      "source_ids": [
+        "12518558"
+      ],
+      "content": "A storm after dark",
+      "path": "sisi-programs/evening-storm-5b5ed2c3e771.mp4",
+      "bytes": 24159314,
+      "sha256": "5b5ed2c3e771ac1b5a099cf95dfc89827e32c95db7d1cb6e9a77e2830458bccc",
+      "pixels": [
+        1080,
+        1920
+      ],
+      "seconds": 32.469,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 973,
+      "rate": "30000/1001",
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Films / Play",
+        "object_key": "evening-storm-5b5ed2c3e771.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/evening-storm-4570859ba33d.jpg",
+        "bytes": 145685,
+        "sha256": "4570859ba33d9ef576ceff94933129601d5ff0a8a0dcfb3b1c9153a0c4d9acb2",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Films / first frame",
+          "object_key": "evening-storm-4570859ba33d.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": false
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Red to green",
+      "source_ids": [
+        "12570193"
+      ],
+      "content": "Red to green",
+      "path": "sisi-programs/green-light-b6641e0c7e16.mp4",
+      "bytes": 5490787,
+      "sha256": "b6641e0c7e165e5393ffae2426d2c3a552ab3ab6f95a2eccbd745fa53e0ed232",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 11.989,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 287,
+      "rate": "24000/1001",
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Films / Play",
+        "object_key": "green-light-b6641e0c7e16.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/green-light-59f4d26d53ed.jpg",
+        "bytes": 148732,
+        "sha256": "59f4d26d53ed2c50e6737d0f5cc0ba522bdf0995a07bf383ec1761d9ee09194d",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Films / first frame",
+          "object_key": "green-light-59f4d26d53ed.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": false
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Frame the shadows",
+      "source_ids": [
+        "13633624"
+      ],
+      "content": "Frame the shadows",
+      "path": "sisi-programs/camera-shadows-ec65b9e45231.mp4",
+      "bytes": 4072430,
+      "sha256": "ec65b9e452315dcb201a1d75d7427c1d30331bd0afb250e312812009941ce133",
+      "pixels": [
+        1600,
+        900
+      ],
+      "seconds": 7.509,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 225,
+      "rate": "30000/1001",
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Films / Play",
+        "object_key": "camera-shadows-ec65b9e45231.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/camera-shadows-ace471d9010d.jpg",
+        "bytes": 48088,
+        "sha256": "ace471d9010d0a2985b5b4e50cf7e071034e551afb5fa63cd2a5fb5656ccbf01",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Films / first frame",
+          "object_key": "camera-shadows-ace471d9010d.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Gold junction",
+      "source_ids": [
+        "13655721"
+      ],
+      "content": "Gold junction",
+      "path": "sisi-programs/gold-junction-cf9998b2b1cc.mp4",
+      "bytes": 7575730,
+      "sha256": "cf9998b2b1cc558b6ac1a7641f28691fc2a481ea8d5dad19ca7c264c791818f6",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 20.8,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 520,
+      "rate": "25/1",
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Films / Play",
+        "object_key": "gold-junction-cf9998b2b1cc.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/gold-junction-41031b81b1fe.jpg",
+        "bytes": 92020,
+        "sha256": "41031b81b1fe5cb282d516b8853d3602ef570a9b8dd4f2586d59936229a33be6",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Films / first frame",
+          "object_key": "gold-junction-41031b81b1fe.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "The coral cup",
+      "source_ids": [
+        "13736564"
+      ],
+      "content": "The coral cup",
+      "path": "sisi-programs/coral-cup-3bdf354b0401.mp4",
+      "bytes": 4194489,
+      "sha256": "3bdf354b0401737981ed5dfb66f0d865ed4b04c0203a96bf229d12695da4b3d8",
+      "pixels": [
+        1080,
+        1920
+      ],
+      "seconds": 12.012,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 288,
+      "rate": "24000/1001",
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Films / Play",
+        "object_key": "coral-cup-3bdf354b0401.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/coral-cup-cf1f80abfad8.jpg",
+        "bytes": 82279,
+        "sha256": "cf1f80abfad80fca975bafc3dca36b4cc95d30f2316599cf38fab952ca17084c",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Films / first frame",
+          "object_key": "coral-cup-cf1f80abfad8.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Market Light",
+      "title": "The green aisle",
+      "source_ids": [
+        "15234805"
+      ],
+      "content": "The green aisle",
+      "path": "sisi-programs/vegetable-aisle-47300f21c0b5.mp4",
+      "bytes": 8232892,
+      "sha256": "47300f21c0b5cc13c195f1fc8628deee5d9cd5ab6e2d6a8fcaf5fda8fdb6d9b5",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 21.376,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 513,
+      "rate": "24/1",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Films / Play",
+        "object_key": "vegetable-aisle-47300f21c0b5.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/vegetable-aisle-0a16590499ab.jpg",
+        "bytes": 277373,
+        "sha256": "0a16590499abc7deaed77e43704a8d87100ba966c31f07010b9c2ef246256f7a",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Films / first frame",
+          "object_key": "vegetable-aisle-0a16590499ab.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "A record in white",
+      "source_ids": [
+        "15365453"
+      ],
+      "content": "A record in white",
+      "path": "sisi-programs/white-record-aefa3389e511.mp4",
+      "bytes": 3765562,
+      "sha256": "aefa3389e5117f13a403557da676ac9b8d40bbdd6a0bf9880ab73f119a9ba0ea",
+      "pixels": [
+        900,
+        1600
+      ],
+      "seconds": 15.019,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 450,
+      "rate": "30000/1001",
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Films / Play",
+        "object_key": "white-record-aefa3389e511.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/white-record-71ba7c9d8fca.jpg",
+        "bytes": 30802,
+        "sha256": "71ba7c9d8fca381a709766869a7a811269b1c7c06ade6060413663910a995b8b",
+        "pixels": [
+          648,
+          1152
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Films / first frame",
+          "object_key": "white-record-71ba7c9d8fca.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Crimson sleeves",
+      "source_ids": [
+        "15507822"
+      ],
+      "content": "Crimson sleeves",
+      "path": "sisi-programs/crimson-piano-fd96b2569921.mp4",
+      "bytes": 3527606,
+      "sha256": "fd96b256992100c1b1e91ab64d324b5f69b830a6e933866c6c33e3fcf503673f",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 17.36,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 434,
+      "rate": "25/1",
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Films / Play",
+        "object_key": "crimson-piano-fd96b2569921.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/crimson-piano-4fb1a2492e88.jpg",
+        "bytes": 40268,
+        "sha256": "4fb1a2492e8810f30fe74f707b6c3a7847b31c08c77c4d6cbfe631f5484270a2",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Films / first frame",
+          "object_key": "crimson-piano-4fb1a2492e88.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "A violet umbrella",
+      "source_ids": [
+        "17670342"
+      ],
+      "content": "A violet umbrella",
+      "path": "sisi-programs/violet-cover-6fc7bb6ebade.mp4",
+      "bytes": 2457396,
+      "sha256": "6fc7bb6ebade49232d148935830122df33fc6cd82fc6af69acba056b37d063f0",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 9.12,
+      "codecs": [
+        "h264"
+      ],
+      "frames": 228,
+      "rate": "25/1",
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Films / Play",
+        "object_key": "violet-cover-6fc7bb6ebade.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "sisi-programs/violet-cover-50bc478c7fd4.jpg",
+        "bytes": 110976,
+        "sha256": "50bc478c7fd4cd29efba7ac65de67384ded9888c56b612f76099b8aef7f9244e",
+        "pixels": [
+          1152,
+          648
+        ],
+        "delivery": {
+          "room": "rain-letters",
+          "use": "Rooms / Films / first frame",
+          "object_key": "violet-cover-50bc478c7fd4.jpg",
+          "bucket": "sisi-programs"
+        }
+      },
+      "silent": true
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Jade signs",
+      "source_ids": [
+        "2816903"
+      ],
+      "content": "Jade signs · #0CE6BD",
+      "path": "sisi-programs/neon-jade-ac677417684c.jpg",
+      "bytes": 231463,
+      "sha256": "ac677417684c323cbf77407891f1d4a92eeeee8a8e3dc0a67bbf426dcbfbbdcd",
+      "pixels": [
+        1440,
+        880
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "neon-jade-ac677417684c.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        55,
+        10
+      ]
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Sign flare",
+      "source_ids": [
+        "3526965"
+      ],
+      "content": "Sign flare · #FF875B",
+      "path": "sisi-programs/sign-flare-4df41450bd07.jpg",
+      "bytes": 162733,
+      "sha256": "4df41450bd07015b81c4dc54c75e9f704c033087112d99e30a9469e1ccf215e9",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "sign-flare-4df41450bd07.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        96,
+        108
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Window moss",
+      "source_ids": [
+        "4350190"
+      ],
+      "content": "Window moss · #606858",
+      "path": "sisi-programs/cafe-shadow-fee08a1ef400.jpg",
+      "bytes": 184029,
+      "sha256": "fee08a1ef4002da11d8b0fe58d0130db0a8dd74646a55391d5fd84561d4e5f52",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "cafe-shadow-fee08a1ef400.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        93,
+        18
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Through the steam",
+      "source_ids": [
+        "4581495"
+      ],
+      "content": "Through the steam · #E1D1C9",
+      "path": "sisi-programs/frosted-cup-1662241e024f.jpg",
+      "bytes": 198031,
+      "sha256": "1662241e024f15c233310f73115262c9dc0eefca953cdc0f39c70db82fc59049",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "frosted-cup-1662241e024f.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        83,
+        27
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Blue turntable",
+      "source_ids": [
+        "5657556"
+      ],
+      "content": "Blue turntable · #0253F6",
+      "path": "sisi-programs/blue-deck-e3abe60cd972.jpg",
+      "bytes": 89779,
+      "sha256": "e3abe60cd972ff16ad46fb5e83670f72ce15f634873fb3f20f0938bac5a4ac1e",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "blue-deck-e3abe60cd972.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        123,
+        31
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Red signal",
+      "source_ids": [
+        "6450740"
+      ],
+      "content": "Red signal · #D9371C",
+      "path": "sisi-programs/rainy-signal-35eb6afa3d29.jpg",
+      "bytes": 141846,
+      "sha256": "35eb6afa3d29703320d18daa190d089c6773a45f50fc72fcb912fc4c2b60ae17",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "rainy-signal-35eb6afa3d29.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        63,
+        38
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Golden label",
+      "source_ids": [
+        "6571015"
+      ],
+      "content": "Golden label · #FDD443",
+      "path": "sisi-programs/vinyl-label-c28ca1fa67a8.jpg",
+      "bytes": 102616,
+      "sha256": "c28ca1fa67a817ff210cdab0e81de84c5073ce1943682e62870562ed031a60a8",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "vinyl-label-c28ca1fa67a8.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        66,
+        49
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Petal cart",
+      "source_ids": [
+        "6713214"
+      ],
+      "content": "Petal cart · #EF7986",
+      "path": "sisi-programs/rose-cart-497ed057a9c8.jpg",
+      "bytes": 311418,
+      "sha256": "497ed057a9c8b46aadf289a34b38be90f9c1ef431b5adae8fc57d468fdc97802",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "rose-cart-497ed057a9c8.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        66,
+        36
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Ice beam",
+      "source_ids": [
+        "7715760"
+      ],
+      "content": "Ice beam · #94D0DF",
+      "path": "sisi-programs/spot-blue-034b52b8bd34.jpg",
+      "bytes": 132998,
+      "sha256": "034b52b8bd34a11e24521505620c01a3fc48c5e71d3896797c5482aa9cfd4eda",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "spot-blue-034b52b8bd34.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        69,
+        133
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Coral stems",
+      "source_ids": [
+        "8180489"
+      ],
+      "content": "Coral stems · #E96643",
+      "path": "sisi-programs/coral-stems-34a1cacb3e2c.jpg",
+      "bytes": 269811,
+      "sha256": "34a1cacb3e2c73fbade1eacfe745cbf6d3b080fbb41357b72aa31abee63a4953",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "coral-stems-34a1cacb3e2c.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        1,
+        68
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Ruby fruit",
+      "source_ids": [
+        "8426380"
+      ],
+      "content": "Ruby fruit · #C83720",
+      "path": "sisi-programs/ruby-fruit-5e217373bae7.jpg",
+      "bytes": 188056,
+      "sha256": "5e217373bae765be1425d041f963b99d44865b12830933a8687a7456c9f6d379",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "ruby-fruit-5e217373bae7.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        85,
+        82
+      ]
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Mint halo",
+      "source_ids": [
+        "8451501"
+      ],
+      "content": "Mint halo · #9EE6E5",
+      "path": "sisi-programs/mist-halo-e1a04a7a8670.jpg",
+      "bytes": 82127,
+      "sha256": "e1a04a7a8670a815c1aae261511528f0ffd6641bc6c76e3d815501021f05994b",
+      "pixels": [
+        1000,
+        1250
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "mist-halo-e1a04a7a8670.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        118,
+        109
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Bottle green",
+      "source_ids": [
+        "9586608"
+      ],
+      "content": "Bottle green · #2C4E49",
+      "path": "sisi-programs/forest-deck-354fda0c12d4.jpg",
+      "bytes": 200888,
+      "sha256": "354fda0c12d4091804c3a59dc4b502aa139be2ca670a55a3f7ec5b325b0d0b4f",
+      "pixels": [
+        1440,
+        955
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "forest-deck-354fda0c12d4.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        69,
+        98
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Maple leaf",
+      "source_ids": [
+        "9634180"
+      ],
+      "content": "Maple leaf · #CD8A20",
+      "path": "sisi-programs/falling-maple-576aa15b8d30.jpg",
+      "bytes": 200274,
+      "sha256": "576aa15b8d3016c1c67a68c03270993ae265ec8c8d1b018a613df7b6a5350be1",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "falling-maple-576aa15b8d30.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        108,
+        54
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Warm pages",
+      "source_ids": [
+        "10568962"
+      ],
+      "content": "Warm pages · #F3E2D2",
+      "path": "sisi-programs/rain-paper-707666e22888.jpg",
+      "bytes": 133976,
+      "sha256": "707666e22888ade41b301f5c407f4641d8855ced29e8afa46bd76bff9d876ac1",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "rain-paper-707666e22888.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        107,
+        22
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Purple haze",
+      "source_ids": [
+        "13388890"
+      ],
+      "content": "Purple haze · #726595",
+      "path": "sisi-programs/violet-string-5400627d1c95.jpg",
+      "bytes": 88188,
+      "sha256": "5400627d1c953fc46e674d35884b0d0b6b2f013c8f86cdb71b5962e9dfb87908",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "violet-string-5400627d1c95.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        84,
+        45
+      ]
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Electric lime",
+      "source_ids": [
+        "14749693"
+      ],
+      "content": "Electric lime · #E4EF6B",
+      "path": "sisi-programs/lens-lime-b2c21f44a413.jpg",
+      "bytes": 145120,
+      "sha256": "b2c21f44a413121d5763a1c331c545eab9ff976a034f147c36e6809b61ef24ab",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "lens-lime-b2c21f44a413.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        64,
+        41
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Pink bag",
+      "source_ids": [
+        "16626217"
+      ],
+      "content": "Pink bag · #E47C6D",
+      "path": "sisi-programs/rain-blush-e256f9d5cbb3.jpg",
+      "bytes": 324380,
+      "sha256": "e256f9d5cbb39abc935dfb546b9e8f32763e4da67ff362803ad881ab93453fd6",
+      "pixels": [
+        1000,
+        1333
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "rain-blush-e256f9d5cbb3.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        2,
+        16
+      ]
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Counter light",
+      "source_ids": [
+        "17438116"
+      ],
+      "content": "Counter light · #E19A40",
+      "path": "sisi-programs/counter-lamp-2da2783d183a.jpg",
+      "bytes": 130698,
+      "sha256": "2da2783d183ac49db57d16134593701f623c2602d67679b0ada9adca00fe1991",
+      "pixels": [
+        1000,
+        1499
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "counter-lamp-2da2783d183a.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        29,
+        92
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Red bouquets",
+      "source_ids": [
+        "17793310"
+      ],
+      "content": "Red bouquets · #D9482C",
+      "path": "sisi-programs/tulip-red-ad0e79136270.jpg",
+      "bytes": 207235,
+      "sha256": "ad0e79136270c114cf440c3171b37c591609a75d2190958b7a9537ae2614c978",
+      "pixels": [
+        1000,
+        1333
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "tulip-red-ad0e79136270.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        18,
+        101
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Lemon disc",
+      "source_ids": [
+        "18125955"
+      ],
+      "content": "Lemon disc · #D9C131",
+      "path": "sisi-programs/yellow-record-7cae8eb67d06.jpg",
+      "bytes": 136089,
+      "sha256": "7cae8eb67d06555d5b24eed90ef0d932922f2ba046588ad787c2294bb025c789",
+      "pixels": [
+        1000,
+        1250
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "yellow-record-7cae8eb67d06.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        64,
+        75
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Forest stall",
+      "source_ids": [
+        "20202151"
+      ],
+      "content": "Forest stall · #3B5640",
+      "path": "sisi-programs/flower-shop-510d9fd52065.jpg",
+      "bytes": 268397,
+      "sha256": "510d9fd5206501d4172022c27a3fd6c9ede02efb46c6d50261c4f9aaf221eb6b",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "flower-shop-510d9fd52065.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        38,
+        0
+      ]
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Amber glow",
+      "source_ids": [
+        "20240833"
+      ],
+      "content": "Amber glow · #EDB33A",
+      "path": "sisi-programs/amber-camera-e67020fb4036.jpg",
+      "bytes": 209804,
+      "sha256": "e67020fb403675e54c33952259cd52aeb92f4271292cb6973a5cda9f239f8afd",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "amber-camera-e67020fb4036.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        29,
+        136
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Peach petals",
+      "source_ids": [
+        "20451420"
+      ],
+      "content": "Peach petals · #FAE1B4",
+      "path": "sisi-programs/pale-flower-1bbac1681f52.jpg",
+      "bytes": 245888,
+      "sha256": "1bbac1681f5243f7bf561ae2eb84d05452356f29b0e5f336694d8b69ed46bcd9",
+      "pixels": [
+        1440,
+        961
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "pale-flower-1bbac1681f52.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        116,
+        39
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Rainy blue",
+      "source_ids": [
+        "21759104"
+      ],
+      "content": "Rainy blue · #518BC0",
+      "path": "sisi-programs/sign-blue-749da44355a2.jpg",
+      "bytes": 296715,
+      "sha256": "749da44355a2a77ded30ee4775e5ab8c640d8637215504b0d2c7840aa20c96f7",
+      "pixels": [
+        1440,
+        965
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "sign-blue-749da44355a2.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        46,
+        73
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Soft spotlight",
+      "source_ids": [
+        "26804147"
+      ],
+      "content": "Soft spotlight · #F89C73",
+      "path": "sisi-programs/stage-halo-6e4e471286fc.jpg",
+      "bytes": 110316,
+      "sha256": "6e4e471286fcbdf785084d9857a594d151bfa0722be2ed443e325453feb3e4d5",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "stage-halo-6e4e471286fc.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        43,
+        30
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Aqua pack",
+      "source_ids": [
+        "27020827"
+      ],
+      "content": "Aqua pack · #39A3B7",
+      "path": "sisi-programs/market-aqua-b74266566808.jpg",
+      "bytes": 312318,
+      "sha256": "b7426656680851d269a9e967d0f13dcd61fcbe32f2dbcb4bc8f3bcedd03fcb35",
+      "pixels": [
+        1440,
+        962
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "market-aqua-b74266566808.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        114,
+        55
+      ]
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Rose reflection",
+      "source_ids": [
+        "28965748"
+      ],
+      "content": "Rose reflection · #F99586",
+      "path": "sisi-programs/glass-rose-a62856ae67b6.jpg",
+      "bytes": 146674,
+      "sha256": "a62856ae67b6a2498f97e3aa12f585339ed03d230117dd8852deb057fdcae502",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "glass-rose-a62856ae67b6.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        83,
+        10
+      ]
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Blue jacket",
+      "source_ids": [
+        "30122548"
+      ],
+      "content": "Blue jacket · #466183",
+      "path": "sisi-programs/street-denim-cf9df6cc01a9.jpg",
+      "bytes": 147953,
+      "sha256": "cf9df6cc01a91d4a44e73a9ebe890b49107a1500a96d2562aa8e86e3960b2712",
+      "pixels": [
+        1000,
+        1328
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "street-denim-cf9df6cc01a9.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        117,
+        37
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Grapevine",
+      "source_ids": [
+        "30505135"
+      ],
+      "content": "Grapevine · #8CC958",
+      "path": "sisi-programs/grape-row-8ef7831c650b.jpg",
+      "bytes": 432116,
+      "sha256": "8ef7831c650b4b58c57232f5138070566637599a507f3c2fc92a3f2dbbc6aff7",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "grape-row-8ef7831c650b.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        78,
+        130
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Cherry wood",
+      "source_ids": [
+        "30729172"
+      ],
+      "content": "Cherry wood · #9B481A",
+      "path": "sisi-programs/cherry-body-1e19ac1e4991.jpg",
+      "bytes": 187570,
+      "sha256": "1e19ac1e4991f7ec6048742d7e22e1e80cc8710e3420545dc4f8c6825e090c09",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "cherry-body-1e19ac1e4991.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        42,
+        95
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Taxi green",
+      "source_ids": [
+        "31118383"
+      ],
+      "content": "Taxi green · #038E9D",
+      "path": "sisi-programs/taxi-green-f6ff71753583.jpg",
+      "bytes": 376847,
+      "sha256": "f6ff7175358313e17a94a16e1850d45cee689c2f0a7ca257146ba40fbaf5bcde",
+      "pixels": [
+        1000,
+        1250
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "taxi-green-f6ff71753583.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        110,
+        62
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Lilac mist",
+      "source_ids": [
+        "31583258"
+      ],
+      "content": "Lilac mist · #A89FB3",
+      "path": "sisi-programs/rain-canopy-9546045c6521.jpg",
+      "bytes": 374580,
+      "sha256": "9546045c6521ea2a422cae41d9efd8e7e9a06248f944d2ac466c8b5ed15454ad",
+      "pixels": [
+        1000,
+        1777
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "rain-canopy-9546045c6521.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        115,
+        61
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Tulip yellow",
+      "source_ids": [
+        "32027599"
+      ],
+      "content": "Tulip yellow · #FFCB34",
+      "path": "sisi-programs/yellow-tulips-c64d5e59b4ad.jpg",
+      "bytes": 134961,
+      "sha256": "c64d5e59b4ad2856ef11501cb9c4ef4aceb096ba5fe7a64f5e07ab36da8f1616",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "yellow-tulips-c64d5e59b4ad.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        80,
+        86
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Amber burst",
+      "source_ids": [
+        "32248069"
+      ],
+      "content": "Amber burst · #D89813",
+      "path": "sisi-programs/guitar-sun-878c929a2b92.jpg",
+      "bytes": 143022,
+      "sha256": "878c929a2b929d86cb02c8a7a1e0a458bdbb1ef4df2e419d13ebf291d37f1da4",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "guitar-sun-878c929a2b92.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        31,
+        98
+      ]
+    },
+    {
+      "topic": "Rain Letters",
+      "title": "Plum cloth",
+      "source_ids": [
+        "33800703"
+      ],
+      "content": "Plum cloth · #6D2437",
+      "path": "sisi-programs/plum-coffee-2a2d6e07bf78.jpg",
+      "bytes": 140178,
+      "sha256": "2a2d6e07bf78d6d7936f397ca50f7df6b56af0324e5f09ae04d122fceff8ab88",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "plum-coffee-2a2d6e07bf78.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        21,
+        77
+      ]
+    },
+    {
+      "topic": "Market Light",
+      "title": "Lemon row",
+      "source_ids": [
+        "34662000"
+      ],
+      "content": "Lemon row · #E2D678",
+      "path": "sisi-programs/lemon-row-8c9ea32e22e8.jpg",
+      "bytes": 221599,
+      "sha256": "8c9ea32e22e808bd429c1056c7572d7ff8a5cec3f7aa30a189d6be78692f3352",
+      "pixels": [
+        1440,
+        960
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "lemon-row-8c9ea32e22e8.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        52,
+        29
+      ]
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Scarlet circle",
+      "source_ids": [
+        "34706665"
+      ],
+      "content": "Scarlet circle · #D11225",
+      "path": "sisi-programs/flag-red-be58e7fddf4a.jpg",
+      "bytes": 84974,
+      "sha256": "be58e7fddf4af8418f6a38ecfdd63b56646b389d94d19421c4136311072c9198",
+      "pixels": [
+        1000,
+        1498
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "flag-red-be58e7fddf4a.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        52,
+        96
+      ]
+    },
+    {
+      "topic": "Vinyl Club",
+      "title": "Red vinyl",
+      "source_ids": [
+        "36092409"
+      ],
+      "content": "Red vinyl · #CC0919",
+      "path": "sisi-programs/red-record-30d9000d3749.jpg",
+      "bytes": 99510,
+      "sha256": "30d9000d3749eca052a05350a20d0f517c1db5b2261123d1f56dfc5dd069e110",
+      "pixels": [
+        1000,
+        1500
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "red-record-30d9000d3749.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        0,
+        125
+      ]
+    },
+    {
+      "topic": "Blue Hour",
+      "title": "Violet alley",
+      "source_ids": [
+        "37518960"
+      ],
+      "content": "Violet alley · #9E32F9",
+      "path": "sisi-programs/purple-crossing-b2c235038e0b.jpg",
+      "bytes": 397092,
+      "sha256": "b2c235038e0bd4d7650a4bba6844530da62b6826041e8a064d70ccf1a1cd3d1f",
+      "pixels": [
+        1440,
+        961
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Colors / Find or invite",
+        "object_key": "purple-crossing-b2c235038e0b.jpg",
+        "bucket": "sisi-programs"
+      },
+      "sample_center_crop_132x140": [
+        30,
+        6
+      ]
     }
   ],
   "objects": [
@@ -1037,7 +3427,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "after-hours-studio-a5ff98662251.jpg",
-      "read_at_utc": "2026-12-17T06:32:06+00:00",
+      "read_at_utc": "2026-12-17T07:58:29+00:00",
       "sha256": "a5ff98662251f1384b84cffda7a4edb18363c066109d793cb7de28babd832dab"
     },
     {
@@ -1047,8 +3437,55 @@
       "http_status": 200,
       "path": "after-hours-studio-b2654aaa1d8c.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:53+00:00",
+      "read_at_utc": "2026-12-17T07:58:31+00:00",
       "sha256": "b2654aaa1d8c630c7f2b8f3d41ff12b21b4257f8acb3aaa3e2b40e3870fcbc21"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 209804,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "amber-camera-e67020fb4036.jpg",
+      "read_at_utc": "2026-12-17T08:02:11+00:00",
+      "sha256": "e67020fb403675e54c33952259cd52aeb92f4271292cb6973a5cda9f239f8afd"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3720282,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "amber-rails-96e8065a08eb.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:29+00:00",
+      "sha256": "96e8065a08eba1229c65402c27a025ba366009423fb208f1024b16d186c00d16"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 131319,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "amber-rails-b19e5ecf3efb.jpg",
+      "read_at_utc": "2026-12-17T08:01:55+00:00",
+      "sha256": "b19e5ecf3efb507ecef7f403a31051c2334f380a1a84b87f76e1a3aae1f96078"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 2259741,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "apple-day-75d352968984.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:25+00:00",
+      "sha256": "75d352968984166743db01cd2b60898af95738ba3c804a822e371ec165b1fc0a"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 115316,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "apple-day-bf65058cc283.jpg",
+      "read_at_utc": "2026-12-17T08:01:53+00:00",
+      "sha256": "bf65058cc2838ae9b29d9bed0374fa40be48227ad94b00ca0016129855eb03ce"
     },
     {
       "bucket": "sisi-programs",
@@ -1056,7 +3493,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "at-the-turntable-70be824a41b1.jpg",
-      "read_at_utc": "2026-12-17T06:32:07+00:00",
+      "read_at_utc": "2026-12-17T07:58:29+00:00",
       "sha256": "70be824a41b15de6424c9c1526c13ecb612ec57373182e99f54de6b4a6f6af4e"
     },
     {
@@ -1066,17 +3503,26 @@
       "http_status": 200,
       "path": "at-the-turntable-c7042f11a658.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:52+00:00",
+      "read_at_utc": "2026-12-17T07:58:37+00:00",
       "sha256": "c7042f11a65885bd3e64d249764c5050697da02d5c5f649a9624219710f7f24f"
     },
     {
       "bucket": "sisi-programs",
-      "bytes": 50423,
+      "bytes": 190535,
       "content_type": "image/jpeg",
       "http_status": 200,
-      "path": "blue-hour-aa88507ef810.jpg",
-      "read_at_utc": "2026-12-17T06:32:02+00:00",
-      "sha256": "aa88507ef810f087edb9b56d065f94d73c8a5020c24054d45d47d14c8ac1819d"
+      "path": "blue-bokeh-e8e5118410bb.jpg",
+      "read_at_utc": "2026-12-17T07:58:45+00:00",
+      "sha256": "e8e5118410bb408d2c05df261212fff044c748f13d7042de53f7feae90d35206"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 89779,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "blue-deck-e3abe60cd972.jpg",
+      "read_at_utc": "2026-12-17T08:02:01+00:00",
+      "sha256": "e3abe60cd972ff16ad46fb5e83670f72ce15f634873fb3f20f0938bac5a4ac1e"
     },
     {
       "bucket": "sisi-programs",
@@ -1085,8 +3531,73 @@
       "http_status": 200,
       "path": "blue-hour-51f8b8b7c527.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:32:09+00:00",
+      "read_at_utc": "2026-12-17T07:58:38+00:00",
       "sha256": "51f8b8b7c527974ecaa533f79c30a8d29999c330e1fdf5b87ca75c511969ebc2"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 50423,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "blue-hour-aa88507ef810.jpg",
+      "read_at_utc": "2026-12-17T07:58:29+00:00",
+      "sha256": "aa88507ef810f087edb9b56d065f94d73c8a5020c24054d45d47d14c8ac1819d"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 184029,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "cafe-shadow-fee08a1ef400.jpg",
+      "read_at_utc": "2026-12-17T08:02:02+00:00",
+      "sha256": "fee08a1ef4002da11d8b0fe58d0130db0a8dd74646a55391d5fd84561d4e5f52"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 48088,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "camera-shadows-ace471d9010d.jpg",
+      "read_at_utc": "2026-12-17T08:01:57+00:00",
+      "sha256": "ace471d9010d0a2985b5b4e50cf7e071034e551afb5fa63cd2a5fb5656ccbf01"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4072430,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "camera-shadows-ec65b9e45231.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:31+00:00",
+      "sha256": "ec65b9e452315dcb201a1d75d7427c1d30331bd0afb250e312812009941ce133"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4155731,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "canal-night-154a57f38e1a.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:26+00:00",
+      "sha256": "154a57f38e1a9e072a608cf0f63b3cf2c081148fc0669255992a5d5111ec47f6"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 151137,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "canal-night-87f9a8515cc4.jpg",
+      "read_at_utc": "2026-12-17T08:01:54+00:00",
+      "sha256": "87f9a8515cc4fece6a28d665db712ac44551c38ca6da9922d0bcf812a1577b30"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 187570,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "cherry-body-1e19ac1e4991.jpg",
+      "read_at_utc": "2026-12-17T08:02:16+00:00",
+      "sha256": "1e19ac1e4991f7ec6048742d7e22e1e80cc8710e3420545dc4f8c6825e090c09"
     },
     {
       "bucket": "sisi-programs",
@@ -1094,17 +3605,56 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "choosing-citrus-2513683e745b.jpg",
-      "read_at_utc": "2026-12-17T06:32:13+00:00",
+      "read_at_utc": "2026-12-17T07:58:30+00:00",
       "sha256": "2513683e745b50939224144a327c3b7b8c9afc1640c99be0f14d0bdcf79e729c"
     },
     {
       "bucket": "sisi-programs",
-      "bytes": 202192,
+      "bytes": 6951092,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "city-current-468387aae85d.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:21+00:00",
+      "sha256": "468387aae85de4c82e186bc1e18765ae254c2d39d8f5306f3ef236bb7ecbe34e"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 160438,
       "content_type": "image/jpeg",
       "http_status": 200,
-      "path": "coffee-for-two-17b0b3621772.jpg",
-      "read_at_utc": "2026-12-17T06:32:04+00:00",
-      "sha256": "17b0b36217720fca7b3e0412ec6fa60d234013eabe2dca4426835932de88e8ad"
+      "path": "city-current-68063ca20b7a.jpg",
+      "read_at_utc": "2026-12-17T08:01:46+00:00",
+      "sha256": "68063ca20b7a3d0e2398a55a61ef355b47c9642efa9e460d77545fc7b71b7e94"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 57053,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "clear-canopy-41452d57ef54.jpg",
+      "read_at_utc": "2026-12-17T08:01:46+00:00",
+      "sha256": "41452d57ef543b0516d161313a0b1eda48af3bd445a291fe57957cbf3a3280b0"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 7438884,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "clear-canopy-9337a2ccf77b.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:20+00:00",
+      "sha256": "9337a2ccf77b7e13c0af057667a9de4c590ef90744c59d2bbbd066e07f2d9bbc"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 2671232,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "closing-time-b96e50a9d72c.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:58:47+00:00",
+      "sha256": "b96e50a9d72c662e8041b35b10c04e309508d592dc4d69485c40d79081516572"
     },
     {
       "bucket": "sisi-programs",
@@ -1113,8 +3663,288 @@
       "http_status": 200,
       "path": "coffee-for-two-13e0e2bf120a.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:56+00:00",
+      "read_at_utc": "2026-12-17T07:58:33+00:00",
       "sha256": "13e0e2bf120a9d0239bac1b693cd4ccd79ee52707edffc95f2b9b07763d013c6"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 202192,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "coffee-for-two-17b0b3621772.jpg",
+      "read_at_utc": "2026-12-17T07:58:30+00:00",
+      "sha256": "17b0b36217720fca7b3e0412ec6fa60d234013eabe2dca4426835932de88e8ad"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4194489,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "coral-cup-3bdf354b0401.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:32+00:00",
+      "sha256": "3bdf354b0401737981ed5dfb66f0d865ed4b04c0203a96bf229d12695da4b3d8"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 82279,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "coral-cup-cf1f80abfad8.jpg",
+      "read_at_utc": "2026-12-17T08:01:58+00:00",
+      "sha256": "cf1f80abfad80fca975bafc3dca36b4cc95d30f2316599cf38fab952ca17084c"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 269811,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "coral-stems-34a1cacb3e2c.jpg",
+      "read_at_utc": "2026-12-17T08:02:05+00:00",
+      "sha256": "34a1cacb3e2c73fbade1eacfe745cbf6d3b080fbb41357b72aa31abee63a4953"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 130698,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "counter-lamp-2da2783d183a.jpg",
+      "read_at_utc": "2026-12-17T08:02:10+00:00",
+      "sha256": "2da2783d183ac49db57d16134593701f623c2602d67679b0ada9adca00fe1991"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 40268,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "crimson-piano-4fb1a2492e88.jpg",
+      "read_at_utc": "2026-12-17T08:01:59+00:00",
+      "sha256": "4fb1a2492e8810f30fe74f707b6c3a7847b31c08c77c4d6cbfe631f5484270a2"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3527606,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "crimson-piano-fd96b2569921.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:34+00:00",
+      "sha256": "fd96b256992100c1b1e91ab64d324b5f69b830a6e933866c6c33e3fcf503673f"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 6314244,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "cue-mix-0b9fa9f3620b.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:30+00:00",
+      "sha256": "0b9fa9f3620b7e6e7158ae25faa895552c5097e42c43e991ba8576aea373cdd4"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 93712,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "cue-mix-c13a735cd918.jpg",
+      "read_at_utc": "2026-12-17T08:01:52+00:00",
+      "sha256": "c13a735cd9185bae82723ed0793cb9d32a7f9955ee2c4a59144b825f118b6cef"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 6072059,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "dial-shift-52044ef4e1e8.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:02:25+00:00",
+      "sha256": "52044ef4e1e8d07afc771917038d07b9ac11378d5305c32491c6cdf01297d3b9"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 110797,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "dial-shift-65833071424f.jpg",
+      "read_at_utc": "2026-12-17T08:01:52+00:00",
+      "sha256": "65833071424f96a34d69f4c7d9cefc58a450a987ada4fd70b6fc1290f5d4a5dd"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3669385,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "dj-night-8e1f05fd050f.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:04:39+00:00",
+      "sha256": "8e1f05fd050f7de8d94fbf9a4138a0ebf02c74b984762a7ab0602beb423fe7d6"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 61816,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "dj-night-9322d7562037.jpg",
+      "read_at_utc": "2026-12-17T08:01:48+00:00",
+      "sha256": "9322d75620378f79df16e08f8b55c17901d0396d4100344c68421c55fe6c39fd"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 23928686,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "evening-chorus-b8c4a4af6771.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:59:10+00:00",
+      "sha256": "b8c4a4af67713914af178bed3370d1bc15fdf3edaaca60b1bd0d6f3ac953d911"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 133544,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "evening-chorus-b90b4fb260bd.jpg",
+      "read_at_utc": "2026-12-17T07:58:46+00:00",
+      "sha256": "b90b4fb260bd92d0054cdef9238553a649b4b0b97b88b1d8d0e3058dd5e2bc3d"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 145685,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "evening-storm-4570859ba33d.jpg",
+      "read_at_utc": "2026-12-17T08:01:55+00:00",
+      "sha256": "4570859ba33d9ef576ceff94933129601d5ff0a8a0dcfb3b1c9153a0c4d9acb2"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 24159314,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "evening-storm-5b5ed2c3e771.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:06:45+00:00",
+      "sha256": "5b5ed2c3e771ac1b5a099cf95dfc89827e32c95db7d1cb6e9a77e2830458bccc"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 200274,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "falling-maple-576aa15b8d30.jpg",
+      "read_at_utc": "2026-12-17T08:02:07+00:00",
+      "sha256": "576aa15b8d3016c1c67a68c03270993ae265ec8c8d1b018a613df7b6a5350be1"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 84974,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "flag-red-be58e7fddf4a.jpg",
+      "read_at_utc": "2026-12-17T08:02:18+00:00",
+      "sha256": "be58e7fddf4af8418f6a38ecfdd63b56646b389d94d19421c4136311072c9198"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 2900581,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "flower-buckets-a1a6acabbea2.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:04:37+00:00",
+      "sha256": "a1a6acabbea25b4ba304133c97c22039dc19320162cbfb9196f862af3a92a789"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 170870,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "flower-buckets-af587dfb0606.jpg",
+      "read_at_utc": "2026-12-17T08:01:45+00:00",
+      "sha256": "af587dfb0606a8423073b2bd7378322e39329923ba6179cf90b3d4acb0451968"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 268397,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "flower-shop-510d9fd52065.jpg",
+      "read_at_utc": "2026-12-17T08:02:11+00:00",
+      "sha256": "510d9fd5206501d4172022c27a3fd6c9ede02efb46c6d50261c4f9aaf221eb6b"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 200888,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "forest-deck-354fda0c12d4.jpg",
+      "read_at_utc": "2026-12-17T08:02:05+00:00",
+      "sha256": "354fda0c12d4091804c3a59dc4b502aa139be2ca670a55a3f7ec5b325b0d0b4f"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 198031,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "frosted-cup-1662241e024f.jpg",
+      "read_at_utc": "2026-12-17T08:02:02+00:00",
+      "sha256": "1662241e024f15c233310f73115262c9dc0eefca953cdc0f39c70db82fc59049"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 146674,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "glass-rose-a62856ae67b6.jpg",
+      "read_at_utc": "2026-12-17T08:02:14+00:00",
+      "sha256": "a62856ae67b6a2498f97e3aa12f585339ed03d230117dd8852deb057fdcae502"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 92020,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "gold-junction-41031b81b1fe.jpg",
+      "read_at_utc": "2026-12-17T08:01:57+00:00",
+      "sha256": "41031b81b1fe5cb282d516b8853d3602ef570a9b8dd4f2586d59936229a33be6"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 7575730,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "gold-junction-cf9998b2b1cc.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:04:55+00:00",
+      "sha256": "cf9998b2b1cc558b6ac1a7641f28691fc2a481ea8d5dad19ca7c264c791818f6"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 432116,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "grape-row-8ef7831c650b.jpg",
+      "read_at_utc": "2026-12-17T08:02:15+00:00",
+      "sha256": "8ef7831c650b4b58c57232f5138070566637599a507f3c2fc92a3f2dbbc6aff7"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 148732,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "green-light-59f4d26d53ed.jpg",
+      "read_at_utc": "2026-12-17T08:01:56+00:00",
+      "sha256": "59f4d26d53ed2c50e6737d0f5cc0ba522bdf0995a07bf383ec1761d9ee09194d"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 5490787,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "green-light-b6641e0c7e16.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:04:45+00:00",
+      "sha256": "b6641e0c7e165e5393ffae2426d2c3a552ab3ab6f95a2eccbd745fa53e0ed232"
     },
     {
       "bucket": "sisi-programs",
@@ -1122,7 +3952,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "guitar-at-home-1a5b04a84ecc.jpg",
-      "read_at_utc": "2026-12-17T06:32:09+00:00",
+      "read_at_utc": "2026-12-17T07:58:32+00:00",
       "sha256": "1a5b04a84ecc82dafbb15f0eeac5a90cdcf54ab4cb1368cdac113b5754a05767"
     },
     {
@@ -1132,8 +3962,55 @@
       "http_status": 200,
       "path": "guitar-at-home-1c7569364d6e.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:51+00:00",
+      "read_at_utc": "2026-12-17T07:58:38+00:00",
       "sha256": "1c7569364d6ea7a31ddea0a18c6bfd068b10d14862b1e10673d1fe3c8ea1c2b3"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 143022,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "guitar-sun-878c929a2b92.jpg",
+      "read_at_utc": "2026-12-17T08:02:16+00:00",
+      "sha256": "878c929a2b929d86cb02c8a7a1e0a458bdbb1ef4df2e419d13ebf291d37f1da4"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 213500,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "honey-guitar-c9000ee4021f.jpg",
+      "read_at_utc": "2026-12-17T07:58:47+00:00",
+      "sha256": "c9000ee4021fb345171b58a896ebd205b767d17b3e54fbeaf5b4fafe4ad458ee"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3219771,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "ivory-hands-1a1463f59b47.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:04:41+00:00",
+      "sha256": "1a1463f59b4718e4f43ebf9f1ab97c05d83e19102ae821c938cbabb22334d610"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 110906,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "ivory-hands-871a56e543db.jpg",
+      "read_at_utc": "2026-12-17T08:01:50+00:00",
+      "sha256": "871a56e543db6f86b9ee4ad520b0d0d05c4130aa8b522ce4683221836523052a"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 33131891,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "kelowna-rain-8f29a3512d3a.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:59:01+00:00",
+      "sha256": "8f29a3512d3a5e184c32197e078d1dfd106868a75b207e3a129452760530b9c0"
     },
     {
       "bucket": "sisi-programs",
@@ -1141,8 +4018,45 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "late-night-mic-8c708b469c45.jpg",
-      "read_at_utc": "2026-12-17T06:32:13+00:00",
+      "read_at_utc": "2026-12-17T07:58:32+00:00",
       "sha256": "8c708b469c450e613a373b153aec4573bd64468102408198997239ad44df8c21"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 44817,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "latte-sun-1d98816d027b.jpg",
+      "read_at_utc": "2026-12-17T08:01:51+00:00",
+      "sha256": "1d98816d027b4ff62d7ce2e7cf7baadd8c0e6c05f9fea71cc26807d78674ca98"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3567613,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "latte-sun-bc3ec2c21eb2.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:04:42+00:00",
+      "sha256": "bc3ec2c21eb26de11f0a040a3f92f6fddf8bde3ae00024d3c8f0b7ad45c7b7fd"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 221599,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "lemon-row-8c9ea32e22e8.jpg",
+      "read_at_utc": "2026-12-17T08:02:18+00:00",
+      "sha256": "8c9ea32e22e808bd429c1056c7572d7ff8a5cec3f7aa30a189d6be78692f3352"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 145120,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "lens-lime-b2c21f44a413.jpg",
+      "read_at_utc": "2026-12-17T08:02:08+00:00",
+      "sha256": "b2c21f44a413121d5763a1c331c545eab9ff976a034f147c36e6809b61ef24ab"
     },
     {
       "bucket": "sisi-programs",
@@ -1150,7 +4064,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "living-room-4a06cdbba569.jpg",
-      "read_at_utc": "2026-12-17T06:32:07+00:00",
+      "read_at_utc": "2026-12-17T07:58:34+00:00",
       "sha256": "4a06cdbba569770db56ce8b6ca71d8b87c80bf32e3e36d28d44aa3e21a1b1e29"
     },
     {
@@ -1160,8 +4074,55 @@
       "http_status": 200,
       "path": "living-room-fcc4ad0211fc.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:48+00:00",
+      "read_at_utc": "2026-12-17T07:58:36+00:00",
       "sha256": "fcc4ad0211fc23dcf1c2d5ec83af43c4ed2420580aec3dcf497e634647ca2523"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 312318,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "market-aqua-b74266566808.jpg",
+      "read_at_utc": "2026-12-17T08:02:13+00:00",
+      "sha256": "b7426656680851d269a9e967d0f13dcd61fcbe32f2dbcb4bc8f3bcedd03fcb35"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 92715,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "market-beads-b73a47f19b7d.jpg",
+      "read_at_utc": "2026-12-17T07:58:48+00:00",
+      "sha256": "b73a47f19b7d4cdc7fa93ea1023abcfeddc83bce05f8f2df1600b0f0a66b025c"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 17755370,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "market-beads-d11a0b42bce0.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:58:51+00:00",
+      "sha256": "d11a0b42bce01ce8d131ff8c4a5d6706b1a2e5b2428d737c1ff37a4c0d1ffe7e"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 89847,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "market-greens-3a856f95d805.jpg",
+      "read_at_utc": "2026-12-17T07:58:49+00:00",
+      "sha256": "3a856f95d80543553b126d0f8c1bc522eb5a9fea65303280c2698ec54e2e61d1"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 31647021,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "market-greens-7d3a03c24e8e.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:59:22+00:00",
+      "sha256": "7d3a03c24e8e555969aff90930649fd729ffde7cd7acedd9dda1963e3de1e06f"
     },
     {
       "bucket": "sisi-programs",
@@ -1169,7 +4130,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "market-light-913b14339a79.jpg",
-      "read_at_utc": "2026-12-17T06:32:07+00:00",
+      "read_at_utc": "2026-12-17T07:58:35+00:00",
       "sha256": "913b14339a796796eeceb2669e427de37455f871bb2cfa50990549282a03afc7"
     },
     {
@@ -1179,8 +4140,36 @@
       "http_status": 200,
       "path": "market-light-fd87034ce8eb.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:32:04+00:00",
+      "read_at_utc": "2026-12-17T07:59:06+00:00",
       "sha256": "fd87034ce8eb7accd5a83df3f8d8cda4b65ca6ba4f07ac4a0bd82b8b5f269bfa"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 82127,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "mist-halo-e1a04a7a8670.jpg",
+      "read_at_utc": "2026-12-17T08:02:05+00:00",
+      "sha256": "e1a04a7a8670a815c1aae261511528f0ffd6641bc6c76e3d815501021f05994b"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 11051812,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "morning-baskets-840eb35668f2.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:05:38+00:00",
+      "sha256": "840eb35668f2042b484130f188e39aa3be31fb816e39fc6c6ea8a59fdfc854d9"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 237892,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "morning-baskets-e3e9bc91c058.jpg",
+      "read_at_utc": "2026-12-17T08:01:52+00:00",
+      "sha256": "e3e9bc91c0581782a89b4ed6426297c42fd3b7a2641a2d81987383616d2ee0ac"
     },
     {
       "bucket": "sisi-programs",
@@ -1188,8 +4177,54 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "neon-camera-f2a461cb5a11.jpg",
-      "read_at_utc": "2026-12-17T06:32:13+00:00",
+      "read_at_utc": "2026-12-17T07:58:37+00:00",
       "sha256": "f2a461cb5a11f4fc4774ae3996e19d3662da4300f310f4c3a3099c80110d44c8"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 204578,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "neon-glass-881b13aef87e.jpg",
+      "read_at_utc": "2026-12-17T07:58:51+00:00",
+      "sha256": "881b13aef87ecbf95a8c77481f04ad5e2d281d9c25bf83090a6c09cb04332154"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 231463,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "neon-jade-ac677417684c.jpg",
+      "read_at_utc": "2026-12-17T08:02:00+00:00",
+      "sha256": "ac677417684c323cbf77407891f1d4a92eeeee8a8e3dc0a67bbf426dcbfbbdcd"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 20066532,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "night-notes-5b571f88b7f2.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:59:14+00:00",
+      "sha256": "5b571f88b7f258186b3a375995c9cb15f8ec173f6cfcd4024334eb07d70f42da"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 24214,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "night-notes-d3f8189c74c7.jpg",
+      "read_at_utc": "2026-12-17T07:58:52+00:00",
+      "sha256": "d3f8189c74c76e71b35366dedfa837bd06354d30e54ea722faed673a06037523"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 188071,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "orange-counter-69038d08cc29.jpg",
+      "read_at_utc": "2026-12-17T07:58:54+00:00",
+      "sha256": "69038d08cc290b1242177d3bcd95455ddcb280209efaabbe4a02b63fd485578e"
     },
     {
       "bucket": "sisi-programs",
@@ -1197,8 +4232,17 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "orange-stall-b772ba8a692d.jpg",
-      "read_at_utc": "2026-12-17T06:32:11+00:00",
+      "read_at_utc": "2026-12-17T07:58:38+00:00",
       "sha256": "b772ba8a692d0ab6fda55902fc008c0c332e9d31095e7c8f823374c5800316e0"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 245888,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "pale-flower-1bbac1681f52.jpg",
+      "read_at_utc": "2026-12-17T08:02:11+00:00",
+      "sha256": "1bbac1681f5243f7bf561ae2eb84d05452356f29b0e5f336694d8b69ed46bcd9"
     },
     {
       "bucket": "sisi-programs",
@@ -1206,112 +4250,36 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "picking-a-record-26253df35aab.jpg",
-      "read_at_utc": "2026-12-17T06:32:10+00:00",
+      "read_at_utc": "2026-12-17T07:58:39+00:00",
       "sha256": "26253df35aab5eceec45a0e7fa8fbe64935dbc2c7590365b6c4bb5b0f0702553"
     },
     {
       "bucket": "sisi-programs",
-      "bytes": 958179,
-      "content_type": "audio/x-m4a",
-      "http_status": 200,
-      "path": "rain-letters-alternate-a6eef0cd0d5f.m4a",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:47+00:00",
-      "sha256": "a6eef0cd0d5fd331bfbea8db91fcde9e8c1b4d86ba2590287e001eefc8860d57"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 1007240,
-      "content_type": "audio/x-m4a",
-      "http_status": 200,
-      "path": "rain-letters-87f101ced31a.m4a",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:47+00:00",
-      "sha256": "87f101ced31a0ceea464733377cb0ee21cc27029d397ea7da8a8e707aaf78a52"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 197313,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "record-crates-cf4e58c81263.jpg",
-      "read_at_utc": "2026-12-17T06:32:13+00:00",
-      "sha256": "cf4e58c812630623d7cda94353fc8fb500080f3868c179375ee225a3c4eb0fcf"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 69848,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "sofa-wave-e8e76c02d6da.jpg",
-      "read_at_utc": "2026-12-17T06:32:04+00:00",
-      "sha256": "e8e76c02d6da973a97784f7027b6914bc3b722adc2dc3f9f5b419f27c2a2d8fb"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 4472307,
+      "bytes": 4176907,
       "content_type": "video/mp4",
       "http_status": 200,
-      "path": "sofa-wave-2b71a62aca50.mp4",
+      "path": "pink-paper-4f184801713e.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:58+00:00",
-      "sha256": "2b71a62aca5016b57a25c035dbc5f3532071e575d80a842008d46b525acc9422"
+      "read_at_utc": "2026-12-17T08:04:41+00:00",
+      "sha256": "4f184801713e5298b903e75286655a017b630f13ddb4ea30e4d40dfa654c7cf6"
     },
     {
       "bucket": "sisi-programs",
-      "bytes": 150729,
+      "bytes": 162746,
       "content_type": "image/jpeg",
       "http_status": 200,
-      "path": "street-camera-53a91653742e.jpg",
-      "read_at_utc": "2026-12-17T06:32:12+00:00",
-      "sha256": "53a91653742e86799adaeb089e36b7e09d1d3f8f6a8257198413f04170a10ec0"
+      "path": "pink-paper-a71a5a5afc80.jpg",
+      "read_at_utc": "2026-12-17T08:01:52+00:00",
+      "sha256": "a71a5a5afc80d76808e7ea5ab7f4592edf9858daba090d04b467c0a94db3f145"
     },
     {
       "bucket": "sisi-programs",
-      "bytes": 183207,
+      "bytes": 140178,
       "content_type": "image/jpeg",
       "http_status": 200,
-      "path": "studio-conversation-e7f9421908af.jpg",
-      "read_at_utc": "2026-12-17T06:32:10+00:00",
-      "sha256": "e7f9421908afc1193d35096d9e670b32c90feb372768276ba0956f9390c37d61"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 6877304,
-      "content_type": "audio/x-m4a",
-      "http_status": 200,
-      "path": "vinyl-club-4571977ce6e1.m4a",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:47+00:00",
-      "sha256": "4571977ce6e1f494d65f1c6e14b781f622b7e7f137161e100c6f43a3aa0c9ab1"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 63600,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "window-guitar-14s-f19c16c0431f.jpg",
-      "read_at_utc": "2026-12-17T06:32:06+00:00",
-      "sha256": "f19c16c0431fac8476e0fc15d2232aa82ecd7b21bd68f8b1e44faa5dfa5aad9a"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 11610,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "window-guitar-fc83954e0692.jpg",
-      "read_at_utc": "2026-12-17T06:32:00+00:00",
-      "sha256": "fc83954e0692f7c3ceb4395ede5ecde907695d626fc63cac6ef0a8c2f5cba9f2"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 8746191,
-      "content_type": "video/mp4",
-      "http_status": 200,
-      "path": "window-guitar-95f9e49f1768.mp4",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:31:52+00:00",
-      "sha256": "95f9e49f176826219e2bf19f96a4ce5d4188b62b09e663760238c6a78447a464"
+      "path": "plum-coffee-2a2d6e07bf78.jpg",
+      "read_at_utc": "2026-12-17T08:02:18+00:00",
+      "sha256": "2a2d6e07bf78d6d7936f397ca50f7df6b56af0324e5f09ae04d122fceff8ab88"
     },
     {
       "bucket": "sisi-programs",
@@ -1324,138 +4292,6 @@
     },
     {
       "bucket": "sisi-programs",
-      "bytes": 190535,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "blue-bokeh-e8e5118410bb.jpg",
-      "read_at_utc": "2026-12-17T06:18:47+00:00",
-      "sha256": "e8e5118410bb408d2c05df261212fff044c748f13d7042de53f7feae90d35206"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 2671232,
-      "content_type": "audio/x-m4a",
-      "http_status": 200,
-      "path": "closing-time-b96e50a9d72c.m4a",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:25:37+00:00",
-      "sha256": "b96e50a9d72c662e8041b35b10c04e309508d592dc4d69485c40d79081516572"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 133544,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "evening-chorus-b90b4fb260bd.jpg",
-      "read_at_utc": "2026-12-17T06:18:46+00:00",
-      "sha256": "b90b4fb260bd92d0054cdef9238553a649b4b0b97b88b1d8d0e3058dd5e2bc3d"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 23928686,
-      "content_type": "video/mp4",
-      "http_status": 200,
-      "path": "evening-chorus-b8c4a4af6771.mp4",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:21:26+00:00",
-      "sha256": "b8c4a4af67713914af178bed3370d1bc15fdf3edaaca60b1bd0d6f3ac953d911"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 213500,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "honey-guitar-c9000ee4021f.jpg",
-      "read_at_utc": "2026-12-17T06:18:46+00:00",
-      "sha256": "c9000ee4021fb345171b58a896ebd205b767d17b3e54fbeaf5b4fafe4ad458ee"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 33131891,
-      "content_type": "audio/x-m4a",
-      "http_status": 200,
-      "path": "kelowna-rain-8f29a3512d3a.m4a",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:22:47+00:00",
-      "sha256": "8f29a3512d3a5e184c32197e078d1dfd106868a75b207e3a129452760530b9c0"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 92715,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "market-beads-b73a47f19b7d.jpg",
-      "read_at_utc": "2026-12-17T06:18:49+00:00",
-      "sha256": "b73a47f19b7d4cdc7fa93ea1023abcfeddc83bce05f8f2df1600b0f0a66b025c"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 17755370,
-      "content_type": "video/mp4",
-      "http_status": 200,
-      "path": "market-beads-d11a0b42bce0.mp4",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:20:46+00:00",
-      "sha256": "d11a0b42bce01ce8d131ff8c4a5d6706b1a2e5b2428d737c1ff37a4c0d1ffe7e"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 89847,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "market-greens-3a856f95d805.jpg",
-      "read_at_utc": "2026-12-17T06:18:50+00:00",
-      "sha256": "3a856f95d80543553b126d0f8c1bc522eb5a9fea65303280c2698ec54e2e61d1"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 31647021,
-      "content_type": "video/mp4",
-      "http_status": 200,
-      "path": "market-greens-7d3a03c24e8e.mp4",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:22:57+00:00",
-      "sha256": "7d3a03c24e8e555969aff90930649fd729ffde7cd7acedd9dda1963e3de1e06f"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 204578,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "neon-glass-881b13aef87e.jpg",
-      "read_at_utc": "2026-12-17T06:18:51+00:00",
-      "sha256": "881b13aef87ecbf95a8c77481f04ad5e2d281d9c25bf83090a6c09cb04332154"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 24214,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "night-notes-d3f8189c74c7.jpg",
-      "read_at_utc": "2026-12-17T06:22:42+00:00",
-      "sha256": "d3f8189c74c76e71b35366dedfa837bd06354d30e54ea722faed673a06037523"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 20066532,
-      "content_type": "video/mp4",
-      "http_status": 200,
-      "path": "night-notes-5b571f88b7f2.mp4",
-      "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:24:37+00:00",
-      "sha256": "5b571f88b7f258186b3a375995c9cb15f8ec173f6cfcd4024334eb07d70f42da"
-    },
-    {
-      "bucket": "sisi-programs",
-      "bytes": 188071,
-      "content_type": "image/jpeg",
-      "http_status": 200,
-      "path": "orange-counter-69038d08cc29.jpg",
-      "read_at_utc": "2026-12-17T06:22:45+00:00",
-      "sha256": "69038d08cc290b1242177d3bcd95455ddcb280209efaabbe4a02b63fd485578e"
-    },
-    {
-      "bucket": "sisi-programs",
       "bytes": 2837,
       "content_type": "application/json",
       "http_status": 200,
@@ -1465,12 +4301,48 @@
     },
     {
       "bucket": "sisi-programs",
+      "bytes": 8289,
+      "content_type": "application/json",
+      "http_status": 200,
+      "path": "programs-v3.json",
+      "read_at_utc": "2026-12-17T08:11:30+00:00",
+      "sha256": "209d1ea93fefdecd36f6024839adb4a8f52ac7c86d50281ced1006132ad7ea30"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 397092,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "purple-crossing-b2c235038e0b.jpg",
+      "read_at_utc": "2026-12-17T08:02:20+00:00",
+      "sha256": "b2c235038e0bd4d7650a4bba6844530da62b6826041e8a064d70ccf1a1cd3d1f"
+    },
+    {
+      "bucket": "sisi-programs",
       "bytes": 234634,
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "rain-arcade-add591c6ec45.jpg",
-      "read_at_utc": "2026-12-17T06:22:46+00:00",
+      "read_at_utc": "2026-12-17T07:58:56+00:00",
       "sha256": "add591c6ec45f19fafe7d0948b4786228fce01187aa61e9f1ab308c2ef88f0fe"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 324380,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "rain-blush-e256f9d5cbb3.jpg",
+      "read_at_utc": "2026-12-17T08:02:09+00:00",
+      "sha256": "e256f9d5cbb39abc935dfb546b9e8f32763e4da67ff362803ad881ab93453fd6"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 374580,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "rain-canopy-9546045c6521.jpg",
+      "read_at_utc": "2026-12-17T08:02:17+00:00",
+      "sha256": "9546045c6521ea2a422cae41d9efd8e7e9a06248f944d2ac466c8b5ed15454ad"
     },
     {
       "bucket": "sisi-programs",
@@ -1478,8 +4350,213 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "rain-cup-fff3b4b16bb1.jpg",
-      "read_at_utc": "2026-12-17T06:22:47+00:00",
+      "read_at_utc": "2026-12-17T07:58:57+00:00",
       "sha256": "fff3b4b16bb1b72ee22e18ae0879a994fc5778d5236de06e5ec2902a85b9e4de"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 1007240,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "rain-letters-87f101ced31a.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:58:42+00:00",
+      "sha256": "87f101ced31a0ceea464733377cb0ee21cc27029d397ea7da8a8e707aaf78a52"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 958179,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "rain-letters-alternate-a6eef0cd0d5f.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:58:40+00:00",
+      "sha256": "a6eef0cd0d5fd331bfbea8db91fcde9e8c1b4d86ba2590287e001eefc8860d57"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 133976,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "rain-paper-707666e22888.jpg",
+      "read_at_utc": "2026-12-17T08:02:07+00:00",
+      "sha256": "707666e22888ade41b301f5c407f4641d8855ced29e8afa46bd76bff9d876ac1"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 141846,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "rainy-signal-35eb6afa3d29.jpg",
+      "read_at_utc": "2026-12-17T08:02:03+00:00",
+      "sha256": "35eb6afa3d29703320d18daa190d089c6773a45f50fc72fcb912fc4c2b60ae17"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 197313,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "record-crates-cf4e58c81263.jpg",
+      "read_at_utc": "2026-12-17T07:58:39+00:00",
+      "sha256": "cf4e58c812630623d7cda94353fc8fb500080f3868c179375ee225a3c4eb0fcf"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 150472,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "red-alley-a423d07fffc5.jpg",
+      "read_at_utc": "2026-12-17T08:01:48+00:00",
+      "sha256": "a423d07fffc5024448d93d1a943767ae0809bc249c92010e52e8fa1286cbd864"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 2393110,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "red-alley-fbb32c21c915.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:04:39+00:00",
+      "sha256": "fbb32c21c915ed50bc536c1f883607b0e809b58e8a96a22e17123bf33a67d1b9"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 93739,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "red-lantern-5bd256b3642f.jpg",
+      "read_at_utc": "2026-12-17T08:01:48+00:00",
+      "sha256": "5bd256b3642fdc6ed96e9b8fd6bdd4811276988557c5b268075e218ca2fb0dc6"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4050259,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "red-lantern-640bf39b6f08.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:09:44+00:00",
+      "sha256": "640bf39b6f086286486086d78d0006629ceec01ec255cf25e5f32216f1980215"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 99510,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "red-record-30d9000d3749.jpg",
+      "read_at_utc": "2026-12-17T08:02:19+00:00",
+      "sha256": "30d9000d3749eca052a05350a20d0f517c1db5b2261123d1f56dfc5dd069e110"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 99914,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "roofline-197ee2546934.jpg",
+      "read_at_utc": "2026-12-17T08:01:55+00:00",
+      "sha256": "197ee2546934df2092680b14cb04b7eb07cec1a019daa5f13feaa2cdeb1e99f5"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 5387088,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "roofline-59bc7dc9b670.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:10:30+00:00",
+      "sha256": "59bc7dc9b670a9d4243ae379344d8e13e6267722127a807755537d29c3962262"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 311418,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "rose-cart-497ed057a9c8.jpg",
+      "read_at_utc": "2026-12-17T08:02:04+00:00",
+      "sha256": "497ed057a9c8b46aadf289a34b38be90f9c1ef431b5adae8fc57d468fdc97802"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3120775,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "rose-table-33294cf527fa.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:09:45+00:00",
+      "sha256": "33294cf527fae3897c2737d352ac477094078989ddd7ac89459b9c683f07ed7d"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 114950,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "rose-table-d685a9badab9.jpg",
+      "read_at_utc": "2026-12-17T08:01:47+00:00",
+      "sha256": "d685a9badab9473bfb9282d118e969ce9aaecc90411ac5b7aa2ecee05997d701"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 188056,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "ruby-fruit-5e217373bae7.jpg",
+      "read_at_utc": "2026-12-17T08:02:05+00:00",
+      "sha256": "5e217373bae765be1425d041f963b99d44865b12830933a8687a7456c9f6d379"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 296715,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "sign-blue-749da44355a2.jpg",
+      "read_at_utc": "2026-12-17T08:02:12+00:00",
+      "sha256": "749da44355a2a77ded30ee4775e5ab8c640d8637215504b0d2c7840aa20c96f7"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 162733,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "sign-flare-4df41450bd07.jpg",
+      "read_at_utc": "2026-12-17T08:02:00+00:00",
+      "sha256": "4df41450bd07015b81c4dc54c75e9f704c033087112d99e30a9469e1ccf215e9"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4472307,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "sofa-wave-2b71a62aca50.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:58:43+00:00",
+      "sha256": "2b71a62aca5016b57a25c035dbc5f3532071e575d80a842008d46b525acc9422"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 69848,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "sofa-wave-e8e76c02d6da.jpg",
+      "read_at_utc": "2026-12-17T07:58:40+00:00",
+      "sha256": "e8e76c02d6da973a97784f7027b6914bc3b722adc2dc3f9f5b419f27c2a2d8fb"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 132998,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "spot-blue-034b52b8bd34.jpg",
+      "read_at_utc": "2026-12-17T08:02:04+00:00",
+      "sha256": "034b52b8bd34a11e24521505620c01a3fc48c5e71d3896797c5482aa9cfd4eda"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 110316,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "stage-halo-6e4e471286fc.jpg",
+      "read_at_utc": "2026-12-17T08:02:13+00:00",
+      "sha256": "6e4e471286fcbdf785084d9857a594d151bfa0722be2ed443e325453feb3e4d5"
     },
     {
       "bucket": "sisi-programs",
@@ -1487,8 +4564,101 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "stage-rose-f72fec758bc1.jpg",
-      "read_at_utc": "2026-12-17T06:22:49+00:00",
+      "read_at_utc": "2026-12-17T07:58:59+00:00",
       "sha256": "f72fec758bc19fe7d3449a71405058def437aac68dfe02a34168c1d079dc25e8"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 161126,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "step-side-045832ae2714.jpg",
+      "read_at_utc": "2026-12-17T08:01:45+00:00",
+      "sha256": "045832ae27145e02ecb2a1e4edb90587992b982c4e8fdc859cbcd579345bfafe"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3115923,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "step-side-f2a870c0ba07.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:09:45+00:00",
+      "sha256": "f2a870c0ba07aff603d44aca88f830d1ef6cf3d20b473bee2c55af96f03776ea"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 150729,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "street-camera-53a91653742e.jpg",
+      "read_at_utc": "2026-12-17T07:58:41+00:00",
+      "sha256": "53a91653742e86799adaeb089e36b7e09d1d3f8f6a8257198413f04170a10ec0"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 147953,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "street-denim-cf9df6cc01a9.jpg",
+      "read_at_utc": "2026-12-17T08:02:14+00:00",
+      "sha256": "cf9df6cc01a91d4a44e73a9ebe890b49107a1500a96d2562aa8e86e3960b2712"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 183207,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "studio-conversation-e7f9421908af.jpg",
+      "read_at_utc": "2026-12-17T07:58:41+00:00",
+      "sha256": "e7f9421908afc1193d35096d9e670b32c90feb372768276ba0956f9390c37d61"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 5461756,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "stylus-glow-b7e9a0c28ac7.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:10:33+00:00",
+      "sha256": "b7e9a0c28ac7cf87f9b1b939a70ea16aa08a91ea8a4a306053b7f2c3aeee5872"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 50823,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "stylus-glow-bdfb669adcdd.jpg",
+      "read_at_utc": "2026-12-17T08:01:45+00:00",
+      "sha256": "bdfb669adcddd241fe13aeb4eed24a2a55cd3fc4db13f1eff38677fa47352d1c"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 376847,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "taxi-green-f6ff71753583.jpg",
+      "read_at_utc": "2026-12-17T08:02:16+00:00",
+      "sha256": "f6ff7175358313e17a94a16e1850d45cee689c2f0a7ca257146ba40fbaf5bcde"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 57206,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "teal-keys-279c8bd4489b.jpg",
+      "read_at_utc": "2026-12-17T08:01:48+00:00",
+      "sha256": "279c8bd4489be3057ecf2df61182e6afe2b7a285927671cd464b1ad8f3397c8b"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4698059,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "teal-keys-f1b76ae4618d.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:10:31+00:00",
+      "sha256": "f1b76ae4618d789e09b524df42d459cdf7b227e1e9eba5b6bdd0abb2be1938a0"
     },
     {
       "bucket": "sisi-programs",
@@ -1497,8 +4667,102 @@
       "http_status": 200,
       "path": "tidal-voices-5e1df8310824.m4a",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:24:37+00:00",
+      "read_at_utc": "2026-12-17T07:59:04+00:00",
       "sha256": "5e1df83108248b5f91df10da251ff4fd42d1ed58d91c49536f5caf2cfae26fed"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 110996,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "tulip-cut-99192eb8e45b.jpg",
+      "read_at_utc": "2026-12-17T08:01:44+00:00",
+      "sha256": "99192eb8e45ba53f57b79b39f99ca83ebbb99c03239f48c007ffb94c7ecd696f"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 2592059,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "tulip-cut-9dd49067fb7f.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:08:57+00:00",
+      "sha256": "9dd49067fb7f84d24a4b00e551437a03395c1a334bbe4c941cbfe83d6e71b005"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 207235,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "tulip-red-ad0e79136270.jpg",
+      "read_at_utc": "2026-12-17T08:02:10+00:00",
+      "sha256": "ad0e79136270c114cf440c3171b37c591609a75d2190958b7a9537ae2614c978"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 277373,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "vegetable-aisle-0a16590499ab.jpg",
+      "read_at_utc": "2026-12-17T08:01:59+00:00",
+      "sha256": "0a16590499abc7deaed77e43704a8d87100ba966c31f07010b9c2ef246256f7a"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 8232892,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "vegetable-aisle-47300f21c0b5.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:10:30+00:00",
+      "sha256": "47300f21c0b5cc13c195f1fc8628deee5d9cd5ab6e2d6a8fcaf5fda8fdb6d9b5"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 6877304,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "vinyl-club-4571977ce6e1.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:58:44+00:00",
+      "sha256": "4571977ce6e1f494d65f1c6e14b781f622b7e7f137161e100c6f43a3aa0c9ab1"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 102616,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "vinyl-label-c28ca1fa67a8.jpg",
+      "read_at_utc": "2026-12-17T08:02:02+00:00",
+      "sha256": "c28ca1fa67a817ff210cdab0e81de84c5073ce1943682e62870562ed031a60a8"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 110976,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "violet-cover-50bc478c7fd4.jpg",
+      "read_at_utc": "2026-12-17T08:01:59+00:00",
+      "sha256": "50bc478c7fd4cd29efba7ac65de67384ded9888c56b612f76099b8aef7f9244e"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 2457396,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "violet-cover-6fc7bb6ebade.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:09:00+00:00",
+      "sha256": "6fc7bb6ebade49232d148935830122df33fc6cd82fc6af69acba056b37d063f0"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 88188,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "violet-string-5400627d1c95.jpg",
+      "read_at_utc": "2026-12-17T08:02:07+00:00",
+      "sha256": "5400627d1c953fc46e674d35884b0d0b6b2f013c8f86cdb71b5962e9dfb87908"
     },
     {
       "bucket": "sisi-programs",
@@ -1507,8 +4771,93 @@
       "http_status": 200,
       "path": "well-strings-987e3b499e9c.m4a",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-17T06:24:35+00:00",
+      "read_at_utc": "2026-12-17T07:59:04+00:00",
       "sha256": "987e3b499e9c9b27a927ea3d0bc96fa13952b41264c94b9ee39cd5e7929c9d4a"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 4851903,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "wet-lens-660f484a2e14.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:10:32+00:00",
+      "sha256": "660f484a2e14e180a6c1146d24bd2b7252825e0c9f3e2b2421e0800232aa5315"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 102860,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "wet-lens-9dc673f758a0.jpg",
+      "read_at_utc": "2026-12-17T08:01:54+00:00",
+      "sha256": "9dc673f758a0e1bf1336c66ac0af929931929df6206b2ec43eb5cc6a6188ce8b"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 30802,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "white-record-71ba7c9d8fca.jpg",
+      "read_at_utc": "2026-12-17T08:01:58+00:00",
+      "sha256": "71ba7c9d8fca381a709766869a7a811269b1c7c06ade6060413663910a995b8b"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3765562,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "white-record-aefa3389e511.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:10:33+00:00",
+      "sha256": "aefa3389e5117f13a403557da676ac9b8d40bbdd6a0bf9880ab73f119a9ba0ea"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 3123247,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "white-vase-33498bc79bc0.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T08:10:40+00:00",
+      "sha256": "33498bc79bc09f6c2bce02ed9b39bbd09b328a978d098636c21bd741a7aeec40"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 74826,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "white-vase-72d68fcefd1a.jpg",
+      "read_at_utc": "2026-12-17T08:01:48+00:00",
+      "sha256": "72d68fcefd1a3412bc5516fda56f570453429d0d781c3a320ddf68c2dd73abd2"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 63600,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "window-guitar-14s-f19c16c0431f.jpg",
+      "read_at_utc": "2026-12-17T07:58:42+00:00",
+      "sha256": "f19c16c0431fac8476e0fc15d2232aa82ecd7b21bd68f8b1e44faa5dfa5aad9a"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 8746191,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "window-guitar-95f9e49f1768.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T07:58:48+00:00",
+      "sha256": "95f9e49f176826219e2bf19f96a4ce5d4188b62b09e663760238c6a78447a464"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 11610,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "window-guitar-fc83954e0692.jpg",
+      "read_at_utc": "2026-12-17T07:58:45+00:00",
+      "sha256": "fc83954e0692f7c3ceb4395ede5ecde907695d626fc63cac6ef0a8c2f5cba9f2"
     },
     {
       "bucket": "sisi-programs",
@@ -1516,8 +4865,26 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "winter-citrus-9d1ed99542d1.jpg",
-      "read_at_utc": "2026-12-17T06:22:51+00:00",
+      "read_at_utc": "2026-12-17T07:59:05+00:00",
       "sha256": "9d1ed99542d1e6bd6e39a298225d0dfda571e9348d8d116db4efc9e0b03f5ee3"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 136089,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "yellow-record-7cae8eb67d06.jpg",
+      "read_at_utc": "2026-12-17T08:02:10+00:00",
+      "sha256": "7cae8eb67d06555d5b24eed90ef0d932922f2ba046588ad787c2294bb025c789"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 134961,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "yellow-tulips-c64d5e59b4ad.jpg",
+      "read_at_utc": "2026-12-17T08:02:16+00:00",
+      "sha256": "c64d5e59b4ad2856ef11501cb9c4ef4aceb096ba5fe7a64f5e07ab36da8f1616"
     }
   ],
   "provided": 0,
@@ -1528,7 +4895,7 @@
     "date": "2026-12-17",
     "state": "published and referenced by iOS",
     "app_target": false,
-    "storage_objects": 50,
+    "storage_objects": 154,
     "scope": "Editorial room content, separate from member profile photos or calls. No celebrity or influencer was named as a subject in the selected material. Individual public profiles and model releases not independently verified.",
     "sources": {
       "4705871": {
@@ -2222,6 +5589,1148 @@
           4160,
           6240
         ]
+      },
+      "3116519": {
+        "source": "https://www.pexels.com/video/a-vinyl-record-spinning-on-a-turntable-3116519/",
+        "author": "Atakan Ozkan",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 15852905,
+        "sha256": "7283ca5e9b6d4744000f50de478592df48e918841eeac83d058174bcbcff5835",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 21.418,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 535,
+        "rate": "25/1"
+      },
+      "4531753": {
+        "source": "https://www.pexels.com/video/time-lapse-footage-of-city-at-night-4531753/",
+        "author": "Noushad Vilakkath Mohd",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 12042922,
+        "sha256": "41e1f186ef75e2f579d7e3fb5c31f26c37f96f0252cb5c1a34d490799145f6c1",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 16.17,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 404,
+        "rate": "25/1"
+      },
+      "4926724": {
+        "source": "https://www.pexels.com/video/raindrops-on-an-umbrella-4926724/",
+        "author": "Nothing Ahead",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 10192939,
+        "sha256": "cff97c115445934c1cd687f267cb0e8a1b0f0b188bbdc90ccdb1b686b2a802cf",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 15.338,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 383,
+        "rate": "25/1"
+      },
+      "5045930": {
+        "source": "https://www.pexels.com/video/person-arranging-the-flowers-on-the-flower-shop-5045930/",
+        "author": "Ketut Subiyanto",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 4795444,
+        "sha256": "c8cd0ee240e014ae5e3551a32d443f2a1393d2f5097c06cec0bf9d6a4c643524",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 8.242,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 247,
+        "rate": "30000/1001"
+      },
+      "5220222": {
+        "source": "https://www.pexels.com/video/man-crossing-the-street-5220222/",
+        "author": "Samson Katt",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 5731626,
+        "sha256": "4df89cd91cf8301a06847ce3e5434f4abe7421cdaf49e3a5964783c4f7927099",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 9.343,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 280,
+        "rate": "30000/1001"
+      },
+      "5404980": {
+        "source": "https://www.pexels.com/video/a-female-florist-arranging-flowers-5404980/",
+        "author": "Amina Filkins",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 3593898,
+        "sha256": "7997e1a831edc83da82f287d1ebac28ec036b871e96e80c2afbd740a1e364b47",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 5.88,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 147,
+        "rate": "25/1"
+      },
+      "6911342": {
+        "source": "https://www.pexels.com/video/person-arranging-flowers-6911342/",
+        "author": "Teona Swift",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 6383281,
+        "sha256": "9f3984c906f44b9a4ff77d5c0f0c4cf57a257454ba388c04727cfab9999f4a85",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 10.01,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 240,
+        "rate": "24000/1001"
+      },
+      "7062405": {
+        "source": "https://www.pexels.com/video/woman-looking-at-a-neon-sign-7062405/",
+        "author": "PNW Production",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 4886253,
+        "sha256": "43756563ab1b97e9703ca22f1941ef4591e803b09762af8a6811500f7f46f9af",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 7.508,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 180,
+        "rate": "24000/1001"
+      },
+      "7114939": {
+        "source": "https://www.pexels.com/video/a-woman-walking-at-night-7114939/",
+        "author": "PNW Production",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 2392427,
+        "sha256": "5bcaefcccf11d8c7192e1b0ea535d0b581b57b65eb65b488a880896f318e7120",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 3.712,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 89,
+        "rate": "24000/1001"
+      },
+      "7331032": {
+        "source": "https://www.pexels.com/video/woman-putting-bouquet-of-flowers-in-a-vase-7331032/",
+        "author": "PNW Production",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 6955895,
+        "sha256": "e21da17445bde5ce175bfc3905502447dcd8d66fc4a4290c5658dc83199a03cb",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 11.28,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 282,
+        "rate": "25/1"
+      },
+      "7424063": {
+        "source": "https://www.pexels.com/video/a-dj-mixing-music-and-dancing-7424063/",
+        "author": "Gustavo Fring",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 7140400,
+        "sha256": "52cfe35adbe0708faa51648e03a254e3a9fdcde14f29decd19752577d0ff1e75",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 11.478,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 344,
+        "rate": "30000/1001"
+      },
+      "7722453": {
+        "source": "https://www.pexels.com/video/close-up-view-of-person-playing-piano-7722453/",
+        "author": "Alena Darmel",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 7608677,
+        "sha256": "388c31521ad6a1b0937c34846b9291c265684e0c8c188eb9f29e764e566c4a9e",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 12.2,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 305,
+        "rate": "25/1"
+      },
+      "8265435": {
+        "source": "https://www.pexels.com/video/person-playing-the-piano-8265435/",
+        "author": "ArtHouse Studio",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 4450673,
+        "sha256": "53c0e962603ca3f672ceb5f86920203c64fc130c84824b09158e20a1d39ddf78",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 6.72,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 168,
+        "rate": "25/1"
+      },
+      "8279425": {
+        "source": "https://www.pexels.com/video/a-florist-arranging-flowers-8279425/",
+        "author": "RDNE Stock project",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 4177066,
+        "sha256": "e8ffcae541ca94d70850d770d6066d69e455f2a4292f50134e392093edc8bcb6",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 7.125,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 171,
+        "rate": "24/1"
+      },
+      "8484921": {
+        "source": "https://www.pexels.com/video/people-buying-vegetables-on-street-market-8484921/",
+        "author": "khanhhoangminh",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 11046692,
+        "sha256": "5a57afa776a31a321b1670002b6b043cda2ae5e870e23acc96f750d58130a141",
+        "pixels": [
+          1280,
+          720
+        ],
+        "seconds": 28.543,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 684,
+        "rate": "24000/1001"
+      },
+      "9003937": {
+        "source": "https://www.pexels.com/video/close-up-footage-of-a-person-using-sound-mixer-9003937/",
+        "author": "Yan Krukau",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 6072304,
+        "sha256": "715aaa64bafd615d6349026db3ca50aba4724be3921273c60948268d339ec428",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 9.96,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 249,
+        "rate": "25/1"
+      },
+      "9005222": {
+        "source": "https://www.pexels.com/video/a-bearded-man-listening-to-music-while-using-sound-mixer-9005222/",
+        "author": "Yan Krukau",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 10206693,
+        "sha256": "9729148965ecb80636c469b9e7cdeea591d2a4c14f2c1a18da7487f8d1f12c7a",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 16.44,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 411,
+        "rate": "25/1"
+      },
+      "9046229": {
+        "source": "https://www.pexels.com/video/a-barista-making-latte-art-9046229/",
+        "author": "Mike Jones",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 3758368,
+        "sha256": "de3f4fe846e13097f3a4e8b7ae0832d171d9af70838ba973f735b5a7443bfe98",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 10.01,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 240,
+        "rate": "24000/1001"
+      },
+      "9613892": {
+        "source": "https://www.pexels.com/video/man-shopping-for-fruits-and-vegetable-on-a-market-stall-9613892/",
+        "author": "Lara Jameson",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 4657420,
+        "sha256": "3a4384532a7260ba8c4e218f216cb7126d7ad2758901dabcbbd48eb6816b0265",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 10.01,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 240,
+        "rate": "24000/1001"
+      },
+      "9921093": {
+        "source": "https://www.pexels.com/video/street-in-city-at-night-9921093/",
+        "author": "Evgenij Mikhailov",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 9720080,
+        "sha256": "2de7965a2e552b4b97e521261f9489e8760bb18e213b0e1503d60b5e45d2f9ce",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 16.02,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 480,
+        "rate": "30000/1001"
+      },
+      "9931014": {
+        "source": "https://www.pexels.com/video/traffic-seen-through-window-with-water-drops-on-it-9931014/",
+        "author": "Melike B",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 4852344,
+        "sha256": "7129abd5888c5d2fdf3b9cacb9290724c937982ced7db1a0225882da9cdff780",
+        "pixels": [
+          720,
+          1280
+        ],
+        "seconds": 13.5,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 405,
+        "rate": "30/1"
+      },
+      "9935080": {
+        "source": "https://www.pexels.com/video/time-lapse-of-city-traffic-at-night-9935080/",
+        "author": "Evgenij Mikhailov",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 10613362,
+        "sha256": "7b5c3f653d2e3b11e37ce7e7c5d67e20dbdc9a831d4efe958fb5ba0ee460c192",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 15.133,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 454,
+        "rate": "30/1"
+      },
+      "9945634": {
+        "source": "https://www.pexels.com/video/time-lapse-of-traffic-at-night-9945634/",
+        "author": "Evgenij Mikhailov",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 6337107,
+        "sha256": "eb4839cd126b819be4059136810afb576b4dbec39fdbd7cd06c2c380338cfb79",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 10.233,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 307,
+        "rate": "30/1"
+      },
+      "12518558": {
+        "source": "https://www.pexels.com/video/street-in-city-during-heavy-rain-and-storm-at-night-12518558/",
+        "author": "Utkarsh Yadav",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 24142839,
+        "sha256": "11c0474eccd4263e29823da3a71dd7cf2d315b643e06b9df72cf2fbc54685837",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 32.468,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 973,
+        "rate": "30000/1001"
+      },
+      "12570193": {
+        "source": "https://www.pexels.com/video/street-during-rain-at-night-12570193/",
+        "author": "Ricky Esquivel",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 9252536,
+        "sha256": "c50f2d86bf353ee60979dfa4a35292dfc1f03fba634cec5007db2573d7fbce52",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 11.988,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 287,
+        "rate": "24000/1001"
+      },
+      "13633624": {
+        "source": "https://www.pexels.com/video/photographer-taking-photo-at-night-on-city-street-13633624/",
+        "author": "Erik Mclean",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 5200372,
+        "sha256": "5ad45b7ec30a5f85c3413e4cff52ba82bfa5715863bcdd0ddf04351e6969b03e",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 7.508,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 225,
+        "rate": "30000/1001"
+      },
+      "13655721": {
+        "source": "https://www.pexels.com/video/time-lapse-of-night-traffic-13655721/",
+        "author": "Teo Laza",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 7575476,
+        "sha256": "f903ad3ba7eef398ec5ad4f4ae641b15d58c6503157243fd8d91710199cbe9ba",
+        "pixels": [
+          1280,
+          720
+        ],
+        "seconds": 20.8,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 520,
+        "rate": "25/1"
+      },
+      "13736564": {
+        "source": "https://www.pexels.com/video/a-barista-preparing-a-cup-of-coffee-with-latte-art-13736564/",
+        "author": "Mizuno K",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 4194624,
+        "sha256": "aa5574d77c113394f658c8f540894376c55ba2340be6b9f0f193c5cc8f7729ba",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 12.012,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 288,
+        "rate": "24000/1001"
+      },
+      "15234805": {
+        "source": "https://www.pexels.com/video/people-buying-fruit-and-vegetables-at-a-street-market-15234805/",
+        "author": "khanhhoangminh",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 15905222,
+        "sha256": "59cc6f1c1b615eb6139f8f69dad4b83830ea2db067f401993469f399901b39f4",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 21.375,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 513,
+        "rate": "24/1"
+      },
+      "15365453": {
+        "source": "https://www.pexels.com/video/close-up-view-of-a-vinyl-record-spinning-on-a-turntable-15365453/",
+        "author": "Matthias Groeneveld",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 4362025,
+        "sha256": "297f597203205656565e2f21f83aa3a0296452fcd286d9b5b04a021fab7f2d6a",
+        "pixels": [
+          1080,
+          1920
+        ],
+        "seconds": 15.018,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "frames": 450,
+        "rate": "30000/1001"
+      },
+      "15507822": {
+        "source": "https://www.pexels.com/video/close-up-view-of-a-person-playing-the-piano-15507822/",
+        "author": "gusat silviu",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 8682855,
+        "sha256": "e4a6f1466607942bf7812b66ae3df656b34fd7cf73be9d75d9413d597902a094",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 17.36,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 434,
+        "rate": "25/1"
+      },
+      "17670342": {
+        "source": "https://www.pexels.com/video/people-walking-in-heavy-rain-17670342/",
+        "author": "Media Hopper Studio",
+        "terms": "Pexels",
+        "kind": "video",
+        "retrieved": "2026-12-17",
+        "bytes": 6571588,
+        "sha256": "f01399a5e3d02e9e0b24466c23389b453b4fe923e9cd3eac34e3c3879fea57c8",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 9.12,
+        "codecs": [
+          "h264"
+        ],
+        "frames": 228,
+        "rate": "25/1"
+      },
+      "2816903": {
+        "source": "https://www.pexels.com/photo/people-near-buildings-during-nighttime-with-lights-2816903/",
+        "author": "Alex Knight",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 231463,
+        "sha256": "ac677417684c323cbf77407891f1d4a92eeeee8a8e3dc0a67bbf426dcbfbbdcd",
+        "pixels": [
+          1440,
+          880
+        ]
+      },
+      "3526965": {
+        "source": "https://www.pexels.com/photo/colorful-lights-during-nigjht-time-3526965/",
+        "author": "Tyler Wang",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 345788,
+        "sha256": "33649b76e962b86b432a6f6d5e900e9fcda934e56f01d2d8c4a8032798e9d4f2",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "4350190": {
+        "source": "https://www.pexels.com/photo/pensive-woman-with-glass-of-coffee-standing-behind-big-window-4350190/",
+        "author": "Ketut Subiyanto",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 333747,
+        "sha256": "dc6f094f81f477dc7c6041a0dd84a0fa94949e11a5d8e79ebeb3578c774dbfca",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "4581495": {
+        "source": "https://www.pexels.com/photo/woman-in-brown-top-drinking-a-cup-of-coffee-4581495/",
+        "author": "Kelly Ritta",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 364298,
+        "sha256": "43e1f6337c93fc597820f8d5fa94340b57336a59fe596b0ab248741e93eee561",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "5657556": {
+        "source": "https://www.pexels.com/photo/a-vinyl-record-on-a-turntable-5657556/",
+        "author": "Alessandro Nofi",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 89779,
+        "sha256": "e3abe60cd972ff16ad46fb5e83670f72ce15f634873fb3f20f0938bac5a4ac1e",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "6450740": {
+        "source": "https://www.pexels.com/photo/busy-city-street-in-rainy-autumn-evening-6450740/",
+        "author": "Zeeshaan Shabbir",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 141846,
+        "sha256": "35eb6afa3d29703320d18daa190d089c6773a45f50fc72fcb912fc4c2b60ae17",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "6571015": {
+        "source": "https://www.pexels.com/photo/a-red-and-yellow-vinyl-record-on-a-turntable-6571015/",
+        "author": "Stas Knop",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 102616,
+        "sha256": "c28ca1fa67a817ff210cdab0e81de84c5073ce1943682e62870562ed031a60a8",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "6713214": {
+        "source": "https://www.pexels.com/photo/a-person-buying-a-bouquet-of-flowers-from-street-vendors-6713214/",
+        "author": "Quang Nguyen Vinh",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 311418,
+        "sha256": "497ed057a9c8b46aadf289a34b38be90f9c1ef431b5adae8fc57d468fdc97802",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "7715760": {
+        "source": "https://www.pexels.com/photo/a-man-in-black-t-shirt-playing-electric-guitar-7715760/",
+        "author": "Alena Darmel",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 132998,
+        "sha256": "034b52b8bd34a11e24521505620c01a3fc48c5e71d3896797c5482aa9cfd4eda",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "8180489": {
+        "source": "https://www.pexels.com/photo/woman-buying-flowers-on-city-street-8180489/",
+        "author": "ROMAN ODINTSOV",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 269811,
+        "sha256": "34a1cacb3e2c73fbade1eacfe745cbf6d3b080fbb41357b72aa31abee63a4953",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "8426380": {
+        "source": "https://www.pexels.com/photo/assorted-fruits-on-black-basket-8426380/",
+        "author": "Leon Li",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 188056,
+        "sha256": "5e217373bae765be1425d041f963b99d44865b12830933a8687a7456c9f6d379",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "8451501": {
+        "source": "https://www.pexels.com/photo/bokeh-photography-of-city-lights-during-night-time-8451501/",
+        "author": "Yusuke Furuya",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 168158,
+        "sha256": "ce43a4c24f222b399975b614c62675a453231606bda96f93999adf1071296f41",
+        "pixels": [
+          1440,
+          1800
+        ]
+      },
+      "9586608": {
+        "source": "https://www.pexels.com/photo/close-up-photo-of-vinyl-record-player-9586608/",
+        "author": "Sena Yıldırım",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 200888,
+        "sha256": "354fda0c12d4091804c3a59dc4b502aa139be2ca670a55a3f7ec5b325b0d0b4f",
+        "pixels": [
+          1440,
+          955
+        ]
+      },
+      "9634180": {
+        "source": "https://www.pexels.com/photo/coffee-glasses-and-sweater-on-book-in-autumn-scene-9634180/",
+        "author": "Ioana Motoc",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 356414,
+        "sha256": "49a2e537326aca16d185e1e2e648e70b6cb8d31f1790a859ddaba6aff65ce55b",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "10568962": {
+        "source": "https://www.pexels.com/photo/a-cup-of-coffee-near-the-glass-window-with-lighted-candles-10568962/",
+        "author": "Kübra",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 225178,
+        "sha256": "be71f8ce18e2704a304938fcb73a0d1c4b9e3fa7d118e73628f55e142f6cca66",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "13388890": {
+        "source": "https://www.pexels.com/photo/musician-playing-on-rock-electric-guitar-13388890/",
+        "author": "Andrea Román",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 88188,
+        "sha256": "5400627d1c953fc46e674d35884b0d0b6b2f013c8f86cdb71b5962e9dfb87908",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "14749693": {
+        "source": "https://www.pexels.com/photo/close-up-of-man-photographing-an-illuminated-city-street-at-night-14749693/",
+        "author": "bilal andırın",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 303026,
+        "sha256": "7de01a90281b58ff99fca28162b4d4ab6a9adb0a63c2d697f3f3849dd96afb4e",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "16626217": {
+        "source": "https://www.pexels.com/photo/pedestrians-in-downtown-in-rain-16626217/",
+        "author": "Kassandre Pedro",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 598043,
+        "sha256": "f95de495179cf929915bc5680f31eb1dab8ca6999891a87aaa897ad551ddf7a8",
+        "pixels": [
+          1440,
+          1920
+        ]
+      },
+      "17438116": {
+        "source": "https://www.pexels.com/photo/street-in-city-at-night-17438116/",
+        "author": "An Vuong",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 226451,
+        "sha256": "5f7cf58eed429bb1a738db7ad507ba5747521dc27049c2370ca908a51d207665",
+        "pixels": [
+          1440,
+          2159
+        ]
+      },
+      "17793310": {
+        "source": "https://www.pexels.com/photo/bouquets-of-flowers-on-a-street-stall-17793310/",
+        "author": "Rachel Carter",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 386207,
+        "sha256": "c13b8cd0084c4d5cfa35b5127da2718299bf75af1a2d40b0c804f68414d348bb",
+        "pixels": [
+          1440,
+          1920
+        ]
+      },
+      "18125955": {
+        "source": "https://www.pexels.com/photo/vinyl-record-close-up-18125955/",
+        "author": "E. Alfro",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 338849,
+        "sha256": "e4efa48f97f7363c6aceaad6239580f598f2d5b24279bb381f94bfa61dd39436",
+        "pixels": [
+          1440,
+          1800
+        ]
+      },
+      "20202151": {
+        "source": "https://www.pexels.com/photo/people-at-florist-at-market-20202151/",
+        "author": "Pew Nguyen",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 519448,
+        "sha256": "910e8dd7393ec823bc9a60166309a99910afa7cb08eebfb3bbfc997072bffa2d",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "20240833": {
+        "source": "https://www.pexels.com/photo/brunette-with-camera-at-night-20240833/",
+        "author": "Caner Kökçü",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 452510,
+        "sha256": "3653a45856a92a48edc1776b310683616e95c8c247e964312a18ad6bd97df999",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "20451420": {
+        "source": "https://www.pexels.com/photo/flowers-bouquet-selection-at-florist-20451420/",
+        "author": "Niki Inclan",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 245888,
+        "sha256": "1bbac1681f5243f7bf561ae2eb84d05452356f29b0e5f336694d8b69ed46bcd9",
+        "pixels": [
+          1440,
+          961
+        ]
+      },
+      "21759104": {
+        "source": "https://www.pexels.com/photo/people-with-umbrellas-walking-on-a-street-illuminated-with-neon-signs-21759104/",
+        "author": "Andrey Grushnikov",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 296715,
+        "sha256": "749da44355a2a77ded30ee4775e5ab8c640d8637215504b0d2c7840aa20c96f7",
+        "pixels": [
+          1440,
+          965
+        ]
+      },
+      "26804147": {
+        "source": "https://www.pexels.com/photo/electric-guitar-in-hand-of-musician-26804147/",
+        "author": "Gezer Amorim",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 242976,
+        "sha256": "e7ab482a2685c55be6c33b85cb183c39e0572df6d9046fb59a86f0a6d588e682",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "27020827": {
+        "source": "https://www.pexels.com/photo/city-street-with-a-flower-kiosk-27020827/",
+        "author": "Omar Ramadan",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 312318,
+        "sha256": "b7426656680851d269a9e967d0f13dcd61fcbe32f2dbcb4bc8f3bcedd03fcb35",
+        "pixels": [
+          1440,
+          962
+        ]
+      },
+      "28965748": {
+        "source": "https://www.pexels.com/photo/vibrant-urban-portrait-with-neon-lights-28965748/",
+        "author": "Airam Dato-on",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 285364,
+        "sha256": "64fe0441853e790037f984d417b5792625ff5c9fa4f9a0fecf73e5e3ba424738",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "30122548": {
+        "source": "https://www.pexels.com/photo/urban-portrait-in-times-square-at-night-30122548/",
+        "author": "ale.studio_17 .",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 265319,
+        "sha256": "c15c3daf649c46bbda6f2d165f5d6e29bfb88dddedd4a5dc91d9fb71102b4639",
+        "pixels": [
+          1440,
+          1912
+        ]
+      },
+      "30505135": {
+        "source": "https://www.pexels.com/photo/vibrant-fruit-display-at-a-market-stall-30505135/",
+        "author": "Wellington Fernandes",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 432116,
+        "sha256": "8ef7831c650b4b58c57232f5138070566637599a507f3c2fc92a3f2dbbc6aff7",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "30729172": {
+        "source": "https://www.pexels.com/photo/close-up-of-musician-with-electric-guitar-in-concert-30729172/",
+        "author": "SAULO LEITE",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 374807,
+        "sha256": "0b7c260173e4b8aa0fde3f47beee9d13eb252ffc636f5a299a446d469fdb38df",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "31118383": {
+        "source": "https://www.pexels.com/photo/rainy-night-street-scene-in-tokyo-31118383/",
+        "author": "Andrea Román",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 710248,
+        "sha256": "c8720190c92a4c1c6e38ef17094bb8e44dae202a66a0ccf71a975d8c9e3b9585",
+        "pixels": [
+          1440,
+          1800
+        ]
+      },
+      "31583258": {
+        "source": "https://www.pexels.com/photo/urban-street-scene-in-rainy-weather-31583258/",
+        "author": "Abdulkadir Emiroğlu",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 734498,
+        "sha256": "49f697cfce25ef869840935f56c4c890bd24d68872bfef38b64e3c9bf2d89f41",
+        "pixels": [
+          1440,
+          2559
+        ]
+      },
+      "32027599": {
+        "source": "https://www.pexels.com/photo/vibrant-tulip-bouquets-at-market-stall-32027599/",
+        "author": "Lola Russian",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 250400,
+        "sha256": "fde621454b65fc746e9dd78965aaedf33fc6c5e580e2f75a96306dded5ed7d75",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "32248069": {
+        "source": "https://www.pexels.com/photo/electric-guitar-performance-on-stage-32248069/",
+        "author": "Khoa Võ",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 143022,
+        "sha256": "878c929a2b929d86cb02c8a7a1e0a458bdbb1ef4df2e419d13ebf291d37f1da4",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "33800703": {
+        "source": "https://www.pexels.com/photo/cozy-cafe-window-with-books-and-coffee-33800703/",
+        "author": "Esra Afşar",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 250082,
+        "sha256": "34afe3279cb74ab74fc698ed8d3f43f9c8f67412bc9650f4f27828140c8969ba",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "34662000": {
+        "source": "https://www.pexels.com/photo/fresh-lemons-at-a-local-market-stall-34662000/",
+        "author": "Ravi Kant",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 221599,
+        "sha256": "8c9ea32e22e808bd429c1056c7572d7ff8a5cec3f7aa30a189d6be78692f3352",
+        "pixels": [
+          1440,
+          960
+        ]
+      },
+      "34706665": {
+        "source": "https://www.pexels.com/photo/moody-urban-night-with-japanese-elements-34706665/",
+        "author": "Septimiu Lupea",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 154349,
+        "sha256": "36d1aa97485fd77ebebc54ff825a05d51f753b8ef22b4454bbad22886eeba24e",
+        "pixels": [
+          1440,
+          2157
+        ]
+      },
+      "36092409": {
+        "source": "https://www.pexels.com/photo/vibrant-red-vinyl-record-spinning-on-turntable-36092409/",
+        "author": "Szymon Shields",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 249187,
+        "sha256": "8cf0673814bc6990e103219611ba1675f56fd1f88172be987c2f83edf99ede59",
+        "pixels": [
+          1440,
+          2160
+        ]
+      },
+      "37518960": {
+        "source": "https://www.pexels.com/photo/vibrant-nightlife-in-neon-lit-urban-cityscape-37518960/",
+        "author": "Nguyễn Du",
+        "terms": "Pexels",
+        "kind": "photo",
+        "retrieved": "2026-12-17",
+        "bytes": 397092,
+        "sha256": "b2c235038e0bd4d7650a4bba6844530da62b6826041e8a064d70ccf1a1cd3d1f",
+        "pixels": [
+          1440,
+          961
+        ]
       }
     },
     "source_terms": {
@@ -2241,23 +6750,33 @@
       "Radio": "First batch uses AAC 192 kb/s stereo and 100 kb/s mono. New tracks use 96 kb/s guitar, 112 kb/s interview and 144 kb/s vocals and street rain.",
       "Clips": "H.264 fast start, CRF 20, native aspect ratio. No added or synthesized dialogue.",
       "Frames": "First decoded video frame, JPEG q2, 720 px wide for portrait or 960 px for landscape. Additional window image from 14 seconds.",
-      "Portraits": "Editorial selections. Eight new color prompts use auto-oriented sRGB JPEGs, 1380 px maximum side, quality 89 and stripped metadata."
+      "Portraits": "Editorial selections. Eight new color prompts use auto-oriented sRGB JPEGs, 1380 px maximum side, quality 89 and stripped metadata.",
+      "Room collection v3": "Pexels photos served as compressed sRGB JPEGs at content width, 1000 or 1440 px. The challenge shade is sampled from a 132 × 140 sRGB center crop. H.264 with fast start and source timing, original audio streams kept, original video remuxed when re-encoding saved little. Frames extracted from the final video at time zero."
     },
-    "inspection": "Decoded media, inspected sample frames and stills, checked levels and sampled the new audio. No full listening review or app run.",
-    "source_bytes": 650086775,
-    "output_bytes": 246312500,
-    "output_count": 50,
-    "reduction_percent": 62.1,
-    "source_directory_dec17": "assets/programs-source/2026-12-17"
+    "inspection": "Decoded media, inspected sample frames and stills, checked levels and sampled the new audio. No full listening review or app run. V3 additions decoded, including first/middle/end visual sampling and inspection of 40 new prompts and 32 matched film covers. Confirmed 32 frame counts, timing and codec sets. Silent AAC streams retained. No full listening review.",
+    "source_bytes": 911384248,
+    "output_bytes": 425675210,
+    "output_count": 154,
+    "reduction_percent": 53.29,
+    "source_directory_dec17": "assets/programs-source/2026-12-17",
+    "v3": {
+      "source_count": 72,
+      "photo_prompts": 40,
+      "films": 32,
+      "frames": 32,
+      "source_bytes": 261297473,
+      "output_bytes": 179362710,
+      "staging": "Temporary workspace only. No new bundled media, cached directory, offline copies or fallback URL. New inventory paths identify online Storage objects. Credits link to source pages or appear under color prompts."
+    }
   },
   "programs": {
     "bucket": "sisi-programs",
     "public": true,
-    "catalog": "programs-v2.json",
-    "media_count": 50,
-    "catalog_count": 2,
-    "verified": "Anonymous HTTPS reads for all 50 media and both indexes on 2026-12-17 matched MIME type, length and SHA-256. First and last 1024 bytes of 13 MP4 and 7 M4A files returned 206 with correct range and content. The v2 index preserves all v1 entries. No client playback run.",
+    "catalog": "programs-v3.json",
+    "media_count": 154,
+    "catalog_count": 3,
+    "verified": "All 154 referenced files and programs-v3.json read without credentials over HTTPS. MIME type, byte count and SHA-256 matched. First and last 1024 bytes of each of 45 MP4 and 7 M4A files matched exact ranges with HTTP 206. Historical clients retain v1 and v2, neither is a fallback in the current app. No client playback run.",
     "credits": "StationPage shows artists, readers and color prompt photographers. Audio and film credits link to sources and applicable licenses. Sources and terms in selection.",
-    "previous_catalog": "programs-v1.json"
+    "previous_catalog": "programs-v2.json"
   }
 }

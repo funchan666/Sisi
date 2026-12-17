@@ -9,17 +9,19 @@ extension UIColor {
 }
 
 private final class MultilineLink: UIButton {
+    private var measuredWidth: CGFloat = 0
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard bounds.width > 0, let label = titleLabel, label.preferredMaxLayoutWidth != bounds.width else { return }
-        label.preferredMaxLayoutWidth = bounds.width
+        guard bounds.width > 0, let label = titleLabel, measuredWidth != bounds.width else { return }
+        measuredWidth = bounds.width
+        label.preferredMaxLayoutWidth = measuredWidth
         invalidateIntrinsicContentSize()
     }
 
     override var intrinsicContentSize: CGSize {
         var size = super.intrinsicContentSize
-        if let label = titleLabel, label.preferredMaxLayoutWidth > 0 {
-            let limit = CGSize(width: label.preferredMaxLayoutWidth, height: .greatestFiniteMagnitude)
+        if let label = titleLabel, measuredWidth > 0 {
+            let limit = CGSize(width: measuredWidth, height: .greatestFiniteMagnitude)
             size.height = max(44, ceil(label.sizeThatFits(limit).height) + 6)
         }
         return size
@@ -92,17 +94,17 @@ enum Print {
         if let icon {
             let image = spot(icon, width: 32)
             let caption = title.trimmingCharacters(in: .whitespaces)
-            let face = column([image], gap: 0)
-            face.alignment = .center
             if !caption.isEmpty {
                 let label = text(caption, size: 17, weight: .bold, color: ink)
                 let line = row([image, label], gap: 6, equal: false)
                 line.alignment = .center
                 return PrintAction(line, label: caption, action: action)
             }
+            let face = column([image], gap: 0)
+            face.alignment = .center
             return PrintAction(face, label: caption, action: action)
         }
-        let b = MultilineLink(type: .custom)
+        let b = MultilineLink(frame: .zero)
         b.setTitle(title, for: .normal)
         b.setTitleColor(ink, for: .normal)
         b.setTitleColor(ink.withAlphaComponent(0.55), for: .highlighted)

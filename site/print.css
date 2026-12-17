@@ -27,6 +27,7 @@ button:focus-visible {outline-color:inherit}
 .story img {width:10%; height:auto}
 .story div {max-width:42ch}
 .story p:first-child {margin:0}
+.community {background:#ffe5ae}
 .play {background:#c6e2ea}
 .play img {width:clamp(90px,13vw,190px)}
 .reading {padding:clamp(36px,8vw,88px) var(--edge);max-width:calc(66ch + 2 * var(--edge));margin:auto}

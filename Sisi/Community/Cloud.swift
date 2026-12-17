@@ -66,6 +66,8 @@ final class Cloud {
     private let key = Bundle.main.infoDictionary?["PublishableKey"] as? String ?? ""
     private var auth = try? Vault.read()
     private var signingIn = false
+    private var roomWrite: Task<Set<String>, Error>?
+    private var roomVersion = UUID()
     private var refreshing: Task<Session, Error>?
     var user: UUID? { auth?.user.id }
     var isDeviceAccount: Bool { auth?.user.is_anonymous == true }
@@ -173,11 +175,85 @@ final class Cloud {
             _ = try? await call("auth/v1/logout?scope=local")
         }
         generation = UUID()
+        roomWrite?.cancel()
+        roomWrite = nil
         refreshing?.cancel()
         refreshing = nil
         try Vault.save(nil)
         auth = nil
         ColorBook.shared.open(nil)
+    }
+
+    func coins(_ action: String, _ payload: [String: Any] = [:]) async throws -> CoinSnapshot {
+        let data = try await call("rest/v1/rpc/sisi_coins", json: ["action": action, "payload": payload])
+        return try JSONDecoder().decode(CoinSnapshot.self, from: data)
+    }
+
+    func checkCoinService() async throws {
+        let data = try await call("functions/v1/verify-coins", json: ["check": Bundle.main.bundleIdentifier ?? ""])
+        guard let reply = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              reply["ready"] as? Bool == true else {
+            throw ServiceError("Purchases are unavailable right now.")
+        }
+    }
+
+    func redeem(_ signedTransaction: String) async throws -> CoinSnapshot {
+        let data = try await call("functions/v1/verify-coins", json: ["jws": signedTransaction])
+        return try JSONDecoder().decode(CoinSnapshot.self, from: data)
+    }
+
+    // Postgres Changes only invalidates the view. The authenticated RPC always
+    // supplies the balance and unlocked cards together, including after a gap.
+    func watchCoins(for owner: UUID, changed: @MainActor () async -> Void) async throws {
+        guard let credentials = auth, owner == user, configured,
+              let url = URL(string: "wss://\(host)/realtime/v1/websocket?apikey=\(key)&vsn=1.0.0"),
+              url.host == host else { throw CancellationError() }
+        let socket = session.webSocketTask(with: url)
+        socket.resume()
+        defer { socket.cancel(with: .goingAway, reason: nil) }
+        let filter = ["schema": "public", "table": "sisi_wallets", "event": "UPDATE",
+                      "filter": "owner=eq." + owner.uuidString.lowercased()]
+        let payload: [String: Any] = ["config": ["postgres_changes": [filter]],
+                                      "access_token": credentials.access_token]
+        let join: [String: Any] = ["topic": "realtime:city-coins", "event": "phx_join",
+                                   "payload": payload, "ref": "1"]
+        let message = try JSONSerialization.data(withJSONObject: join)
+        try await socket.send(.string(String(decoding: message, as: UTF8.self)))
+        let heartbeat = Task {
+            var count = 1
+            do {
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .seconds(20))
+                    guard self.auth?.access_token == credentials.access_token else { break }
+                    count += 1
+                    try await socket.send(.string(#"{"topic":"phoenix","event":"heartbeat","payload":{},"ref":"\#(count)"}"#))
+                }
+            } catch { }
+            socket.cancel(with: .goingAway, reason: nil)
+        }
+        defer { heartbeat.cancel() }
+        try await withTaskCancellationHandler {
+            while !Task.isCancelled && user == owner {
+                let data: Data
+                switch try await socket.receive() {
+                case .data(let bytes): data = bytes
+                case .string(let text): data = Data(text.utf8)
+                @unknown default: return
+                }
+                guard let reply = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let event = reply["event"] as? String else { continue }
+                if event == "phx_error" || event == "phx_close" { return }
+                if event == "phx_reply" || event == "system" {
+                    let response = reply["payload"] as? [String: Any]
+                    if response?["status"] as? String == "error" { return }
+                }
+                if event == "postgres_changes" || event == "system" || reply["ref"] as? String == "1" {
+                    await changed()
+                }
+            }
+        } onCancel: {
+            socket.cancel(with: .goingAway, reason: nil)
+        }
     }
 
     func rpc<T: Decodable>(_ command: String, _ args: [String:Any] = [:]) async throws -> T {
@@ -193,6 +269,29 @@ final class Cloud {
     // Old saves may arrive more than once. The server only imports missing keys,
     // including when an older client still has a room the user already removed.
     func savedRooms(setting room: Station? = nil, saved: Bool = false) async throws -> Set<String> {
+        let current = generation
+        let previous = roomWrite
+        if room == nil {
+            if let previous, let keys = try? await previous.value, current == generation { return keys }
+            guard current == generation else { throw CancellationError() }
+            try Task.checkCancellation()
+            return try await syncRooms(room: nil, saved: false)
+        }
+        // Going back to Saved before a write completes must not show the previous state.
+        let version = UUID()
+        roomVersion = version
+        let write = Task { () throws -> Set<String> in
+            _ = try? await previous?.value
+            try Task.checkCancellation()
+            guard current == self.generation else { throw CancellationError() }
+            return try await self.syncRooms(room: room, saved: saved)
+        }
+        roomWrite = write
+        defer { if version == roomVersion { roomWrite = nil } }
+        return try await write.value
+    }
+
+    private func syncRooms(room: Station?, saved: Bool) async throws -> Set<String> {
         let book = ColorBook.shared
         guard let user, user.uuidString == book.owner else { throw CancellationError() }
         let legacy = (try? book.log().savedRooms) ?? []

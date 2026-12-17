@@ -37,7 +37,8 @@ final class PrintAction: UIButton {
         face.isUserInteractionEnabled = false
         face.accessibilityElementsHidden = true
         face.layer.cornerCurve = .continuous
-        face.layer.cornerRadius = 14
+        let plain = face is UILabel || (face as? UIStackView)?.arrangedSubviews.first is UILabel && face.backgroundColor == nil
+        face.layer.cornerRadius = plain ? 0 : 14
         face.clipsToBounds = true
         face.translatesAutoresizingMaskIntoConstraints = false
         addSubview(face)

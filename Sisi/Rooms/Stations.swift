@@ -41,6 +41,7 @@ enum Station: String, CaseIterable {
         let length: String
         var landscape = false
         var credits: [Credit] = []
+        var silent = false
     }
 
     // Credits and outbound destinations are part of the reviewed client.
@@ -65,7 +66,7 @@ enum Station: String, CaseIterable {
         }
     }
 
-    var features: [Film] {
+    private var features: [Film] {
         switch self {
         case .blue:
             return [Film(slug: "night-notes", title: "City lights, set to music", length: "2:45", landscape: true,
@@ -103,19 +104,19 @@ enum Station: String, CaseIterable {
         }
     }
 
-    var shorts: [Film] {
+    private var shorts: [Film] {
         switch self {
         case .blue:
-            return [Film(slug: "sofa-wave", title: "A wave from home", length: "0:11")]
+            return [Film(slug: "sofa-wave", title: "A wave from home", length: "0:11", silent: true)]
         case .market:
-            return [Film(slug: "coffee-for-two", title: "Coffee for two", length: "0:10")]
+            return [Film(slug: "coffee-for-two", title: "Coffee for two", length: "0:10", silent: true)]
         case .vinyl:
-            return [Film(slug: "at-the-turntable", title: "At the turntable", length: "0:34"),
-                    Film(slug: "guitar-at-home", title: "Home session", length: "0:12"),
-                    Film(slug: "window-guitar", title: "By the window", length: "0:17")]
+            return [Film(slug: "at-the-turntable", title: "At the turntable", length: "0:34", silent: true),
+                    Film(slug: "guitar-at-home", title: "Home session", length: "0:12", silent: true),
+                    Film(slug: "window-guitar", title: "By the window", length: "0:17", silent: true)]
         case .rain:
-            return [Film(slug: "after-hours-studio", title: "After hours", length: "0:25"),
-                    Film(slug: "living-room", title: "Lamplight", length: "0:11")]
+            return [Film(slug: "after-hours-studio", title: "After hours", length: "0:25", silent: true),
+                    Film(slug: "living-room", title: "Lamplight", length: "0:11", silent: true)]
         }
     }
 
@@ -174,7 +175,7 @@ enum Station: String, CaseIterable {
         let author: String
     }
 
-    var colorWalks: [PhotoPrompt] {
+    private var colorWalks: [PhotoPrompt] {
         switch self {
         case .blue:
             return [
@@ -232,6 +233,160 @@ enum Station: String, CaseIterable {
         }
     }
     var invitation: String { "Join me in \(name) · Sisi Rooms" }
+}
+
+// Room programs have fixed titles, credits and challenges. Only matching
+// media revisions are resolved by the public Storage directory.
+extension Station {
+    var filmShelf: [Film] {
+        let films = streetFilms
+        return Array(films.prefix(3)) + features + Array(films.dropFirst(3)) + shorts
+    }
+
+    var photoShelf: [PhotoPrompt] { streetColors + colorWalks }
+
+    private var streetFilms: [Film] {
+        func film(_ slug: String, _ title: String, _ length: String, landscape: Bool, silent: Bool,
+                  _ photographer: String, _ source: String) -> Film {
+            let credit = Credit(label: photographer + " · Pexels", url: source)
+            return Film(slug: slug, title: title, length: length, landscape: landscape, credits: [credit], silent: silent)
+        }
+        switch self {
+        case .blue:
+            return [
+                film("red-lantern", "Red lantern glow", "0:08", landscape: true, silent: true,
+                     "PNW Production", "https://www.pexels.com/video/woman-looking-at-a-neon-sign-7062405/"),
+                film("camera-shadows", "Frame the shadows", "0:08", landscape: true, silent: true,
+                     "Erik Mclean", "https://www.pexels.com/video/photographer-taking-photo-at-night-on-city-street-13633624/"),
+                film("city-current", "A crossing from above", "0:16", landscape: false, silent: true,
+                     "Noushad Vilakkath Mohd", "https://www.pexels.com/video/time-lapse-footage-of-city-at-night-4531753/"),
+                film("canal-night", "Between the towers", "0:16", landscape: false, silent: false,
+                     "Evgenij Mikhailov", "https://www.pexels.com/video/street-in-city-at-night-9921093/"),
+                film("red-alley", "Under the red lights", "0:04", landscape: false, silent: true,
+                     "PNW Production", "https://www.pexels.com/video/a-woman-walking-at-night-7114939/"),
+                film("amber-rails", "Amber rails", "0:10", landscape: true, silent: true,
+                     "Evgenij Mikhailov", "https://www.pexels.com/video/time-lapse-of-traffic-at-night-9945634/"),
+                film("gold-junction", "Gold junction", "0:21", landscape: true, silent: true,
+                     "Teo Laza", "https://www.pexels.com/video/time-lapse-of-night-traffic-13655721/"),
+                film("roofline", "Lights along the roof", "0:15", landscape: true, silent: true,
+                     "Evgenij Mikhailov", "https://www.pexels.com/video/time-lapse-of-city-traffic-at-night-9935080/")
+            ]
+        case .market:
+            return [
+                film("vegetable-aisle", "The green aisle", "0:21", landscape: true, silent: true,
+                     "khanhhoangminh", "https://www.pexels.com/video/people-buying-fruit-and-vegetables-at-a-street-market-15234805/"),
+                film("tulip-cut", "Trimming tulips", "0:06", landscape: false, silent: true,
+                     "Amina Filkins", "https://www.pexels.com/video/a-female-florist-arranging-flowers-5404980/"),
+                film("apple-day", "The apple stand", "0:10", landscape: false, silent: true,
+                     "Lara Jameson", "https://www.pexels.com/video/man-shopping-for-fruits-and-vegetable-on-a-market-stall-9613892/"),
+                film("pink-paper", "Wrapped in pink", "0:07", landscape: false, silent: true,
+                     "RDNE Stock project", "https://www.pexels.com/video/a-florist-arranging-flowers-8279425/"),
+                film("flower-buckets", "By the bucket", "0:08", landscape: true, silent: true,
+                     "Ketut Subiyanto", "https://www.pexels.com/video/person-arranging-the-flowers-on-the-flower-shop-5045930/"),
+                film("rose-table", "A rose on the table", "0:10", landscape: false, silent: true,
+                     "Teona Swift", "https://www.pexels.com/video/person-arranging-flowers-6911342/"),
+                film("white-vase", "Flowers for the vase", "0:11", landscape: true, silent: true,
+                     "PNW Production", "https://www.pexels.com/video/woman-putting-bouquet-of-flowers-in-a-vase-7331032/"),
+                film("morning-baskets", "Morning baskets", "0:29", landscape: true, silent: false,
+                     "khanhhoangminh", "https://www.pexels.com/video/people-buying-vegetables-on-street-market-8484921/")
+            ]
+        case .vinyl:
+            return [
+                film("dj-night", "Under the booth lights", "0:11", landscape: false, silent: true,
+                     "Gustavo Fring", "https://www.pexels.com/video/a-dj-mixing-music-and-dancing-7424063/"),
+                film("teal-keys", "Teal on the keys", "0:12", landscape: true, silent: true,
+                     "Alena Darmel", "https://www.pexels.com/video/close-up-view-of-person-playing-piano-7722453/"),
+                film("stylus-glow", "Red needle", "0:21", landscape: true, silent: true,
+                     "Atakan Ozkan", "https://www.pexels.com/video/a-vinyl-record-spinning-on-a-turntable-3116519/"),
+                film("cue-mix", "One ear on the mix", "0:16", landscape: true, silent: true,
+                     "Yan Krukau", "https://www.pexels.com/video/a-bearded-man-listening-to-music-while-using-sound-mixer-9005222/"),
+                film("crimson-piano", "Crimson sleeves", "0:17", landscape: true, silent: true,
+                     "gusat silviu", "https://www.pexels.com/video/close-up-view-of-a-person-playing-the-piano-15507822/"),
+                film("dial-shift", "Shifting the dial", "0:10", landscape: true, silent: true,
+                     "Yan Krukau", "https://www.pexels.com/video/close-up-footage-of-a-person-using-sound-mixer-9003937/"),
+                film("ivory-hands", "Two hands in ivory", "0:07", landscape: true, silent: true,
+                     "ArtHouse Studio", "https://www.pexels.com/video/person-playing-the-piano-8265435/"),
+                film("white-record", "A record in white", "0:15", landscape: false, silent: true,
+                     "Matthias Groeneveld", "https://www.pexels.com/video/close-up-view-of-a-vinyl-record-spinning-on-a-turntable-15365453/")
+            ]
+        case .rain:
+            return [
+                film("green-light", "Red to green", "0:12", landscape: true, silent: false,
+                     "Ricky Esquivel", "https://www.pexels.com/video/street-during-rain-at-night-12570193/"),
+                film("latte-sun", "A swirl of gold", "0:10", landscape: false, silent: true,
+                     "Mike Jones", "https://www.pexels.com/video/a-barista-making-latte-art-9046229/"),
+                film("wet-lens", "Through wet glass", "0:14", landscape: false, silent: true,
+                     "Melike B", "https://www.pexels.com/video/traffic-seen-through-window-with-water-drops-on-it-9931014/"),
+                film("step-side", "Crossing the avenue", "0:09", landscape: true, silent: true,
+                     "Samson Katt", "https://www.pexels.com/video/man-crossing-the-street-5220222/"),
+                film("evening-storm", "A storm after dark", "0:32", landscape: false, silent: false,
+                     "Utkarsh Yadav", "https://www.pexels.com/video/street-in-city-during-heavy-rain-and-storm-at-night-12518558/"),
+                film("clear-canopy", "Clear umbrella", "0:15", landscape: true, silent: true,
+                     "Nothing Ahead", "https://www.pexels.com/video/raindrops-on-an-umbrella-4926724/"),
+                film("coral-cup", "The coral cup", "0:12", landscape: false, silent: true,
+                     "Mizuno K", "https://www.pexels.com/video/a-barista-preparing-a-cup-of-coffee-with-latte-art-13736564/"),
+                film("violet-cover", "A violet umbrella", "0:09", landscape: true, silent: true,
+                     "Media Hopper Studio", "https://www.pexels.com/video/people-walking-in-heavy-rain-17670342/")
+            ]
+        }
+    }
+
+    private var streetColors: [PhotoPrompt] {
+        switch self {
+        case .blue:
+            return [
+                PhotoPrompt(file: "amber-camera.jpg", title: "Amber glow", shade: Shade(rgb: 0xEDB33A), author: "Caner Kökçü"),
+                PhotoPrompt(file: "glass-rose.jpg", title: "Rose reflection", shade: Shade(rgb: 0xF99586), author: "Airam Dato-on"),
+                PhotoPrompt(file: "neon-jade.jpg", title: "Jade signs", shade: Shade(rgb: 0x0CE6BD), author: "Alex Knight"),
+                PhotoPrompt(file: "lens-lime.jpg", title: "Electric lime", shade: Shade(rgb: 0xE4EF6B), author: "bilal andırın"),
+                PhotoPrompt(file: "sign-flare.jpg", title: "Sign flare", shade: Shade(rgb: 0xFF875B), author: "Tyler Wang"),
+                PhotoPrompt(file: "counter-lamp.jpg", title: "Counter light", shade: Shade(rgb: 0xE19A40), author: "An Vuong"),
+                PhotoPrompt(file: "street-denim.jpg", title: "Blue jacket", shade: Shade(rgb: 0x466183), author: "ale.studio_17 ."),
+                PhotoPrompt(file: "purple-crossing.jpg", title: "Violet alley", shade: Shade(rgb: 0x9E32F9), author: "Nguyễn Du"),
+                PhotoPrompt(file: "flag-red.jpg", title: "Scarlet circle", shade: Shade(rgb: 0xD11225), author: "Septimiu Lupea"),
+                PhotoPrompt(file: "mist-halo.jpg", title: "Mint halo", shade: Shade(rgb: 0x9EE6E5), author: "Yusuke Furuya")
+            ]
+        case .market:
+            return [
+                PhotoPrompt(file: "yellow-tulips.jpg", title: "Tulip yellow", shade: Shade(rgb: 0xFFCB34), author: "Lola Russian"),
+                PhotoPrompt(file: "flower-shop.jpg", title: "Forest stall", shade: Shade(rgb: 0x3B5640), author: "Pew Nguyen"),
+                PhotoPrompt(file: "rose-cart.jpg", title: "Petal cart", shade: Shade(rgb: 0xEF7986), author: "Quang Nguyen Vinh"),
+                PhotoPrompt(file: "lemon-row.jpg", title: "Lemon row", shade: Shade(rgb: 0xE2D678), author: "Ravi Kant"),
+                PhotoPrompt(file: "tulip-red.jpg", title: "Red bouquets", shade: Shade(rgb: 0xD9482C), author: "Rachel Carter"),
+                PhotoPrompt(file: "grape-row.jpg", title: "Grapevine", shade: Shade(rgb: 0x8CC958), author: "Wellington Fernandes"),
+                PhotoPrompt(file: "coral-stems.jpg", title: "Coral stems", shade: Shade(rgb: 0xE96643), author: "ROMAN ODINTSOV"),
+                PhotoPrompt(file: "ruby-fruit.jpg", title: "Ruby fruit", shade: Shade(rgb: 0xC83720), author: "Leon Li"),
+                PhotoPrompt(file: "pale-flower.jpg", title: "Peach petals", shade: Shade(rgb: 0xFAE1B4), author: "Niki Inclan"),
+                PhotoPrompt(file: "market-aqua.jpg", title: "Aqua pack", shade: Shade(rgb: 0x39A3B7), author: "Omar Ramadan")
+            ]
+        case .vinyl:
+            return [
+                PhotoPrompt(file: "cherry-body.jpg", title: "Cherry wood", shade: Shade(rgb: 0x9B481A), author: "SAULO LEITE"),
+                PhotoPrompt(file: "vinyl-label.jpg", title: "Golden label", shade: Shade(rgb: 0xFDD443), author: "Stas Knop"),
+                PhotoPrompt(file: "spot-blue.jpg", title: "Ice beam", shade: Shade(rgb: 0x94D0DF), author: "Alena Darmel"),
+                PhotoPrompt(file: "blue-deck.jpg", title: "Blue turntable", shade: Shade(rgb: 0x0253F6), author: "Alessandro Nofi"),
+                PhotoPrompt(file: "stage-halo.jpg", title: "Soft spotlight", shade: Shade(rgb: 0xF89C73), author: "Gezer Amorim"),
+                PhotoPrompt(file: "forest-deck.jpg", title: "Bottle green", shade: Shade(rgb: 0x2C4E49), author: "Sena Yıldırım"),
+                PhotoPrompt(file: "guitar-sun.jpg", title: "Amber burst", shade: Shade(rgb: 0xD89813), author: "Khoa Võ"),
+                PhotoPrompt(file: "red-record.jpg", title: "Red vinyl", shade: Shade(rgb: 0xCC0919), author: "Szymon Shields"),
+                PhotoPrompt(file: "violet-string.jpg", title: "Purple haze", shade: Shade(rgb: 0x726595), author: "Andrea Román"),
+                PhotoPrompt(file: "yellow-record.jpg", title: "Lemon disc", shade: Shade(rgb: 0xD9C131), author: "E. Alfro")
+            ]
+        case .rain:
+            return [
+                PhotoPrompt(file: "rain-blush.jpg", title: "Pink bag", shade: Shade(rgb: 0xE47C6D), author: "Kassandre Pedro"),
+                PhotoPrompt(file: "rain-paper.jpg", title: "Warm pages", shade: Shade(rgb: 0xF3E2D2), author: "Kübra"),
+                PhotoPrompt(file: "cafe-shadow.jpg", title: "Window moss", shade: Shade(rgb: 0x606858), author: "Ketut Subiyanto"),
+                PhotoPrompt(file: "taxi-green.jpg", title: "Taxi green", shade: Shade(rgb: 0x038E9D), author: "Andrea Román"),
+                PhotoPrompt(file: "rain-canopy.jpg", title: "Lilac mist", shade: Shade(rgb: 0xA89FB3), author: "Abdulkadir Emiroğlu"),
+                PhotoPrompt(file: "frosted-cup.jpg", title: "Through the steam", shade: Shade(rgb: 0xE1D1C9), author: "Kelly Ritta"),
+                PhotoPrompt(file: "plum-coffee.jpg", title: "Plum cloth", shade: Shade(rgb: 0x6D2437), author: "Esra Afşar"),
+                PhotoPrompt(file: "sign-blue.jpg", title: "Rainy blue", shade: Shade(rgb: 0x518BC0), author: "Andrey Grushnikov"),
+                PhotoPrompt(file: "rainy-signal.jpg", title: "Red signal", shade: Shade(rgb: 0xD9371C), author: "Zeeshaan Shabbir"),
+                PhotoPrompt(file: "falling-maple.jpg", title: "Maple leaf", shade: Shade(rgb: 0xCD8A20), author: "Ioana Motoc")
+            ]
+        }
+    }
 }
 
 // Invitations travel through the existing text thread. No media paths or
@@ -357,11 +512,11 @@ final class StationsPage: WalkPage {
             if selected == section {
                 option.layer.borderColor = UIColor.lemonade.cgColor
                 option.layer.borderWidth = 2
-                option.layer.cornerRadius = 7
+                option.layer.cornerRadius = 14
             }
             return option
         }
-        body.addArrangedSubview(adaptive(choices, minimum: 74))
+        body.addArrangedSubview(adaptive(choices, minimum: 65))
         var list = Station.allCases
         switch selected {
         case .all: list = [.blue, .vinyl, .rain, .market]
@@ -402,9 +557,10 @@ final class StationsPage: WalkPage {
                     self?.push(StationPage(item))
                 })
             } else {
-                body.addArrangedSubview(adaptive(pair.map { stationTile($0, compact: false) }))
+                body.addArrangedSubview(adaptive(pair.map { stationTile($0, compact: false) }, minimum: 139))
             }
         }
+        if !list.isEmpty { body.addArrangedSubview(ProgramPhoto.retryRow(ink: .pool)) }
         if homeSection == nil {
             body.addArrangedSubview(Print.link("Messages", ink: .paper) { [weak self] in self?.openMessages() })
         }

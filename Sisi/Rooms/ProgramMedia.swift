@@ -6,7 +6,10 @@ import UIKit
 enum ProgramMedia {
     private static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
-        config.urlCache = URLCache(memoryCapacity: 32 * 1024 * 1024, diskCapacity: 0, directory: nil)
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.httpAdditionalHeaders = ["Cache-Control": "no-store"]
+        config.waitsForConnectivity = false
         config.timeoutIntervalForRequest = 15
         config.timeoutIntervalForResource = 30
         config.httpShouldSetCookies = false
@@ -15,12 +18,12 @@ enum ProgramMedia {
     }()
     private static var pending: Task<[String: String], Error>?
 
-    // Coalesce simultaneous room tiles. Never persist the directory or use a
-    // stale directory on failure. Only versioned JPEGs use the HTTP cache.
+    // Concurrent tiles may share an in-flight transfer. There is no cached
+    // directory, prior release or bundled copy to serve after a failure.
     private static func directory(in base: URL) async throws -> [String: String] {
         if let pending { return try await pending.value }
         let task = Task {
-            let url = base.appendingPathComponent("programs-v2.json")
+            let url = base.appendingPathComponent("programs-v3.json")
             let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse, http.url == url,
@@ -53,7 +56,8 @@ enum ProgramMedia {
 
     static func photo(_ file: String, pixels: CGFloat) async throws -> UIImage {
         let url = try await Self.url(for: file)
-        let (data, response) = try await session.data(from: url)
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        let (data, response) = try await session.data(for: request)
         try Task.checkCancellation()
         guard let http = response as? HTTPURLResponse, http.url == url, http.statusCode == 200,
               http.mimeType == "image/jpeg", data.count <= 2 * 1024 * 1024,
@@ -72,11 +76,61 @@ final class ProgramPhoto: UIImageView {
     private typealias Batch = (task: Task<Void, Never>, views: NSHashTable<ProgramPhoto>)
     private static var pending: [Request: Batch] = [:]
     private static let missing = NSHashTable<ProgramPhoto>.weakObjects()
+    private static let retryRows = NSHashTable<PhotoRetryRow>.weakObjects()
+
+    static func retryRow(ink: UIColor) -> UIView {
+        let row = PhotoRetryRow(ink: ink)
+        retryRows.add(row)
+        return row
+    }
+
+    private static func updateRows() {
+        for row in retryRows.allObjects { row.update() }
+    }
+
+    // Card images keep the tap target for opening a film or starting a walk.
+    // Offer one separate retry action only while that screen has missing art.
+    private final class PhotoRetryRow: UIStackView {
+        private let ink: UIColor
+
+        init(ink: UIColor) {
+            self.ink = ink
+            super.init(frame: .zero)
+            axis = .vertical
+            isHidden = true
+        }
+
+        required init(coder: NSCoder) {
+            ink = .pool
+            super.init(coder: coder)
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            update()
+        }
+
+        func update() {
+            let show = window != nil && ProgramPhoto.missing.allObjects.contains {
+                $0.window === self.window && !$0.isUserInteractionEnabled
+            }
+            if show && arrangedSubviews.isEmpty {
+                addArrangedSubview(Print.link("Retry missing photos", ink: ink) { [weak self] in
+                    if let window = self?.window { ProgramPhoto.retryVisible(in: window) }
+                })
+                isHidden = false
+            } else if !show && !arrangedSubviews.isEmpty {
+                arrangedSubviews.forEach { $0.removeFromSuperview() }
+                isHidden = true
+            }
+        }
+    }
+
     private let request: Request
     private let message = Print.text("", size: 14, weight: .semibold, color: .ink)
     private lazy var retry = Print.link("Reload photos", ink: .ink) { [weak self] in
         guard let window = self?.window else { return }
-        for photo in ProgramPhoto.missing.allObjects where photo.window === window { photo.reloadIfNeeded() }
+        ProgramPhoto.retryVisible(in: window)
     }
 
     init(_ file: String, tint: UIColor, ratio: CGFloat? = nil, pixels: CGFloat = 880,
@@ -115,6 +169,8 @@ final class ProgramPhoto: UIImageView {
                 retry.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor)
             ])
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(discard),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(reloadIfNeeded),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
     }
@@ -122,17 +178,30 @@ final class ProgramPhoto: UIImageView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil else {
-            if let batch = Self.pending[request] {
-                batch.views.remove(self)
-                if batch.views.allObjects.isEmpty {
-                    batch.task.cancel()
-                    Self.pending[request] = nil
-                }
-            }
-            return
+        if window == nil || UIApplication.shared.applicationState == .background {
+            discard()
+        } else {
+            reload()
         }
-        reload()
+    }
+
+    // Cached controllers and suspended scenes must fetch fresh images on
+    // return. Detach only this view if a sibling still needs the transfer.
+    @objc private func discard() {
+        image = nil
+        Self.missing.remove(self)
+        Self.updateRows()
+        if let batch = Self.pending[request] {
+            batch.views.remove(self)
+            if batch.views.allObjects.isEmpty {
+                batch.task.cancel()
+                Self.pending[request] = nil
+            }
+        }
+    }
+
+    static func retryVisible(in window: UIWindow) {
+        for photo in missing.allObjects where photo.window === window { photo.reloadIfNeeded() }
     }
 
     @objc private func reloadIfNeeded() {
@@ -141,11 +210,13 @@ final class ProgramPhoto: UIImageView {
 
     private func reload() {
         Self.missing.remove(self)
+        Self.updateRows()
         if isUserInteractionEnabled {
             retry.isHidden = true
             isAccessibilityElement = true
         }
-        if image == nil { message.text = "Loading…" }
+        image = nil
+        message.text = "Loading…"
         if let batch = Self.pending[request] {
             batch.views.add(self)
             return
@@ -163,7 +234,10 @@ final class ProgramPhoto: UIImageView {
 
     private func display(_ photo: UIImage?) {
         image = photo
-        if photo == nil { Self.missing.add(self) }
+        if photo == nil {
+            Self.missing.add(self)
+            Self.updateRows()
+        }
         message.text = nil
         if isUserInteractionEnabled {
             isAccessibilityElement = photo != nil

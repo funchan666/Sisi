@@ -8,12 +8,15 @@ class WalkPage: UIViewController {
     let cloud = Cloud.shared
     var dark = false
     var stock: UIColor { .sheet }
+    var fullBleed: Bool { false }
     private var start: NSLayoutConstraint!
     private var end: NSLayoutConstraint!
     private var top: NSLayoutConstraint!
     private var bottom: NSLayoutConstraint!
     private var centered: NSLayoutConstraint!
     var homeSection: HomeSection?
+    private var scrollStart: NSLayoutConstraint!
+    private var pinnedStart: NSLayoutConstraint?
     private var scrollEnd: NSLayoutConstraint!
     private var footerEnd: NSLayoutConstraint?
     private weak var footer: UIView?
@@ -44,13 +47,14 @@ class WalkPage: UIViewController {
         centered = body.centerXAnchor.constraint(equalTo: safe.centerXAnchor)
         top = body.topAnchor.constraint(equalTo: content.topAnchor)
         bottom = body.bottomAnchor.constraint(equalTo: content.bottomAnchor)
+        scrollStart = scroll.topAnchor.constraint(equalTo: fullBleed ? view.topAnchor : safe.topAnchor)
         scrollEnd = scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         let wide = body.widthAnchor.constraint(equalTo: frame.widthAnchor)
         wide.priority = .defaultHigh
         NSLayoutConstraint.activate([
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: view.topAnchor),
+            scrollStart,
             scrollEnd,
             content.widthAnchor.constraint(equalTo: frame.widthAnchor),
             start, end, centered, top, bottom, wide,
@@ -63,6 +67,20 @@ class WalkPage: UIViewController {
         scroll.addGestureRecognizer(dismiss)
         NotificationCenter.default.addObserver(self, selector: #selector(revealField),
                                                 name: UIResponder.keyboardDidShowNotification, object: nil)
+    }
+
+    func installHeader(_ strip: UIView) {
+        view.addSubview(strip)
+        strip.translatesAutoresizingMaskIntoConstraints = false
+        scrollStart.isActive = false
+        let edge = strip.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
+        pinnedStart = edge
+        NSLayoutConstraint.activate([
+            edge,
+            strip.leadingAnchor.constraint(equalTo: body.leadingAnchor),
+            strip.trailingAnchor.constraint(equalTo: body.trailingAnchor),
+            strip.bottomAnchor.constraint(equalTo: scroll.topAnchor)
+        ])
     }
 
     // Both the section strip and the chat composer use the same safe column
@@ -109,7 +127,7 @@ class WalkPage: UIViewController {
         }
         let strip = Print.inset([Print.row(items, gap: 3)], on: .clear, pad: 0)
         strip.directionalLayoutMargins = .init(top: 7, leading: 0, bottom: 5, trailing: 0)
-        strip.addInteraction(UILargeContentViewerInteraction())
+        strip.addInteraction(UILargeContentViewerInteraction(delegate: nil))
         strip.accessibilityTraits.insert(.tabBar)
         return strip
     }
@@ -159,7 +177,11 @@ class WalkPage: UIViewController {
         start.constant = bounds.minX - safe.minX + padding
         end.constant = bounds.maxX - safe.maxX - padding
         centered.constant = bounds.midX - safe.midX
-        top.constant = y + 8
+        pinnedStart?.constant = y - safe.minY
+        if pinnedStart == nil {
+            scrollStart.constant = fullBleed ? 0 : (y - safe.minY)
+        }
+        top.constant = (fullBleed && pinnedStart == nil ? y : 0) + 8
         bottom.constant = -foot
         var lift: CGFloat = 0
         #if SISI_RESERVED_REGIONS
@@ -181,7 +203,7 @@ class WalkPage: UIViewController {
         for entry in rows {
             guard let row = entry.view else { continue }
             let count = CGFloat(row.arrangedSubviews.count)
-            let width = min(available, row.superview === body ? available : (row.superview?.bounds.width ?? available))
+            let width = min(available, row.superview?.bounds.width ?? available)
             let large = traitCollection.preferredContentSizeCategory >= .extraExtraExtraLarge
             let stack = count > 1 && (large || width < entry.minimum * count + (count - 1) * row.spacing)
             let axis: NSLayoutConstraint.Axis = stack ? .vertical : .horizontal

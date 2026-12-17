@@ -83,7 +83,7 @@ final class SubmissionPage: MediaPage {
         guard let owner = cloud.user, !delivered else { return }
         let prefix = owner.uuidString.lowercased() + "/" + submissionID.uuidString.lowercased() + "/"
         let text = caption.text ?? ""
-        guard text.count <= 350 else { notice("Caption too long", "Keep it under 351 characters."); return }
+        guard text.unicodeScalars.count <= 350 else { notice("Caption too long", "Keep it under 351 characters."); return }
         performWork { [weak self] in
             guard let self else { return }
             self.body.isUserInteractionEnabled = false

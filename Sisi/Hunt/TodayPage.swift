@@ -1,6 +1,7 @@
 import UIKit
 
 final class TodayPage: HuntPage {
+    override var fullBleed: Bool { true }
     private var today = ""
     private let bleed = UIView()
     private var cover: UIView?
@@ -67,10 +68,7 @@ final class TodayPage: HuntPage {
         }
         let title = walk.complete ? "Today’s card is ready" : "Today’s walk"
         let count = Print.text("\(walk.finds.count) / 3", size: 17, weight: .bold, mono: true)
-        count.textAlignment = .right
-        count.setContentHuggingPriority(.required, for: .horizontal)
         let status = Print.column([Print.display(title, size: 25), count], gap: 4)
-        count.textAlignment = .left
         let notes = Print.column([status], gap: 5)
         if !walk.complete {
             let prompt = walk.finds.isEmpty ? "Find three shades of \(q.name.lowercased()). " : ""
