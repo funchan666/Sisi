@@ -227,7 +227,8 @@ class MemberPage: MediaPage {
             image.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             image.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
             if post.colors.indices.contains(index) { image.backgroundColor = Shade(rgb: post.colors[index]).color }
-            photo(path, in: image, pixels: index == 0 ? 1024 : 640)
+            let pixels: CGFloat = index == 0 ? (expanded ? 1024 : 760) : (expanded ? 640 : 480)
+            photo(path, in: image, pixels: pixels)
             let item = PrintAction(image, label: "\(post.hue), photo \(index + 1)") { [weak self] in
                 guard let self else { return }
                 if expanded { self.push(WalkPhotosPage(post, startingAt: index)) }
@@ -565,7 +566,7 @@ final class WallPage: MemberPage {
         body.addArrangedSubview(Print.sideBySide(text, art: "Bird", width: 84, leading: true))
         if feed == .latest {
             body.addArrangedSubview(Print.display("Explore a room", size: 23))
-            body.addArrangedSubview(adaptive([stationTile(.blue, compact: true), stationTile(.vinyl, compact: true)], minimum: 133))
+            body.addArrangedSubview(adaptive([stationTile(.blue), stationTile(.vinyl)], minimum: 133))
             body.addArrangedSubview(ProgramPhoto.retryRow(ink: ink))
         }
     }

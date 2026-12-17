@@ -121,11 +121,13 @@ final class BookPage: WalkPage {
                 [weak self] in self?.push(PhotoRollPage())
             })
         }
-        body.addArrangedSubview(adaptive([
-            Print.shortcut("Cities", art: "Town", on: .cornflower) { [weak self] in self?.push(CityIndexPage()) },
-            Print.shortcut("Passport", art: "PocketBook", on: .spearmint) { [weak self] in self?.push(PassportPage()) },
-            Print.shortcut("Palettes", art: "SwatchFan", on: .petal) { [weak self] in self?.push(StudioPage()) }
-        ]))
+        let tools = adaptive([
+            Print.shortcut("Cities", art: "Town", on: .paper) { [weak self] in self?.push(CityIndexPage()) },
+            Print.shortcut("Passport", art: "PocketBook", on: .paper) { [weak self] in self?.push(PassportPage()) },
+            Print.shortcut("Palettes", art: "SwatchFan", on: .paper) { [weak self] in self?.push(StudioPage()) }
+        ], minimum: 90)
+        tools.spacing = 6
+        body.addArrangedSubview(tools)
         if !book.walks.isEmpty {
             let options = ["All walks", "Open", "Finished"].enumerated().map { index, title in
                 Print.option(title, selected: index == filter) { [weak self] in
@@ -135,7 +137,7 @@ final class BookPage: WalkPage {
                     self.render()
                 }
             }
-            body.addArrangedSubview(adaptive(options))
+            body.addArrangedSubview(adaptive(options, minimum: 88))
             let walks = book.walks.filter { filter == 0 || $0.complete == (filter == 2) }
             if walks.isEmpty {
                 let text = filter == 1 ? "You’ve finished every walk." : "Collect three finds on one walk to finish a card."
@@ -150,7 +152,12 @@ final class BookPage: WalkPage {
                 let caption = Print.inset([title, line], on: walk.quest.target.color, pad: 12, gap: 4)
                 let open = PrintAction(caption, label: (walk.complete ? "View " : "Continue ") + city,
                                        detail: status) { [weak self] in self?.push(CardPage(walk)) }
-                body.addArrangedSubview(Print.column([triptych(walk, compact: true), open], gap: 4))
+                caption.layer.cornerRadius = 0
+                let page = Print.column([triptych(walk, compact: true), open], gap: 4)
+                page.layer.cornerCurve = .continuous
+                page.layer.cornerRadius = 18
+                page.clipsToBounds = true
+                body.addArrangedSubview(page)
             }
             if walks.count > limit {
                 body.addArrangedSubview(Print.link("Older walks") { [weak self] in
@@ -199,15 +206,16 @@ final class CardPage: HuntPage {
     private func render() {
         postRequest?.cancel()
         clear()
-        header(initial.isFree ? "Free walk" : "Color card")
         let stored = book.walks.first(where: { $0.id == id })
         guard stored != nil || initial.finds.isEmpty else {
+            header(initial.isFree ? "Free walk" : "Color card")
             body.addArrangedSubview(Print.text(WalkError.missing.rawValue))
             return
         }
         let walk = stored ?? initial
         if !cityWasEdited { city.text = walk.city }
         if walk.finds.isEmpty {
+            header(walk.isFree ? "Free walk" : "Color card")
             let shade = walk.quest.target
             let heading = Print.display(walk.quest.name, size: 38, color: shade.foreground)
             let colors = Print.column([heading, Print.text(shade.hex, size: 17, weight: .bold,
@@ -222,10 +230,12 @@ final class CardPage: HuntPage {
             return
         }
         let name = walk.city.isEmpty ? walk.quest.name : walk.city
-        let title = Print.display(name, size: 34, design: .serif)
-        let subject = walk.city.isEmpty ? walk.quest.day : "\(walk.quest.name) · \(walk.quest.day)"
-        let date = Print.text(subject, size: 15, weight: .medium)
-        body.addArrangedSubview(Print.column([title, date], gap: 3))
+        title = name
+        let heading = Print.display(name, size: 32, design: .serif)
+        let metadata: [String?] = [walk.isFree ? "Free walk" : nil, walk.city.isEmpty ? nil : walk.quest.name, walk.quest.day]
+        let subject = metadata.compactMap { $0 }.joined(separator: " · ")
+        let date = Print.text(subject, size: 15, weight: .medium, color: .printInk.withAlphaComponent(0.78))
+        backRow(Print.column([heading, date], gap: 3))
         body.addArrangedSubview(triptych(walk, compact: !walk.complete))
         if !walk.complete {
             let progress = "\(walk.finds.count) of 3 saved · Find \(walk.quest.name.lowercased())"
@@ -269,7 +279,13 @@ final class CardPage: HuntPage {
                 let price = CityWallet.shared.owns(edition, on: walk.id) ? "Unlocked" : "\(edition.cost) coins"
                 return "\(edition.name) · \(price)"
             }.joined(separator: "\n")
-            body.addArrangedSubview(Print.story("Color lab", note: note, scene: "RainStreet", paper: .pool) { [weak self] in
+            let summary = Print.column([
+                Print.display("Color lab", size: 23, color: .ink),
+                Print.text(note, size: 15, weight: .medium, color: .ink)
+            ], gap: 4)
+            let label = Print.sideBySide(summary, art: "SwatchFan", width: 64)
+            let face = Print.inset([label], on: .pool, pad: 14)
+            body.addArrangedSubview(PrintAction(face, label: "Color lab", detail: note) { [weak self] in
                 self?.push(ColorLabPage(walk.id))
             })
         }

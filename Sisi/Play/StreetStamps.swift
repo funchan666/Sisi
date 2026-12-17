@@ -177,8 +177,8 @@ final class RoutesPage: WalkPage {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         clear()
-        header("Street bingo")
-        body.addArrangedSubview(Print.display("Pick a route", design: .serif))
+        title = "Pick a route"
+        backRow(Print.display("Pick a route", size: 33, design: .serif))
         let stamps = StreetStamps(book.walks)
         for route in StreetBoard.allCases {
             let note = "\(route.count(in: stamps)) / 9    \(route.clue)"

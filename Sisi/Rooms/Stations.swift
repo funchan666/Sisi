@@ -467,9 +467,9 @@ extension WalkPage {
         }
     }
 
-    func stationTile(_ station: Station, compact: Bool) -> PrintAction {
-        let art = ProgramPhoto(station.cover, tint: station.theme, ratio: compact ? 0.89 : 1.04)
-        let name = Print.display(station.name, size: compact ? 18 : 20, color: .ink)
+    func stationTile(_ station: Station) -> PrintAction {
+        let art = ProgramPhoto(station.cover, tint: station.theme, ratio: 0.89, pixels: 560)
+        let name = Print.display(station.name, size: 18, color: .ink)
         let kind = Print.text(station.video ? "Video room" : "Voice room", size: 14, weight: .medium, color: .ink)
         let caption = Print.inset([name, kind], on: station.theme, pad: 10, gap: 3)
         let face = Print.column([art, caption], gap: 0)
@@ -516,10 +516,6 @@ final class StationsPage: WalkPage {
         savedRequest?.cancel()
         clear()
         if homeSection == nil { header("Rooms") }
-        if homeSection != nil {
-            let intro = Print.display("City sessions", size: 34, color: .paper, design: .serif)
-            body.addArrangedSubview(Print.sideBySide(intro, art: "Headphones", width: 52))
-        }
         let choices = Section.allCases.map { section in
             Print.option(section.rawValue, selected: selected == section, darkAccent: .lemonade) { [weak self] in
                 guard let self, self.selected != section else { return }
@@ -562,15 +558,17 @@ final class StationsPage: WalkPage {
         } else {
             count = "\(room.tracks.count) tracks"
         }
-        let name = Print.display(room.name, size: featured ? 29 : 23,
-                                 color: featured ? .ink : .paper, design: .serif)
-        let genre = Print.text(room.category, size: 14, weight: .bold, color: featured ? .ink : room.theme)
+        let name = Print.display(room.name, size: featured ? 30 : 23, color: .paper, design: .serif)
+        let genre = Print.text(room.category, size: 14, weight: .bold, color: room.theme)
         let face: UIStackView
         if featured {
-            let photo = ProgramPhoto(room.cover, tint: room.theme, ratio: 0.63, pixels: 1280)
+            let photo = ProgramCover(room.cover, tint: room.theme, focus: room == .blue ? 0.22 : 0.4)
+            photo.heightAnchor.constraint(equalTo: photo.widthAnchor, multiplier: 0.81).isActive = true
+            photo.layer.cornerCurve = .continuous
+            photo.layer.cornerRadius = 18
             let copy = Print.column([genre, name], gap: 3)
-            let caption = Print.sideBySide(copy, art: room.video ? "FilmRoll" : "Headphones", width: 54)
-            face = Print.column([photo, Print.inset([caption], on: room.theme, pad: 14)], gap: 0)
+            let caption = Print.sideBySide(copy, art: room.video ? "FilmRoll" : "Headphones", width: 50)
+            face = Print.column([photo, caption], gap: 12)
         } else {
             let photo = ProgramPhoto(room.cover, tint: room.theme, ratio: 1, pixels: 420)
             photo.layer.cornerCurve = .continuous
@@ -579,7 +577,7 @@ final class StationsPage: WalkPage {
             let copy = Print.column([genre, name, meta], gap: 4)
             face = Print.row([photo, copy], gap: 15, equal: false)
             face.alignment = .center
-            let width = photo.widthAnchor.constraint(equalToConstant: 94)
+            let width = photo.widthAnchor.constraint(equalToConstant: 84)
             width.priority = UILayoutPriority(765)
             width.isActive = true
             photo.widthAnchor.constraint(lessThanOrEqualTo: face.widthAnchor, multiplier: 0.3).isActive = true
@@ -587,7 +585,7 @@ final class StationsPage: WalkPage {
         let item = PrintAction(face, label: room.name, detail: room.category + ", " + count) { [weak self] in
             self?.push(StationPage(room))
         }
-        face.layer.cornerRadius = featured ? 20 : 14
+        face.layer.cornerRadius = 0
         return item
     }
 

@@ -37,16 +37,18 @@ final class ClipPage: MemberPage {
         let controls = Print.column([], gap: 5)
         controls.backgroundColor = .ink
         var buttons = [play]
-        header(program?.title ?? post?.hue ?? "Your clip")
+        title = program?.title ?? post?.hue ?? "Your clip"
+        screen.isAccessibilityElement = true
+        screen.accessibilityLabel = title
         screen.layer.addSublayer(movie)
-        body.addArrangedSubview(screen)
+        addCover(screen, showsBack: true)
         let ratio: CGFloat = program?.landscape == true ? 9.0 / 16.0 : 16.0 / 9.0
         let natural = screen.heightAnchor.constraint(equalTo: screen.widthAnchor, multiplier: ratio)
         natural.priority = UILayoutPriority(740)
-        NSLayoutConstraint.activate([
-            natural,
-            screen.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor, multiplier: 0.61)
-        ])
+        let limit = screen.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor,
+                                                   multiplier: 0.74)
+        limit.priority = UILayoutPriority(990)
+        NSLayoutConstraint.activate([natural, limit])
         let silent = program?.silent == true
         if program != nil {
             let kind = Print.text(silent ? "Silent short" : "Replay", size: 16, weight: .bold, color: .lemonade)

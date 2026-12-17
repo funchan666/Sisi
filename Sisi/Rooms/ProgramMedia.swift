@@ -67,6 +67,34 @@ enum ProgramMedia {
     }
 }
 
+// Keep the subject of a portrait in frame when a room uses a wider cover.
+// Loading and retry UI always use the visible bounds of the cover.
+final class ProgramCover: UIView {
+    private let photo: ProgramPhoto
+    private let verticalFocus: CGFloat
+
+    init(_ file: String, tint: UIColor, focus: CGFloat = 0.5, label: String? = nil) {
+        photo = ProgramPhoto(file, tint: tint, pixels: 1280, label: label)
+        verticalFocus = focus
+        super.init(frame: .zero)
+        clipsToBounds = true
+        addSubview(photo)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let image = photo.image, image.size.width > 0 else {
+            photo.frame = bounds
+            return
+        }
+        let height = max(bounds.height, bounds.width * image.size.height / image.size.width)
+        photo.frame = CGRect(x: 0, y: (bounds.height - height) * verticalFocus,
+                             width: bounds.width, height: height)
+    }
+}
+
 final class ProgramPhoto: UIImageView {
     private struct Request: Hashable {
         let file: String
@@ -216,6 +244,7 @@ final class ProgramPhoto: UIImageView {
             isAccessibilityElement = true
         }
         image = nil
+        (superview as? ProgramCover)?.setNeedsLayout()
         message.text = "Loading…"
         if let batch = Self.pending[request] {
             batch.views.add(self)
@@ -234,6 +263,7 @@ final class ProgramPhoto: UIImageView {
 
     private func display(_ photo: UIImage?) {
         image = photo
+        (superview as? ProgramCover)?.setNeedsLayout()
         if photo == nil {
             Self.missing.add(self)
             Self.updateRows()

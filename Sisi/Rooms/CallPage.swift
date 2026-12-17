@@ -88,7 +88,10 @@ final class CallPage: MemberPage {
         portrait.clipsToBounds = true
         portrait.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         portrait.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        header(title)
+        self.title = title
+        let type = Print.text(title, size: 16, weight: .semibold, color: .cornflower)
+        type.accessibilityTraits.insert(.header)
+        backRow(type)
         portrait.layer.cornerRadius = 12
         body.addArrangedSubview(portrait)
         let scale: CGFloat

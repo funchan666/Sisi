@@ -14,6 +14,8 @@ class WalkPage: UIViewController {
     private var top: NSLayoutConstraint!
     private var bottom: NSLayoutConstraint!
     private var centered: NSLayoutConstraint!
+    private weak var coverView: UIView?
+    private weak var coverWidth: NSLayoutConstraint?
     var homeSection: HomeSection?
     private var scrollStart: NSLayoutConstraint!
     private var pinnedStart: NSLayoutConstraint?
@@ -61,7 +63,10 @@ class WalkPage: UIViewController {
             start, end, centered, top, bottom, wide,
             body.widthAnchor.constraint(lessThanOrEqualToConstant: 640)
         ])
-        if let section = homeSection { installFooter(navigationStrip(section)) }
+        if let section = homeSection {
+            title = section.rawValue
+            installFooter(navigationStrip(section))
+        }
         let dismiss = UITapGestureRecognizer(target: self, action: #selector(endTyping))
         dismiss.cancelsTouchesInView = false
         dismiss.delegate = self
@@ -178,10 +183,11 @@ class WalkPage: UIViewController {
                 } else {
                     // Keep a continuous scroll axis with room to scroll controls clear of the fold.
                     foot = max(foot, f.height + 48)
+                    if coverWidth != nil, f.minY < y + 56, f.maxY > y { y = f.maxY }
                 }
             }
             for region in view.reservedRegions(kind: .occlusion) where region.isActive {
-                let header = CGRect(x: bounds.minX, y: y, width: bounds.width, height: 52)
+                let header = CGRect(x: bounds.minX, y: y, width: bounds.width, height: coverWidth == nil ? 52 : 56)
                 if region.frame.intersects(header) { y = max(y, region.frame.maxY) }
             }
         }
@@ -194,7 +200,11 @@ class WalkPage: UIViewController {
         if pinnedStart == nil {
             scrollStart.constant = fullBleed ? 0 : (y - safe.minY)
         }
-        top.constant = (fullBleed && pinnedStart == nil ? y : 0) + 8
+        // Only the artwork extends into the gutters of the current pane.
+        // The back control and all text stay in the readable column.
+        coverWidth?.constant = 2 * padding
+        let inset: CGFloat = coverWidth == nil ? (homeSection == nil ? 8 : 12) : 0
+        top.constant = (fullBleed && pinnedStart == nil ? y : 0) + inset
         bottom.constant = -foot
         var lift: CGFloat = 0
         #if SISI_RESERVED_REGIONS
@@ -235,23 +245,67 @@ class WalkPage: UIViewController {
     }
 
     func clear() {
+        coverView?.removeFromSuperview()
+        coverWidth = nil
         rows.removeAll()
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
     }
 
-    func header(_ title: String) {
-        if homeSection != nil {
-            body.addArrangedSubview(Print.display(title, size: 34, color: ink))
-            return
-        }
-        let back = Print.link("", ink: ink, icon: "Return") { [weak self] in self?.pop() }
+    private func backControl() -> UIButton {
+        let back = Print.link("", icon: "Return") { [weak self] in self?.pop() }
         back.accessibilityLabel = "Back"
-        back.widthAnchor.constraint(equalToConstant: 46).isActive = true
-        let heading = Print.display(title, size: 27, color: ink)
-        heading.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let row = Print.row([back, heading], gap: 13, equal: false)
+        back.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        back.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        return back
+    }
+
+    func header(_ title: String) {
+        self.title = title
+        guard homeSection == nil else { return }
+        backRow(Print.display(title, size: 27, color: ink))
+    }
+
+    func backRow(_ content: UIView) {
+        content.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let row = Print.row([backControl(), content], gap: 13, equal: false)
         row.alignment = .center
         body.addArrangedSubview(row)
+    }
+
+    // The slot reserves the cover's height in the stack. Its wider sibling
+    // receives taps even outside the readable column, including on Play.
+    func addCover(_ media: UIView, showsBack: Bool) {
+        let slot = UIView()
+        slot.isUserInteractionEnabled = false
+        body.addArrangedSubview(slot)
+        let cover = UIView()
+        cover.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(cover)
+        coverView = cover
+        cover.addSubview(media)
+        media.translatesAutoresizingMaskIntoConstraints = false
+        let width = cover.widthAnchor.constraint(equalTo: slot.widthAnchor)
+        coverWidth = width
+        NSLayoutConstraint.activate([
+            width,
+            cover.centerXAnchor.constraint(equalTo: slot.centerXAnchor),
+            cover.topAnchor.constraint(equalTo: slot.topAnchor),
+            cover.bottomAnchor.constraint(equalTo: slot.bottomAnchor),
+            media.leadingAnchor.constraint(equalTo: cover.leadingAnchor),
+            media.trailingAnchor.constraint(equalTo: cover.trailingAnchor),
+            media.topAnchor.constraint(equalTo: cover.topAnchor),
+            media.bottomAnchor.constraint(equalTo: cover.bottomAnchor)
+        ])
+        if showsBack {
+            let back = backControl()
+            back.translatesAutoresizingMaskIntoConstraints = false
+            cover.addSubview(back)
+            NSLayoutConstraint.activate([
+                back.leadingAnchor.constraint(equalTo: slot.leadingAnchor),
+                back.topAnchor.constraint(equalTo: cover.topAnchor, constant: 12),
+                back.bottomAnchor.constraint(lessThanOrEqualTo: cover.bottomAnchor, constant: -12)
+            ])
+        }
     }
 
     func push(_ vc: UIViewController) {

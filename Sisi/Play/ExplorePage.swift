@@ -71,44 +71,62 @@ final class ExplorePage: WalkPage {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         clear()
-        header(homeSection == nil ? "Explore & play" : "Play")
+        if homeSection == nil { header("Explore & play") }
         let stamps = StreetStamps(book.walks)
         let available = stamps.quests.filter { stamps.matches[$0.name] == nil }
         let front = StreetBoard.featured
         let note = "\(front.name)  ·  \(front.count(in: stamps)) of 9 found. See all three routes."
-        body.addArrangedSubview(Print.story("Street bingo", note: note, scene: front.art, paper: front.tint) {
-            [weak self] in self?.push(RoutesPage())
+        let street = Print.panorama(front.art)
+        let label = Print.inset([
+            Print.display("Street bingo", size: 30, color: .ink, design: .serif),
+            Print.text(note, size: 16, weight: .medium, color: .ink)
+        ], on: front.tint, pad: 16, gap: 4)
+        let face = Print.column([street, label], gap: 0)
+        let bingo = PrintAction(face, label: "Street bingo", detail: note) { [weak self] in
+            self?.push(RoutesPage())
+        }
+        if homeSection != nil {
+            face.layer.cornerRadius = 0
+            addCover(bingo, showsBack: false)
+        } else {
+            body.addArrangedSubview(bingo)
+        }
+
+        let today = ColorQuest.today()
+        let invite = Print.text("Invite a friend to find " + today.name, size: 16, weight: .semibold,
+                                color: today.target.foreground)
+        let heading = Print.display("Walk together", size: 23, color: today.target.foreground)
+        let line = Print.sideBySide(Print.column([heading, invite], gap: 3), art: "FieldMap", width: 62)
+        body.addArrangedSubview(PrintAction(Print.inset([line], on: today.target.color),
+                                          label: invite.text ?? "Invite a friend") { [weak self] in
+            self?.openMessages(invite: .color(today.target))
         })
 
         let arcade = Print.column([
-            Print.display("Color arcade", size: 28, color: .paper),
+            Print.display("Color arcade", size: 25, color: .paper),
             Print.text("Three games with your own colors", size: 16, color: .lemonade)
         ], gap: 3)
-        let night = Print.inset([Print.sideBySide(arcade, art: "Joystick", width: 90, leading: true)], on: .indigoPrint)
+        let night = Print.inset([Print.sideBySide(arcade, art: "Joystick", width: 68, leading: true)], on: .indigoPrint)
         body.addArrangedSubview(PrintAction(night, label: "Color arcade", detail: "Three games") {
             [weak self] in self?.push(ArcadePage())
         })
 
-        let progress = "\(stamps.matches.count) of \(stamps.quests.count) found"
-        let passport = Print.shortcut("Color passport", art: "PocketBook", on: .spearmint) {
+        let progress = "\(stamps.matches.count) of \(stamps.quests.count) colors found"
+        let passport = Print.column([
+            Print.display("Color passport", size: 23),
+            Print.text(progress, size: 16, weight: .semibold)
+        ], gap: 4)
+        let cover = Print.sideBySide(passport, art: "PocketBook", width: 54, leading: true)
+        body.addArrangedSubview(PrintAction(cover, label: "Color passport", detail: progress) {
             [weak self] in self?.push(PassportPage())
-        }
-        passport.accessibilityValue = progress
-        body.addArrangedSubview(adaptive([
-            Print.shortcut("Palette studio", art: "InstantPrint", on: .petal) {
-                [weak self] in self?.push(StudioPage())
-            }, passport
-        ]))
-        body.addArrangedSubview(Print.display("Walk together", size: 26))
-        let today = ColorQuest.today()
-        let invite = Print.text("Invite a friend to find " + today.name, size: 18, weight: .heavy, color: today.target.foreground)
-        let line = Print.sideBySide(invite, art: "FieldMap", width: 55)
-        body.addArrangedSubview(PrintAction(Print.inset([line], on: today.target.color), label: invite.text ?? "Invite a friend") { [weak self] in
-            self?.openMessages(invite: .color(today.target))
         })
-        body.addArrangedSubview(Print.display("Free walks", size: 26))
-        let hint = available.isEmpty ? "Revisit any of your 21 colors." : "\(available.count) passport colors left to find."
-        body.addArrangedSubview(Print.text(hint))
+        let studio = Print.sideBySide(Print.display("Palette studio", size: 23),
+                                      art: "InstantPrint", width: 54, leading: true)
+        body.addArrangedSubview(PrintAction(studio, label: "Palette studio") {
+            [weak self] in self?.push(StudioPage())
+        })
+        let hint = available.isEmpty ? "Revisit a color in your passport." : "\(available.count) passport colors left to find."
+        body.addArrangedSubview(Print.column([Print.display("Free walks", size: 26), Print.text(hint)], gap: 5))
         body.addArrangedSubview(Print.button("Pick a color for me", orange: true) { [weak self] in
             let pool = available.isEmpty ? stamps.quests : available
             if let quest = pool.randomElement() { self?.hunt(quest.target) }

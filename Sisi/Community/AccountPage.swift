@@ -278,9 +278,8 @@ final class AccountPage: WalkPage {
             do {
                 let person: Photographer = try await cloud.rpc("person", ["id": id.uuidString])
                 guard !Task.isCancelled, cloud.user == id else { return }
-                let intro = identity(person, note: "View profile · " + id.friendCode, size: 72)
-                let face = Print.inset([intro], on: .paper, pad: 10)
-                let button = PrintAction(face, label: person.name, detail: "My profile") { [weak self] in
+                let intro = identity(person, note: "View profile · " + id.friendCode, size: 80, textColor: .printInk)
+                let button = PrintAction(intro, label: person.name, detail: "My profile") { [weak self] in
                     self?.push(ProfilePage(id))
                 }
                 profileSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -294,43 +293,47 @@ final class AccountPage: WalkPage {
     private func updateBookCover() {
         albumSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let total = book.walks.reduce(0) { $0 + $1.finds.count }
-        let caption = book.failed ? "Reopen your collection" : total == 0 ? "Start your collection" :
-            total == 1 ? "1 photo" : "\(total.formatted()) photos"
-        let title = Print.display("My book", size: 26, color: .ink, design: .serif)
-        let detail = Print.text(caption, size: 15, weight: .medium, color: .ink)
+        let caption: String
+        if book.failed { caption = "Reopen your collection" }
+        else if total == 0 { caption = "Start your collection" }
+        else { caption = total == 1 ? "1 photo" : "\(total.formatted()) photos" }
+        let title = Print.display("My book", size: 26, design: .serif)
+        let detail = Print.text(caption, size: 15, weight: .medium, color: .printInk.withAlphaComponent(0.8))
         let label = Print.column([title, detail], gap: 4)
-        let cover = Print.sideBySide(label, art: "PocketBook", width: 62)
-        let face = Print.inset([cover], on: .lilac, pad: 14, gap: 10)
-        let latest = Array(book.walks.lazy.flatMap { $0.finds.reversed() }.prefix(3))
-        let shots = latest.compactMap { find -> UIView? in
-            guard let image = book.preview(find, pixels: 360) else { return nil }
-            let shot = Print.art(image, ratio: 0.78)
-            shot.layer.cornerRadius = 8
-            return shot
+        let cover = Print.sideBySide(label, art: "PocketBook", width: 52)
+        let face = Print.column([cover], gap: 10)
+        if total >= 3 {
+            let latest = book.walks.lazy.flatMap { $0.finds.reversed() }.prefix(3)
+            let shots: [UIView] = latest.compactMap { find in
+                guard let image = self.book.preview(find, pixels: 360) else { return nil }
+                let shot = Print.art(image, ratio: 1)
+                shot.layer.cornerRadius = 10
+                return shot
+            }
+            if shots.count == 3 { face.addArrangedSubview(Print.row(shots, gap: 5)) }
         }
-        if shots.count == 3 { face.addArrangedSubview(Print.row(shots, gap: 5)) }
-        albumSlot.addArrangedSubview(PrintAction(face, label: "My book", detail: caption) { [weak self] in
+        let album = PrintAction(face, label: "My book", detail: caption) { [weak self] in
             self?.push(BookPage())
-        })
+        }
+        face.layer.cornerRadius = 0
+        albumSlot.addArrangedSubview(album)
     }
 
     private func showAccount(_ id: UUID) {
-        header(homeSection == nil ? "Account" : "Me")
-        let intro = Print.sideBySide(Print.display("My profile", size: 23, color: .ink),
-                                     art: "Walker", width: 72, leading: true)
-        profileSlot.addArrangedSubview(PrintAction(Print.inset([intro], on: .paper, pad: 10),
-                                                  label: "My profile") { [weak self] in
+        if homeSection == nil { header("Account") }
+        else { addCover(Print.panorama("CityPrints"), showsBack: false) }
+        let intro = Print.sideBySide(Print.display("My profile", size: 23),
+                                     art: "Walker", width: 80, leading: true)
+        profileSlot.addArrangedSubview(PrintAction(intro, label: "My profile") { [weak self] in
             self?.push(ProfilePage(id))
         })
         let connections = adaptive([
-            Print.link("Friends", ink: .ink) { [weak self] in self?.push(PeoplePage(.friends)) },
-            Print.link("Following", ink: .ink) { [weak self] in self?.push(PeoplePage(.following)) },
-            Print.link("Followers", ink: .ink) { [weak self] in self?.push(PeoplePage(.followers)) }
+            Print.link("Friends") { [weak self] in self?.push(PeoplePage(.friends)) },
+            Print.link("Following") { [weak self] in self?.push(PeoplePage(.following)) },
+            Print.link("Followers") { [weak self] in self?.push(PeoplePage(.followers)) }
         ], minimum: 88)
         connections.spacing = 3
-        let profile = Print.inset([profileSlot, connections], on: .paper, pad: 6, gap: 1)
-        profile.layer.cornerCurve = .continuous
-        profile.layer.cornerRadius = 20
+        let profile = Print.column([profileSlot, connections], gap: 6)
         body.addArrangedSubview(profile)
         body.addArrangedSubview(albumSlot)
         body.addArrangedSubview(Print.quickLink("Liked walks", art: "Prints", on: .pool) { [weak self] in

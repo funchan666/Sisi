@@ -58,17 +58,21 @@ final class StationPage: MemberPage {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = room.video ? .ink : .indigoPrint
-        header(room.video ? "Video room" : "Voice room")
-        let cover = ProgramPhoto(room.feature.file, tint: room.theme, ratio: 0.61,
-                                 pixels: 1280, label: room.feature.description)
-        let title = Print.display(room.name, size: 32, color: .ink, design: .serif)
-        let style = Print.text(room.category, size: 15, weight: .bold, color: .ink)
-        let caption = Print.column([title, style], gap: 3)
-        let byline = Print.sideBySide(caption, art: room.video ? "CallVideo" : "Headphones", width: 59)
-        let hero = Print.column([cover, Print.inset([byline], on: room.theme, pad: 12)], gap: 0)
-        hero.clipsToBounds = true
-        hero.layer.cornerRadius = 18
-        body.addArrangedSubview(hero)
+        title = room.name
+        let cover = ProgramCover(room.feature.file, tint: room.theme,
+                                 focus: room == .blue ? 0.32 : 0.5, label: room.feature.description)
+        let aspect = cover.heightAnchor.constraint(equalTo: cover.widthAnchor, multiplier: 0.78)
+        aspect.priority = .defaultHigh
+        let limit = cover.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor,
+                                                  multiplier: 0.48)
+        limit.priority = UILayoutPriority(990)
+        NSLayoutConstraint.activate([aspect, limit, cover.heightAnchor.constraint(greaterThanOrEqualToConstant: 142)])
+        addCover(cover, showsBack: true)
+        let name = Print.display(room.name, size: 34, color: .paper, design: .serif)
+        let style = Print.text(room.category, size: 15, weight: .bold, color: room.theme)
+        let caption = Print.column([name, style], gap: 3)
+        let byline = Print.sideBySide(caption, art: room.video ? "CallVideo" : "Headphones", width: 54)
+        body.addArrangedSubview(byline)
         body.addArrangedSubview(transport)
         if let episode = room.episode {
             transport.addArrangedSubview(filmCard(episode))

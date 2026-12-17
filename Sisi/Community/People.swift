@@ -7,7 +7,8 @@ extension UUID {
 }
 
 extension WalkPage {
-    func identity(_ person: Photographer, note: String, size: CGFloat = 54) -> UIView {
+    func identity(_ person: Photographer, note: String, size: CGFloat = 54,
+                  textColor: UIColor = .ink) -> UIView {
         let image = Print.art(UIImage(named: "Walker"), ratio: 1, fit: true)
         image.widthAnchor.constraint(equalToConstant: size).isActive = true
         image.layer.cornerRadius = size / 2
@@ -16,8 +17,8 @@ extension WalkPage {
             image.contentMode = .scaleAspectFill
             photo(path, in: image, pixels: 300)
         }
-        let name = Print.text(person.name, size: size > 60 ? 23 : 18, weight: .heavy, color: .ink)
-        let subtitle = Print.text(note, size: 14, weight: .medium, color: .ink)
+        let name = Print.text(person.name, size: size > 60 ? 23 : 18, weight: .heavy, color: textColor)
+        let subtitle = Print.text(note, size: 14, weight: .medium, color: textColor.withAlphaComponent(0.8))
         let row = Print.row([image, Print.column([name, subtitle], gap: 4)], gap: 12, equal: false)
         row.alignment = .center
         return row
@@ -257,7 +258,8 @@ final class ProfilePage: MemberPage {
     override func refresh() {
         load?.cancel()
         clear()
-        header(id == cloud.user ? "My profile" : "Profile")
+        title = id == cloud.user ? "My profile" : "Profile"
+        addCover(Print.panorama("CityPrints"), showsBack: true)
         let busy = Print.text("Opening profile…", size: 15)
         body.addArrangedSubview(busy)
         load = Task { [weak self] in
@@ -267,9 +269,8 @@ final class ProfilePage: MemberPage {
                 let person: Photographer = try await cloud.rpc("person", ["id": id.uuidString])
                 try Task.checkCancellation()
                 let note = "Friend code · " + person.id.friendCode
-                let face = Print.inset([identity(person, note: note, size: 72)], on: .paper)
-                face.layer.cornerRadius = 18
-                body.addArrangedSubview(face)
+                title = person.name
+                body.addArrangedSubview(identity(person, note: note, size: 80, textColor: .printInk))
                 if person.id == cloud.user { editProfile(person) }
                 else { relationship(person) }
                 body.addArrangedSubview(Print.display("Color walks", size: 24))
@@ -456,7 +457,7 @@ final class InboxPage: MemberPage {
     override func refresh() {
         request?.cancel()
         clear()
-        header(invite == nil ? "Inbox" : "Invite a friend")
+        if homeSection == nil { header(invite == nil ? "Inbox" : "Invite a friend") }
         if let stop = radio?.stopControl() { body.addArrangedSubview(stop) }
         if let invite {
             body.addArrangedSubview(invite.heading())
@@ -558,14 +559,20 @@ final class InboxPage: MemberPage {
         if filtered.isEmpty {
             recent.addArrangedSubview(Print.sideBySide(Print.text("You’re all caught up. Choose All chats to see past conversations."), art: "Mailbox", width: 68))
         }
-        for item in filtered {
+        for (position, item) in filtered.enumerated() {
+            if position > 0 {
+                let rule = UIView()
+                rule.backgroundColor = .printInk.withAlphaComponent(0.13)
+                rule.heightAnchor.constraint(equalToConstant: 1).isActive = true
+                recent.addArrangedSubview(rule)
+            }
             let unread = item.unread > 0
             let parts = SocialInvite.split(item.body)
             let preview = [parts.note, parts.attachment?.name].compactMap { $0 }
                 .filter { !$0.isEmpty }.joined(separator: " · ")
-            let name = Print.text(item.name, size: 18, weight: unread ? .heavy : .bold, color: .ink)
+            let name = Print.text(item.name, size: 18, weight: unread ? .heavy : .bold)
             let message = Print.text(preview, size: 16, weight: unread ? .semibold : .regular,
-                                     color: .ink.withAlphaComponent(unread ? 1 : 0.77))
+                                     color: .printInk.withAlphaComponent(unread ? 1 : 0.77))
             message.numberOfLines = 2
             message.lineBreakMode = .byTruncatingTail
             let stamp = LetterTime.label(item.created)
@@ -573,7 +580,7 @@ final class InboxPage: MemberPage {
             let copy = Print.column([name, message], gap: 4)
             if !meta.isEmpty {
                 copy.addArrangedSubview(Print.text(meta, size: 13, weight: unread ? .bold : .medium,
-                                                   color: .indigoPrint.withAlphaComponent(unread ? 1 : 0.78)))
+                                                   color: unread ? .stock(0x44328A, 0xFFDB54) : .printInk.withAlphaComponent(0.72)))
             }
             let colors: [UIColor] = [.pool, .petal, .lilac, .spearmint, .cornflower]
             let index = Int(item.user_id.uuid.0) % colors.count
@@ -589,13 +596,15 @@ final class InboxPage: MemberPage {
             initial.clipsToBounds = true
             let line = Print.row([initial, copy], gap: 12, equal: false)
             line.alignment = .top
-            let letter = Print.inset([line], on: unread ? Shade(rgb: 0xFFF4C6).color : .paper, pad: 13)
+            let letter = Print.inset([line], on: .clear, pad: 0)
+            letter.directionalLayoutMargins = .init(top: 7, leading: 0, bottom: 7, trailing: 0)
             let row = PrintAction(letter, label: item.name, detail: [meta, preview].joined(separator: " ")) { [weak self] in
                 guard let self else { return }
                 let chat = ChatPage(item.user_id, item.name, invite: self.invite)
                 chat.radio = self.radio
                 self.push(chat)
             }
+            letter.layer.cornerRadius = 0
             recent.addArrangedSubview(row)
         }
     }
@@ -740,7 +749,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             guard let self else { return }
             self.block(self.id)
         }
-        menu.body.addArrangedSubview(Print.text("Tap a message you received to report it.", size: 15))
+        menu.body.addArrangedSubview(Print.text("Tap a received message to report it. For an invitation without a note, tap Report below the card.", size: 15))
         add("Cancel") {}
         menu.sheetPresentationController?.detents = [.medium(), .large()]
         present(menu, animated: true)
