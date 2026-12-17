@@ -10,13 +10,13 @@ final class ClipPage: MemberPage {
     private var first = true
     private var playback: NSKeyValueObservation?
     private var readiness: NSKeyValueObservation?
-    private let program: String?
+    private let program: Station.Film?
     private let source: URL
     private let silent: Bool
     private let time = Print.text("Loading clip…", size: 15, color: .paper, mono: true)
     private lazy var play = Print.link("Pause", ink: .paper) { [weak self] in self?.togglePlayback() }
 
-    init(_ url: URL, post: WallCard? = nil, program: String? = nil, silent: Bool = false) {
+    init(_ url: URL, post: WallCard? = nil, program: Station.Film? = nil, silent: Bool = false) {
         let clip = AVPlayer(url:url)
         self.source = url
         self.silent = silent
@@ -36,11 +36,12 @@ final class ClipPage: MemberPage {
         controls.backgroundColor = .ink
         var buttons = [play]
         if let program {
-            header(program)
-            // Keep portrait films and their controls separate on narrow or folded screens.
+            header(program.title)
+            // Changing the container never replaces the item or its playhead.
             screen.layer.addSublayer(movie)
             body.addArrangedSubview(screen)
-            let natural = screen.heightAnchor.constraint(equalTo: screen.widthAnchor, multiplier: 16.0 / 9.0)
+            let ratio: CGFloat = program.landscape ? 9.0 / 16.0 : 16.0 / 9.0
+            let natural = screen.heightAnchor.constraint(equalTo: screen.widthAnchor, multiplier: ratio)
             natural.priority = UILayoutPriority(740)
             NSLayoutConstraint.activate([
                 natural, screen.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor,
@@ -90,6 +91,13 @@ final class ClipPage: MemberPage {
             controls.addArrangedSubview(adaptive(items))
         }
         body.addArrangedSubview(controls)
+        if let program, !program.credits.isEmpty {
+            let heading = Print.text("Credits", weight: .bold, color: .paper)
+            heading.accessibilityTraits.insert(.header)
+            let credits = Print.column([heading], gap: 3)
+            for credit in program.credits { credits.addArrangedSubview(credit.link()) }
+            body.addArrangedSubview(credits)
+        }
         observeItem()
         playback = player.observe(\.timeControlStatus,options:[.initial,.new]) { [weak self] _,_ in
             Task { @MainActor [weak self] in self?.displayState() }
@@ -99,7 +107,10 @@ final class ClipPage: MemberPage {
             Task { @MainActor [weak self] in
                 guard let self, let item = self.player.currentItem, item.status == .readyToPlay,
                       now.seconds.isFinite, item.duration.seconds.isFinite else { return }
-                self.time.text = "\(Int(now.seconds)) / \(Int(item.duration.seconds.rounded()))s"
+                let duration = Int(item.duration.seconds.rounded())
+                let position = min(duration, max(0, Int(now.seconds.rounded())))
+                self.time.text = String(format: "%d:%02d / %d:%02d", position / 60, position % 60,
+                                        duration / 60, duration % 60)
             }
         }
         NotificationCenter.default.addObserver(self,selector:#selector(stop),name:UIApplication.willResignActiveNotification,object:nil)

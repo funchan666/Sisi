@@ -33,7 +33,7 @@ final class TodayPage: HuntPage {
         foreground = q.target.foreground
         setNeedsStatusBarAppearanceUpdate()
         bleed.backgroundColor = q.target.color
-        let mark = Print.link(" City wall", ink: foreground, icon: "Return") { [weak self] in
+        let mark = Print.link(cloud.user == nil ? " Back" : " City wall", ink: foreground, icon: "Return") { [weak self] in
             self?.navigationController?.popToRootViewController(animated: true)
         }
         mark.contentHorizontalAlignment = .leading

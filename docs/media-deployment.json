@@ -618,6 +618,416 @@
         "object_key": "studio-conversation-e7f9421908af.jpg",
         "bucket": "sisi-programs"
       }
+    },
+    {
+      "path": "assets/programs/Episodes/night-notes.mp4",
+      "topic": "Blue Hour",
+      "source_ids": [
+        "dec17-city",
+        "dec17-lights",
+        "ease"
+      ],
+      "content": "Two complete night sequences with 872 and 4066 decoded frames respectively. Joined at native timing, with a faded Ease into Night excerpt over the silent San Francisco opening.",
+      "bytes": 20066532,
+      "sha256": "5b571f88b7f258186b3a375995c9cb15f8ec173f6cfcd4024334eb07d70f42da",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 164.8,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 4938,
+      "rate": "148140000/4942597",
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Play episode",
+        "object_key": "night-notes-5b571f88b7f2.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "assets/programs/Frames/night-notes.jpg",
+        "bytes": 24214,
+        "sha256": "d3f8189c74c76e71b35366dedfa837bd06354d30e54ea722faed673a06037523",
+        "pixels": [
+          960,
+          540
+        ],
+        "delivery": {
+          "room": "blue-hour",
+          "use": "Rooms / Play episode / first frame",
+          "object_key": "night-notes-d3f8189c74c7.jpg",
+          "bucket": "sisi-programs"
+        }
+      }
+    },
+    {
+      "path": "assets/programs/Episodes/market-greens.mp4",
+      "topic": "Market Light",
+      "source_ids": [
+        "dec17-market"
+      ],
+      "content": "Full Keng Xiong interview with original audio.",
+      "bytes": 31647021,
+      "sha256": "7d3a03c24e8e555969aff90930649fd729ffde7cd7acedd9dda1963e3de1e06f",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 170.791,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 4098,
+      "rate": "24/1",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Play episode",
+        "object_key": "market-greens-7d3a03c24e8e.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "assets/programs/Frames/market-greens.jpg",
+        "bytes": 89847,
+        "sha256": "3a856f95d80543553b126d0f8c1bc522eb5a9fea65303280c2698ec54e2e61d1",
+        "pixels": [
+          960,
+          540
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Play episode / first frame",
+          "object_key": "market-greens-3a856f95d805.jpg",
+          "bucket": "sisi-programs"
+        }
+      }
+    },
+    {
+      "path": "assets/programs/Episodes/market-beads.mp4",
+      "topic": "Market Light",
+      "source_ids": [
+        "dec17-maasai"
+      ],
+      "content": "Full Sunday open-air market walk in Nairobi with original audio.",
+      "bytes": 17755370,
+      "sha256": "d11a0b42bce01ce8d131ff8c4a5d6706b1a2e5b2428d737c1ff37a4c0d1ffe7e",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 32.02,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 959,
+      "rate": "30000/1001",
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Play episode",
+        "object_key": "market-beads-d11a0b42bce0.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "assets/programs/Frames/market-beads.jpg",
+        "bytes": 92715,
+        "sha256": "b73a47f19b7d4cdc7fa93ea1023abcfeddc83bce05f8f2df1600b0f0a66b025c",
+        "pixels": [
+          960,
+          540
+        ],
+        "delivery": {
+          "room": "market-light",
+          "use": "Rooms / Play episode / first frame",
+          "object_key": "market-beads-b73a47f19b7d.jpg",
+          "bucket": "sisi-programs"
+        }
+      }
+    },
+    {
+      "path": "assets/programs/Episodes/evening-chorus.mp4",
+      "topic": "Vinyl Club",
+      "source_ids": [
+        "dec17-songs"
+      ],
+      "content": "WikiOrchestra performing Karliku with original audio.",
+      "bytes": 23928686,
+      "sha256": "b8c4a4af67713914af178bed3370d1bc15fdf3edaaca60b1bd0d6f3ac953d911",
+      "pixels": [
+        1280,
+        720
+      ],
+      "seconds": 152.647,
+      "codecs": [
+        "h264",
+        "aac"
+      ],
+      "frames": 4579,
+      "rate": "30/1",
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Play episode",
+        "object_key": "evening-chorus-b8c4a4af6771.mp4",
+        "bucket": "sisi-programs"
+      },
+      "first_frame": {
+        "path": "assets/programs/Frames/evening-chorus.jpg",
+        "bytes": 133544,
+        "sha256": "b90b4fb260bd92d0054cdef9238553a649b4b0b97b88b1d8d0e3058dd5e2bc3d",
+        "pixels": [
+          960,
+          540
+        ],
+        "delivery": {
+          "room": "vinyl-club",
+          "use": "Rooms / Play episode / first frame",
+          "object_key": "evening-chorus-b90b4fb260bd.jpg",
+          "bucket": "sisi-programs"
+        }
+      }
+    },
+    {
+      "path": "assets/programs/Radio/closing-time.m4a",
+      "topic": "Vinyl Club",
+      "source_ids": [
+        "dec17-closing"
+      ],
+      "content": "Neil Fernandes singing Closing Time. Converted to AAC with a 5 dB gain reduction.",
+      "bytes": 2671232,
+      "sha256": "b96e50a9d72c662e8041b35b10c04e309508d592dc4d69485c40d79081516572",
+      "seconds": 141.48,
+      "codecs": [
+        "aac"
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Play or Listen together",
+        "object_key": "closing-time-b96e50a9d72c.m4a",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Radio/well-strings.m4a",
+      "topic": "Vinyl Club",
+      "source_ids": [
+        "dec17-folk"
+      ],
+      "content": "Frog in the Well on acoustic guitar. AAC version under CC BY-SA 3.0.",
+      "bytes": 994269,
+      "sha256": "987e3b499e9c9b27a927ea3d0bc96fa13952b41264c94b9ee39cd5e7929c9d4a",
+      "seconds": 79.156,
+      "codecs": [
+        "aac"
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Play or Listen together",
+        "object_key": "well-strings-987e3b499e9c.m4a",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Radio/tidal-voices.m4a",
+      "topic": "Rain Letters",
+      "source_ids": [
+        "dec17-sea"
+      ],
+      "content": "Ocean Noise, a conversation about underwater sound. Converted to AAC.",
+      "bytes": 6906171,
+      "sha256": "5e1df83108248b5f91df10da251ff4fd42d1ed58d91c49536f5caf2cfae26fed",
+      "seconds": 490.056,
+      "codecs": [
+        "aac"
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Play or Listen together",
+        "object_key": "tidal-voices-5e1df8310824.m4a",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Radio/kelowna-rain.m4a",
+      "topic": "Rain Letters",
+      "source_ids": [
+        "dec17-rain"
+      ],
+      "content": "Full 30-minute street recording. Gain increased by 18 dB and converted to AAC.",
+      "bytes": 33131891,
+      "sha256": "8f29a3512d3a5e184c32197e078d1dfd106868a75b207e3a129452760530b9c0",
+      "seconds": 1800.0,
+      "codecs": [
+        "aac"
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Play or Listen together",
+        "object_key": "kelowna-rain-8f29a3512d3a.m4a",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/orange-counter.jpg",
+      "topic": "Market Light",
+      "source_ids": [
+        "8475173"
+      ],
+      "content": "Market stall, color walk #CC9259. Photography credit on card.",
+      "bytes": 188071,
+      "sha256": "69038d08cc290b1242177d3bcd95455ddcb280209efaabbe4a02b63fd485578e",
+      "pixels": [
+        1380,
+        921
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Find a color / Walk or invite",
+        "object_key": "orange-counter-69038d08cc29.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/stage-rose.jpg",
+      "topic": "Vinyl Club",
+      "source_ids": [
+        "9009531"
+      ],
+      "content": "Stage lights, color walk #FB125F. Photography credit on card.",
+      "bytes": 168630,
+      "sha256": "f72fec758bc19fe7d3449a71405058def437aac68dfe02a34168c1d079dc25e8",
+      "pixels": [
+        1380,
+        920
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Find a color / Walk or invite",
+        "object_key": "stage-rose-f72fec758bc1.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/rain-cup.jpg",
+      "topic": "Rain Letters",
+      "source_ids": [
+        "9506931"
+      ],
+      "content": "Wool hat, color walk #292E41. Photography credit on card.",
+      "bytes": 163501,
+      "sha256": "fff3b4b16bb1b72ee22e18ae0879a994fc5778d5236de06e5ec2902a85b9e4de",
+      "pixels": [
+        920,
+        1380
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Find a color / Walk or invite",
+        "object_key": "rain-cup-fff3b4b16bb1.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/winter-citrus.jpg",
+      "topic": "Market Light",
+      "source_ids": [
+        "14862233"
+      ],
+      "content": "Citrus peel, color walk #F38E34. Photography credit on card.",
+      "bytes": 158473,
+      "sha256": "9d1ed99542d1e6bd6e39a298225d0dfda571e9348d8d116db4efc9e0b03f5ee3",
+      "pixels": [
+        920,
+        1380
+      ],
+      "delivery": {
+        "room": "market-light",
+        "use": "Rooms / Find a color / Walk or invite",
+        "object_key": "winter-citrus-9d1ed99542d1.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/honey-guitar.jpg",
+      "topic": "Vinyl Club",
+      "source_ids": [
+        "15789086"
+      ],
+      "content": "Honey wood, color walk #E98D45. Photography credit on card.",
+      "bytes": 213500,
+      "sha256": "c9000ee4021fb345171b58a896ebd205b767d17b3e54fbeaf5b4fafe4ad458ee",
+      "pixels": [
+        1380,
+        1035
+      ],
+      "delivery": {
+        "room": "vinyl-club",
+        "use": "Rooms / Find a color / Walk or invite",
+        "object_key": "honey-guitar-c9000ee4021f.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/neon-glass.jpg",
+      "topic": "Blue Hour",
+      "source_ids": [
+        "19235267"
+      ],
+      "content": "Window glow, color walk #43CEE1. Photography credit on card.",
+      "bytes": 204578,
+      "sha256": "881b13aef87ecbf95a8c77481f04ad5e2d281d9c25bf83090a6c09cb04332154",
+      "pixels": [
+        920,
+        1380
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Find a color / Walk or invite",
+        "object_key": "neon-glass-881b13aef87e.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/rain-arcade.jpg",
+      "topic": "Rain Letters",
+      "source_ids": [
+        "28773241"
+      ],
+      "content": "Wet lawns, color walk #3E5B28. Photography credit on card.",
+      "bytes": 234634,
+      "sha256": "add591c6ec45f19fafe7d0948b4786228fce01187aa61e9f1ab308c2ef88f0fe",
+      "pixels": [
+        920,
+        1380
+      ],
+      "delivery": {
+        "room": "rain-letters",
+        "use": "Rooms / Find a color / Walk or invite",
+        "object_key": "rain-arcade-add591c6ec45.jpg",
+        "bucket": "sisi-programs"
+      }
+    },
+    {
+      "path": "assets/programs/Portraits/blue-bokeh.jpg",
+      "topic": "Blue Hour",
+      "source_ids": [
+        "36557217"
+      ],
+      "content": "Fairy lights, color walk #0183FD. Photography credit on card.",
+      "bytes": 190535,
+      "sha256": "e8e5118410bb408d2c05df261212fff044c748f13d7042de53f7feae90d35206",
+      "pixels": [
+        920,
+        1380
+      ],
+      "delivery": {
+        "room": "blue-hour",
+        "use": "Rooms / Find a color / Walk or invite",
+        "object_key": "blue-bokeh-e8e5118410bb.jpg",
+        "bucket": "sisi-programs"
+      }
     }
   ],
   "objects": [
@@ -627,7 +1037,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "after-hours-studio-a5ff98662251.jpg",
-      "read_at_utc": "2026-12-15T04:02:31+00:00",
+      "read_at_utc": "2026-12-17T06:32:06+00:00",
       "sha256": "a5ff98662251f1384b84cffda7a4edb18363c066109d793cb7de28babd832dab"
     },
     {
@@ -637,7 +1047,7 @@
       "http_status": 200,
       "path": "after-hours-studio-b2654aaa1d8c.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:03:46+00:00",
+      "read_at_utc": "2026-12-17T06:31:53+00:00",
       "sha256": "b2654aaa1d8c630c7f2b8f3d41ff12b21b4257f8acb3aaa3e2b40e3870fcbc21"
     },
     {
@@ -646,7 +1056,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "at-the-turntable-70be824a41b1.jpg",
-      "read_at_utc": "2026-12-15T04:02:32+00:00",
+      "read_at_utc": "2026-12-17T06:32:07+00:00",
       "sha256": "70be824a41b15de6424c9c1526c13ecb612ec57373182e99f54de6b4a6f6af4e"
     },
     {
@@ -656,7 +1066,7 @@
       "http_status": 200,
       "path": "at-the-turntable-c7042f11a658.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:03:53+00:00",
+      "read_at_utc": "2026-12-17T06:31:52+00:00",
       "sha256": "c7042f11a65885bd3e64d249764c5050697da02d5c5f649a9624219710f7f24f"
     },
     {
@@ -665,7 +1075,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "blue-hour-aa88507ef810.jpg",
-      "read_at_utc": "2026-12-15T04:01:10+00:00",
+      "read_at_utc": "2026-12-17T06:32:02+00:00",
       "sha256": "aa88507ef810f087edb9b56d065f94d73c8a5020c24054d45d47d14c8ac1819d"
     },
     {
@@ -675,7 +1085,7 @@
       "http_status": 200,
       "path": "blue-hour-51f8b8b7c527.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:02:48+00:00",
+      "read_at_utc": "2026-12-17T06:32:09+00:00",
       "sha256": "51f8b8b7c527974ecaa533f79c30a8d29999c330e1fdf5b87ca75c511969ebc2"
     },
     {
@@ -684,7 +1094,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "choosing-citrus-2513683e745b.jpg",
-      "read_at_utc": "2026-12-15T04:04:05+00:00",
+      "read_at_utc": "2026-12-17T06:32:13+00:00",
       "sha256": "2513683e745b50939224144a327c3b7b8c9afc1640c99be0f14d0bdcf79e729c"
     },
     {
@@ -693,7 +1103,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "coffee-for-two-17b0b3621772.jpg",
-      "read_at_utc": "2026-12-15T04:02:37+00:00",
+      "read_at_utc": "2026-12-17T06:32:04+00:00",
       "sha256": "17b0b36217720fca7b3e0412ec6fa60d234013eabe2dca4426835932de88e8ad"
     },
     {
@@ -703,7 +1113,7 @@
       "http_status": 200,
       "path": "coffee-for-two-13e0e2bf120a.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:03:46+00:00",
+      "read_at_utc": "2026-12-17T06:31:56+00:00",
       "sha256": "13e0e2bf120a9d0239bac1b693cd4ccd79ee52707edffc95f2b9b07763d013c6"
     },
     {
@@ -712,7 +1122,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "guitar-at-home-1a5b04a84ecc.jpg",
-      "read_at_utc": "2026-12-15T04:02:32+00:00",
+      "read_at_utc": "2026-12-17T06:32:09+00:00",
       "sha256": "1a5b04a84ecc82dafbb15f0eeac5a90cdcf54ab4cb1368cdac113b5754a05767"
     },
     {
@@ -722,7 +1132,7 @@
       "http_status": 200,
       "path": "guitar-at-home-1c7569364d6e.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:03:46+00:00",
+      "read_at_utc": "2026-12-17T06:31:51+00:00",
       "sha256": "1c7569364d6ea7a31ddea0a18c6bfd068b10d14862b1e10673d1fe3c8ea1c2b3"
     },
     {
@@ -731,7 +1141,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "late-night-mic-8c708b469c45.jpg",
-      "read_at_utc": "2026-12-15T04:04:05+00:00",
+      "read_at_utc": "2026-12-17T06:32:13+00:00",
       "sha256": "8c708b469c450e613a373b153aec4573bd64468102408198997239ad44df8c21"
     },
     {
@@ -740,7 +1150,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "living-room-4a06cdbba569.jpg",
-      "read_at_utc": "2026-12-15T04:01:12+00:00",
+      "read_at_utc": "2026-12-17T06:32:07+00:00",
       "sha256": "4a06cdbba569770db56ce8b6ca71d8b87c80bf32e3e36d28d44aa3e21a1b1e29"
     },
     {
@@ -750,7 +1160,7 @@
       "http_status": 200,
       "path": "living-room-fcc4ad0211fc.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:01:24+00:00",
+      "read_at_utc": "2026-12-17T06:31:48+00:00",
       "sha256": "fcc4ad0211fc23dcf1c2d5ec83af43c4ed2420580aec3dcf497e634647ca2523"
     },
     {
@@ -759,7 +1169,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "market-light-913b14339a79.jpg",
-      "read_at_utc": "2026-12-15T04:01:14+00:00",
+      "read_at_utc": "2026-12-17T06:32:07+00:00",
       "sha256": "913b14339a796796eeceb2669e427de37455f871bb2cfa50990549282a03afc7"
     },
     {
@@ -769,7 +1179,7 @@
       "http_status": 200,
       "path": "market-light-fd87034ce8eb.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:02:51+00:00",
+      "read_at_utc": "2026-12-17T06:32:04+00:00",
       "sha256": "fd87034ce8eb7accd5a83df3f8d8cda4b65ca6ba4f07ac4a0bd82b8b5f269bfa"
     },
     {
@@ -778,7 +1188,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "neon-camera-f2a461cb5a11.jpg",
-      "read_at_utc": "2026-12-15T04:04:08+00:00",
+      "read_at_utc": "2026-12-17T06:32:13+00:00",
       "sha256": "f2a461cb5a11f4fc4774ae3996e19d3662da4300f310f4c3a3099c80110d44c8"
     },
     {
@@ -787,7 +1197,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "orange-stall-b772ba8a692d.jpg",
-      "read_at_utc": "2026-12-15T04:04:08+00:00",
+      "read_at_utc": "2026-12-17T06:32:11+00:00",
       "sha256": "b772ba8a692d0ab6fda55902fc008c0c332e9d31095e7c8f823374c5800316e0"
     },
     {
@@ -796,7 +1206,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "picking-a-record-26253df35aab.jpg",
-      "read_at_utc": "2026-12-15T04:04:02+00:00",
+      "read_at_utc": "2026-12-17T06:32:10+00:00",
       "sha256": "26253df35aab5eceec45a0e7fa8fbe64935dbc2c7590365b6c4bb5b0f0702553"
     },
     {
@@ -806,7 +1216,7 @@
       "http_status": 200,
       "path": "rain-letters-alternate-a6eef0cd0d5f.m4a",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:01:21+00:00",
+      "read_at_utc": "2026-12-17T06:31:47+00:00",
       "sha256": "a6eef0cd0d5fd331bfbea8db91fcde9e8c1b4d86ba2590287e001eefc8860d57"
     },
     {
@@ -816,7 +1226,7 @@
       "http_status": 200,
       "path": "rain-letters-87f101ced31a.m4a",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:01:21+00:00",
+      "read_at_utc": "2026-12-17T06:31:47+00:00",
       "sha256": "87f101ced31a0ceea464733377cb0ee21cc27029d397ea7da8a8e707aaf78a52"
     },
     {
@@ -825,7 +1235,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "record-crates-cf4e58c81263.jpg",
-      "read_at_utc": "2026-12-15T04:04:06+00:00",
+      "read_at_utc": "2026-12-17T06:32:13+00:00",
       "sha256": "cf4e58c812630623d7cda94353fc8fb500080f3868c179375ee225a3c4eb0fcf"
     },
     {
@@ -834,7 +1244,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "sofa-wave-e8e76c02d6da.jpg",
-      "read_at_utc": "2026-12-15T04:02:31+00:00",
+      "read_at_utc": "2026-12-17T06:32:04+00:00",
       "sha256": "e8e76c02d6da973a97784f7027b6914bc3b722adc2dc3f9f5b419f27c2a2d8fb"
     },
     {
@@ -844,7 +1254,7 @@
       "http_status": 200,
       "path": "sofa-wave-2b71a62aca50.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:01:24+00:00",
+      "read_at_utc": "2026-12-17T06:31:58+00:00",
       "sha256": "2b71a62aca5016b57a25c035dbc5f3532071e575d80a842008d46b525acc9422"
     },
     {
@@ -853,7 +1263,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "street-camera-53a91653742e.jpg",
-      "read_at_utc": "2026-12-15T04:04:02+00:00",
+      "read_at_utc": "2026-12-17T06:32:12+00:00",
       "sha256": "53a91653742e86799adaeb089e36b7e09d1d3f8f6a8257198413f04170a10ec0"
     },
     {
@@ -862,7 +1272,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "studio-conversation-e7f9421908af.jpg",
-      "read_at_utc": "2026-12-15T04:04:05+00:00",
+      "read_at_utc": "2026-12-17T06:32:10+00:00",
       "sha256": "e7f9421908afc1193d35096d9e670b32c90feb372768276ba0956f9390c37d61"
     },
     {
@@ -872,7 +1282,7 @@
       "http_status": 200,
       "path": "vinyl-club-4571977ce6e1.m4a",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:01:29+00:00",
+      "read_at_utc": "2026-12-17T06:31:47+00:00",
       "sha256": "4571977ce6e1f494d65f1c6e14b781f622b7e7f137161e100c6f43a3aa0c9ab1"
     },
     {
@@ -881,7 +1291,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "window-guitar-14s-f19c16c0431f.jpg",
-      "read_at_utc": "2026-12-15T04:04:02+00:00",
+      "read_at_utc": "2026-12-17T06:32:06+00:00",
       "sha256": "f19c16c0431fac8476e0fc15d2232aa82ecd7b21bd68f8b1e44faa5dfa5aad9a"
     },
     {
@@ -890,7 +1300,7 @@
       "content_type": "image/jpeg",
       "http_status": 200,
       "path": "window-guitar-fc83954e0692.jpg",
-      "read_at_utc": "2026-12-15T04:04:02+00:00",
+      "read_at_utc": "2026-12-17T06:32:00+00:00",
       "sha256": "fc83954e0692f7c3ceb4395ede5ecde907695d626fc63cac6ef0a8c2f5cba9f2"
     },
     {
@@ -900,7 +1310,7 @@
       "http_status": 200,
       "path": "window-guitar-95f9e49f1768.mp4",
       "range_start_end_status": 206,
-      "read_at_utc": "2026-12-15T04:03:47+00:00",
+      "read_at_utc": "2026-12-17T06:31:52+00:00",
       "sha256": "95f9e49f176826219e2bf19f96a4ce5d4188b62b09e663760238c6a78447a464"
     },
     {
@@ -910,7 +1320,204 @@
       "sha256": "a66d3db1ba2560eaac3f17dc0f86f340a257d14bfba5628a07359781909203b4",
       "content_type": "application/json",
       "http_status": 200,
-      "read_at_utc": "2026-12-15T04:05:54+00:00"
+      "read_at_utc": "2026-12-17T06:32:14+00:00"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 190535,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "blue-bokeh-e8e5118410bb.jpg",
+      "read_at_utc": "2026-12-17T06:18:47+00:00",
+      "sha256": "e8e5118410bb408d2c05df261212fff044c748f13d7042de53f7feae90d35206"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 2671232,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "closing-time-b96e50a9d72c.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T06:25:37+00:00",
+      "sha256": "b96e50a9d72c662e8041b35b10c04e309508d592dc4d69485c40d79081516572"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 133544,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "evening-chorus-b90b4fb260bd.jpg",
+      "read_at_utc": "2026-12-17T06:18:46+00:00",
+      "sha256": "b90b4fb260bd92d0054cdef9238553a649b4b0b97b88b1d8d0e3058dd5e2bc3d"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 23928686,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "evening-chorus-b8c4a4af6771.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T06:21:26+00:00",
+      "sha256": "b8c4a4af67713914af178bed3370d1bc15fdf3edaaca60b1bd0d6f3ac953d911"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 213500,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "honey-guitar-c9000ee4021f.jpg",
+      "read_at_utc": "2026-12-17T06:18:46+00:00",
+      "sha256": "c9000ee4021fb345171b58a896ebd205b767d17b3e54fbeaf5b4fafe4ad458ee"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 33131891,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "kelowna-rain-8f29a3512d3a.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T06:22:47+00:00",
+      "sha256": "8f29a3512d3a5e184c32197e078d1dfd106868a75b207e3a129452760530b9c0"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 92715,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "market-beads-b73a47f19b7d.jpg",
+      "read_at_utc": "2026-12-17T06:18:49+00:00",
+      "sha256": "b73a47f19b7d4cdc7fa93ea1023abcfeddc83bce05f8f2df1600b0f0a66b025c"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 17755370,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "market-beads-d11a0b42bce0.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T06:20:46+00:00",
+      "sha256": "d11a0b42bce01ce8d131ff8c4a5d6706b1a2e5b2428d737c1ff37a4c0d1ffe7e"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 89847,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "market-greens-3a856f95d805.jpg",
+      "read_at_utc": "2026-12-17T06:18:50+00:00",
+      "sha256": "3a856f95d80543553b126d0f8c1bc522eb5a9fea65303280c2698ec54e2e61d1"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 31647021,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "market-greens-7d3a03c24e8e.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T06:22:57+00:00",
+      "sha256": "7d3a03c24e8e555969aff90930649fd729ffde7cd7acedd9dda1963e3de1e06f"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 204578,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "neon-glass-881b13aef87e.jpg",
+      "read_at_utc": "2026-12-17T06:18:51+00:00",
+      "sha256": "881b13aef87ecbf95a8c77481f04ad5e2d281d9c25bf83090a6c09cb04332154"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 24214,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "night-notes-d3f8189c74c7.jpg",
+      "read_at_utc": "2026-12-17T06:22:42+00:00",
+      "sha256": "d3f8189c74c76e71b35366dedfa837bd06354d30e54ea722faed673a06037523"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 20066532,
+      "content_type": "video/mp4",
+      "http_status": 200,
+      "path": "night-notes-5b571f88b7f2.mp4",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T06:24:37+00:00",
+      "sha256": "5b571f88b7f258186b3a375995c9cb15f8ec173f6cfcd4024334eb07d70f42da"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 188071,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "orange-counter-69038d08cc29.jpg",
+      "read_at_utc": "2026-12-17T06:22:45+00:00",
+      "sha256": "69038d08cc290b1242177d3bcd95455ddcb280209efaabbe4a02b63fd485578e"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 2837,
+      "content_type": "application/json",
+      "http_status": 200,
+      "path": "programs-v2.json",
+      "read_at_utc": "2026-12-17T06:25:35+00:00",
+      "sha256": "562f0be63d8454ccd91d8d03d32417746a55216d1ffcedc2f27ddf5c871756d3"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 234634,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "rain-arcade-add591c6ec45.jpg",
+      "read_at_utc": "2026-12-17T06:22:46+00:00",
+      "sha256": "add591c6ec45f19fafe7d0948b4786228fce01187aa61e9f1ab308c2ef88f0fe"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 163501,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "rain-cup-fff3b4b16bb1.jpg",
+      "read_at_utc": "2026-12-17T06:22:47+00:00",
+      "sha256": "fff3b4b16bb1b72ee22e18ae0879a994fc5778d5236de06e5ec2902a85b9e4de"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 168630,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "stage-rose-f72fec758bc1.jpg",
+      "read_at_utc": "2026-12-17T06:22:49+00:00",
+      "sha256": "f72fec758bc19fe7d3449a71405058def437aac68dfe02a34168c1d079dc25e8"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 6906171,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "tidal-voices-5e1df8310824.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T06:24:37+00:00",
+      "sha256": "5e1df83108248b5f91df10da251ff4fd42d1ed58d91c49536f5caf2cfae26fed"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 994269,
+      "content_type": "audio/x-m4a",
+      "http_status": 200,
+      "path": "well-strings-987e3b499e9c.m4a",
+      "range_start_end_status": 206,
+      "read_at_utc": "2026-12-17T06:24:35+00:00",
+      "sha256": "987e3b499e9c9b27a927ea3d0bc96fa13952b41264c94b9ee39cd5e7929c9d4a"
+    },
+    {
+      "bucket": "sisi-programs",
+      "bytes": 158473,
+      "content_type": "image/jpeg",
+      "http_status": 200,
+      "path": "winter-citrus-9d1ed99542d1.jpg",
+      "read_at_utc": "2026-12-17T06:22:51+00:00",
+      "sha256": "9d1ed99542d1e6bd6e39a298225d0dfda571e9348d8d116db4efc9e0b03f5ee3"
     }
   ],
   "provided": 0,
@@ -918,10 +1525,10 @@
   "bucket": "walks",
   "public": false,
   "selection": {
-    "date": "2026-12-15",
+    "date": "2026-12-17",
     "state": "published and referenced by iOS",
     "app_target": false,
-    "storage_objects": 30,
+    "storage_objects": 50,
     "scope": "Editorial room content, separate from member profile photos or calls. No celebrity or influencer was named as a subject in the selected material. Individual public profiles and model releases not independently verified.",
     "sources": {
       "4705871": {
@@ -1360,34 +1967,297 @@
         "codecs": [
           "mp3"
         ]
+      },
+      "dec17-city": {
+        "source": "https://commons.wikimedia.org/wiki/File:City_at_night.webm",
+        "title": "City at night",
+        "author": "https://www.youtube.com/user/Editor",
+        "file": "city.webm",
+        "terms": "CC BY 3.0",
+        "kind": "video",
+        "bytes": 17038114,
+        "sha256": "157c349bfd76e9c6ab804f5c049e067198c8600f26ea8fedc8b3349b45fd33f7",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 29.074,
+        "codecs": [
+          "vp8",
+          "vorbis"
+        ]
+      },
+      "dec17-lights": {
+        "source": "https://commons.wikimedia.org/wiki/File:Sonificaton_of_city_night_light_patterns.webm",
+        "title": "Sonificaton of city night light patterns (City code)",
+        "author": "takumatakahashi, end credit Shugo Hirao",
+        "file": "lights.webm",
+        "terms": "CC BY 3.0",
+        "kind": "video",
+        "bytes": 12974659,
+        "sha256": "e2069b1d2fa0539746c9d3de972db80d63a81b038fe616f30b37e1cebef95d07",
+        "pixels": [
+          1280,
+          720
+        ],
+        "seconds": 135.683,
+        "codecs": [
+          "vp8",
+          "vorbis"
+        ]
+      },
+      "dec17-market": {
+        "source": "https://commons.wikimedia.org/wiki/File:Fresno_Family_Farm_shareholder_and_individual_producer_Keng_Xiong_USDA_interview.webm",
+        "title": "Fresno Family Farm shareholder and individual producer Keng Xiong USDA interview",
+        "author": "Lance Cheung, U.S. Department of Agriculture",
+        "file": "market.webm",
+        "terms": "USDA public domain",
+        "kind": "video",
+        "bytes": 79140286,
+        "sha256": "6d07897f6a5769bde633a086aab4a30a8bebbf01375ac514e5bddd0051402efa",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 170.799,
+        "codecs": [
+          "vp9",
+          "opus"
+        ]
+      },
+      "dec17-maasai": {
+        "source": "https://commons.wikimedia.org/wiki/File:The_Maasai_Market_in_Nairobi_-_we%27re_just_looking.webm",
+        "title": "The Maasai Market in Nairobi - we're just looking",
+        "author": "The Magic Of Traveling",
+        "file": "maasai.webm",
+        "terms": "CC BY 3.0",
+        "kind": "video",
+        "bytes": 27112408,
+        "sha256": "20d75314ca64b758b36320e8a6e26ce6da6ce299294464eb219303adf9edcfc3",
+        "pixels": [
+          1280,
+          720
+        ],
+        "seconds": 32.028,
+        "codecs": [
+          "vp9",
+          "opus"
+        ]
+      },
+      "dec17-songs": {
+        "source": "https://commons.wikimedia.org/wiki/File:WikiOrchestra_-_Karliku_(Silesian_folk_song).webm",
+        "title": "WikiOrchestra - Karliku (Silesian folk song)",
+        "author": "WikiOrchestra",
+        "file": "songs.webm",
+        "terms": "CC BY 3.0",
+        "kind": "video",
+        "bytes": 25004295,
+        "sha256": "ee36af86a58b7619773344f49f1530a711beba3d27f149d7b6560b93256b80e0",
+        "pixels": [
+          1920,
+          1080
+        ],
+        "seconds": 152.643,
+        "codecs": [
+          "vp8",
+          "vorbis"
+        ]
+      },
+      "dec17-closing": {
+        "source": "https://freemusicarchive.org/music/neil-fernandes/porch-songs/closing-time/",
+        "title": "Closing Time (Porch Songs)",
+        "author": "Neil Fernandes",
+        "file": "closing.mp3",
+        "terms": "CC BY 4.0",
+        "kind": "audio",
+        "bytes": 3396974,
+        "sha256": "f13b74610d50abd2968ab7060daabcc5c21bd969f5d49ae4e0701b62a721ff84",
+        "seconds": 141.492,
+        "codecs": [
+          "mp3"
+        ]
+      },
+      "dec17-folk": {
+        "source": "https://commons.wikimedia.org/wiki/File:LucasGonze-FrogInTheWell.ogg",
+        "title": "Frog in the Well",
+        "author": "Lucas Gonze",
+        "file": "folk.ogg",
+        "terms": "CC BY-SA 3.0",
+        "kind": "audio",
+        "bytes": 1054968,
+        "sha256": "ea16166f4e6ff0e1ee5819e0c979faeff4aefdf490a3bc0aa517878f241d5893",
+        "seconds": 79.156,
+        "codecs": [
+          "vorbis"
+        ]
+      },
+      "dec17-sea": {
+        "source": "https://oceanservice.noaa.gov/podcast/aug18/nop18-ocean-noise.html",
+        "title": "NOAA Ocean Podcast, episode 18, Ocean Noise",
+        "author": "NOAA National Ocean Service, Troy Kitch with Dr. Leila Hatch",
+        "file": "sea.mp3",
+        "terms": "NOAA NOS",
+        "kind": "audio",
+        "bytes": 11771455,
+        "sha256": "6a5037110a02242c4643306ddf9dca2ec8ec999069f2c081f4edca87c6690915",
+        "seconds": 490.061,
+        "codecs": [
+          "mp3"
+        ]
+      },
+      "dec17-rain": {
+        "source": "https://commons.wikimedia.org/wiki/File:Urban_Street_on_a_Rainy_Afternoon.flac",
+        "title": "Urban Street on a Rainy Afternoon",
+        "author": "Extemporalist",
+        "file": "rain.flac",
+        "terms": "CC0",
+        "kind": "audio",
+        "bytes": 91187572,
+        "sha256": "ef0511593b1bb0ba47d5c5dafd83eb07ba854b5a65fd5d41b8c76a1b3ff2c22a",
+        "seconds": 1800.0,
+        "codecs": [
+          "flac"
+        ]
+      },
+      "8475173": {
+        "source": "https://www.pexels.com/photo/a-seller-talking-to-his-customer-while-holding-orange-fruits-8475173/",
+        "author": "Kampus Production",
+        "file": "8475173.jpeg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 1357228,
+        "sha256": "253c70013bd93a7a495cb8d50623795cf2d47d8442740142091b818bd3a8c408",
+        "pixels": [
+          5824,
+          3888
+        ]
+      },
+      "9009531": {
+        "source": "https://www.pexels.com/photo/a-woman-playing-the-guitar-while-singing-9009531/",
+        "author": "Yan Krukau",
+        "file": "9009531.jpeg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 2281900,
+        "sha256": "1b676a5461ee8e2fddea877de1c9c0bbe9e33382a95545a4b39a0bf8e672fe84",
+        "pixels": [
+          6000,
+          4000
+        ]
+      },
+      "9506931": {
+        "source": "https://www.pexels.com/photo/a-woman-drinking-coffee-while-holding-an-umbrella-9506931/",
+        "author": "Ron Lach",
+        "file": "9506931.jpeg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 1286455,
+        "sha256": "2ebd5812a1c5a75d3ce543c1772dfab84100a30ec1755662b563b87b7b252fa0",
+        "pixels": [
+          4000,
+          6000
+        ]
+      },
+      "14862233": {
+        "source": "https://www.pexels.com/photo/woman-holding-oranges-in-a-bag-14862233/",
+        "author": "Valeria Boltneva",
+        "file": "14862233.jpeg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 1473492,
+        "sha256": "094f06737e6e27c7b3af6eb14897535978b4f867e160ba443986e2e93a799046",
+        "pixels": [
+          5464,
+          8192
+        ]
+      },
+      "15789086": {
+        "source": "https://www.pexels.com/photo/woman-standing-and-playing-guitar-and-singing-15789086/",
+        "author": "Viktorya Sergeeva",
+        "file": "15789086.jpeg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 1764037,
+        "sha256": "489b105015cadf9f61cbd80ae84f909726369e6eb69fa71ac6e14a6011e9cdc7",
+        "pixels": [
+          4417,
+          3313
+        ]
+      },
+      "19235267": {
+        "source": "https://www.pexels.com/photo/young-woman-walking-on-the-sidewalk-at-night-in-blue-lighting-19235267/",
+        "author": "Tris Truong",
+        "file": "19235267.jpeg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 3825149,
+        "sha256": "3ea96b0b46f512eb49712f544c39038dedd2c4df30b2caa168c631252ed501bc",
+        "pixels": [
+          2944,
+          4416
+        ]
+      },
+      "28773241": {
+        "source": "https://www.pexels.com/photo/woman-walking-in-rain-with-umbrella-on-a-city-street-28773241/",
+        "author": "Michael Obstoj",
+        "file": "28773241.jpeg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 3204163,
+        "sha256": "7ab600d2682d610432b051fe4b53b58f2c64c6c119951006a7280377a80689b1",
+        "pixels": [
+          4783,
+          7175
+        ]
+      },
+      "36557217": {
+        "source": "https://www.pexels.com/photo/night-portrait-of-woman-with-blue-bokeh-lights-36557217/",
+        "author": "Jobert Enamno",
+        "file": "36557217.jpeg",
+        "terms": "Pexels",
+        "kind": "photo",
+        "bytes": 1942112,
+        "sha256": "6e5b280ffc5a6bbecc9d70b4ba069978de5ded7e5fb645aecfff5d6b859aaf36",
+        "pixels": [
+          4160,
+          6240
+        ]
       }
     },
     "source_terms": {
       "Pexels": "https://www.pexels.com/license/",
       "Pexels terms": "https://www.pexels.com/terms-of-service/",
       "CC0": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "LibriVox": "https://librivox.org/the-rainy-day-by-henry-wadsworth-longfellow/"
+      "LibriVox (US public domain)": "https://librivox.org/the-rainy-day-by-henry-wadsworth-longfellow/",
+      "Public domain (source page)": "https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg#Licensing",
+      "CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/",
+      "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+      "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "USDA public domain": "https://commons.wikimedia.org/wiki/File:Fresno_Family_Farm_shareholder_and_individual_producer_Keng_Xiong_USDA_interview.webm#Licensing",
+      "NOAA NOS": "https://oceanservice.noaa.gov/disclaimer.html"
     },
     "processing": {
-      "Episodes": "H.264 fast start, CRF 19, AAC 160 kb/s. Source frame rates and full frame counts preserved. Ambient and instrumental layers mixed separately.",
-      "Radio": "AAC 192 kb/s stereo music, 100 kb/s mono voice.",
+      "Episodes": "H.264 fast start. Portrait films use CRF 19 and AAC 160 kb/s. Landscape films use 1280 × 720, CRF 20–23, AAC 144 kb/s. Source video timing retained.",
+      "Radio": "First batch uses AAC 192 kb/s stereo and 100 kb/s mono. New tracks use 96 kb/s guitar, 112 kb/s interview and 144 kb/s vocals and street rain.",
       "Clips": "H.264 fast start, CRF 20, native aspect ratio. No added or synthesized dialogue.",
-      "Frames": "First decoded video frame, JPEG q2, 720 px wide. Optional second image for the curtain opening at 14 seconds.",
-      "Portraits": "Separate editorial selections. No role or account assigned."
+      "Frames": "First decoded video frame, JPEG q2, 720 px wide for portrait or 960 px for landscape. Additional window image from 14 seconds.",
+      "Portraits": "Editorial selections. Eight new color prompts use auto-oriented sRGB JPEGs, 1380 px maximum side, quality 89 and stripped metadata."
     },
-    "inspection": "Decoded media, inspected sample frames and stills and measured audio levels. No app run or listening review.",
-    "source_bytes": 364271508,
-    "output_bytes": 107349086,
-    "output_count": 30,
-    "reduction_percent": 70.5
+    "inspection": "Decoded media, inspected sample frames and stills, checked levels and sampled the new audio. No full listening review or app run.",
+    "source_bytes": 650086775,
+    "output_bytes": 246312500,
+    "output_count": 50,
+    "reduction_percent": 62.1,
+    "source_directory_dec17": "assets/programs-source/2026-12-17"
   },
   "programs": {
     "bucket": "sisi-programs",
     "public": true,
-    "catalog": "programs-v1.json",
-    "media_count": 30,
-    "catalog_count": 1,
-    "verified": "Full anonymous HTTPS reads match MIME type, byte length and SHA-256. All nine MP4 and three M4A objects also returned HTTP 206 with matching Content-Range and bytes for the first and last 1024 bytes. Index matches every verified key. No client playback run.",
-    "credits": "StationPage identifies HoliznaCC0, Henry Wadsworth Longfellow, Drew Johnson and Deena Rhoads. The selection section records source details and terms."
+    "catalog": "programs-v2.json",
+    "media_count": 50,
+    "catalog_count": 2,
+    "verified": "Anonymous HTTPS reads for all 50 media and both indexes on 2026-12-17 matched MIME type, length and SHA-256. First and last 1024 bytes of 13 MP4 and 7 M4A files returned 206 with correct range and content. The v2 index preserves all v1 entries. No client playback run.",
+    "credits": "StationPage shows artists, readers and color prompt photographers. Audio and film credits link to sources and applicable licenses. Sources and terms in selection.",
+    "previous_catalog": "programs-v1.json"
   }
 }

@@ -3,7 +3,7 @@ project_id = "sisi"
 [auth]
 site_url = "https://sisi-colorwalk.pages.dev/"
 enable_signup = true
-enable_anonymous_sign_ins = false
+enable_anonymous_sign_ins = true
 
 [auth.email]
 enable_signup = true

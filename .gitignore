@@ -14,3 +14,5 @@ supabase/.branches/
 .env*
 .ai-memory/
 Plan/
+# Original program downloads stay local, outside the iOS target.
+/assets/programs-source/

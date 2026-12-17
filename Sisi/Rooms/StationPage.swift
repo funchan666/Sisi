@@ -9,7 +9,18 @@ final class StationPage: MemberPage {
     private let neighbors = Print.column([], gap: 10)
     private var neighborRequest: Task<Void, Never>?
     private lazy var audioButtons = adaptive([])
-    private lazy var readers = adaptive([])
+    private lazy var trackRows: [UIStackView] = stride(from: 0, to: room.tracks.count, by: 2).map { _ in
+        self.adaptive([])
+    }
+    private lazy var timeRow = adaptive([nowPlaying, elapsed])
+    private lazy var restart = Print.link("Restart", ink: .paper) { [weak self] in
+        self?.stopFollowingClock()
+        self?.player?.seek(to: .zero)
+    }
+    private lazy var steps = adaptive([
+        Print.link("Back 15s", ink: .paper) { [weak self] in self?.skip(-15) },
+        Print.link("Ahead 15s", ink: .paper) { [weak self] in self?.skip(15) }
+    ])
     private var trackIndex = 0
     private var radioRequest: Task<Void, Never>?
     private var filmRequest: Task<Void, Never>?
@@ -26,8 +37,9 @@ final class StationPage: MemberPage {
     private var request = UUID()
     private weak var invitationPicker: InboxPage?
 
-    init(_ room: Station) {
+    init(_ room: Station, track: Station.Track? = nil) {
         self.room = room
+        self.trackIndex = room.tracks.firstIndex(where: { $0.file == track?.file }) ?? 0
         self.owner = ColorBook.shared.owner
         super.init(nibName: nil, bundle: nil)
         dark = true
@@ -62,14 +74,28 @@ final class StationPage: MemberPage {
             saveSlot,
             Print.link("Invite a friend", ink: .paper) { [weak self] in
                 guard let self else { return }
-                if self.cloud.user == nil { self.openMessages(invite: .room(self.room)) }
+                let tracks = self.room.tracks
+                let selected = tracks.indices.contains(self.trackIndex) ? tracks[self.trackIndex] : nil
+                let invitation = SocialInvite.room(self.room, track: selected)
+                if self.cloud.user == nil { self.openMessages(invite: invitation) }
                 else {
-                    let page = InboxPage(invite: .room(self.room))
+                    let page = InboxPage(invite: invitation)
                     self.invitationPicker = page
                     self.push(page)
                 }
             }
         ]))
+        if !room.features.isEmpty {
+            let heading = room == .vinyl ? "On stage" : "Field films"
+            body.addArrangedSubview(Print.display(heading, size: 23, color: .paper, design: .serif))
+            for film in room.features {
+                body.addArrangedSubview(filmCard(film, silent: false))
+            }
+        }
+        body.addArrangedSubview(Print.display("Find a color", size: 23, color: .paper, design: .serif))
+        body.addArrangedSubview(Print.text("Pick a photo to start a walk or invite a friend to match its color.",
+                                          size: 16, color: .paper))
+        body.addArrangedSubview(adaptive(room.colorWalks.map { colorPrompt($0) }))
         body.addArrangedSubview(Print.display("Silent shorts", size: 23, color: .paper, design: .serif))
         for film in room.shorts {
             body.addArrangedSubview(filmCard(film, silent: true))
@@ -99,15 +125,38 @@ final class StationPage: MemberPage {
         renderSave()
     }
 
+    private func colorPrompt(_ prompt: Station.PhotoPrompt) -> UIView {
+        let photo = ProgramPhoto(prompt.file, tint: prompt.shade.color, ratio: 1.05)
+        let title = Print.text(prompt.title, size: 17, weight: .bold, color: prompt.shade.foreground)
+        let hex = Print.text(prompt.shade.hex, size: 15, color: prompt.shade.foreground, mono: true)
+        let label = Print.inset([title, hex], on: prompt.shade.color, pad: 10, gap: 3)
+        let walk = PrintAction(Print.column([photo, label], gap: 0), label: "Find " + prompt.title,
+                               detail: prompt.shade.hex) { [weak self] in self?.hunt(prompt.shade) }
+        walk.accessibilityHint = "Start or resume this color walk"
+        let invite = Print.link("Invite a friend", ink: room.theme) { [weak self] in
+            self?.openMessages(invite: .color(prompt.shade))
+        }
+        invite.accessibilityLabel = "Invite a friend to find " + prompt.title
+        let credit = Print.text("Photo by " + prompt.author, size: 14, color: .paper)
+        return Print.column([walk, invite, credit], gap: 4)
+    }
+
     private func filmCard(_ film: Station.Film, silent: Bool) -> UIView {
-        let photo = ProgramPhoto(film.slug + ".jpg", tint: room.theme, ratio: 1.55, pixels: 560)
+        let ratio: CGFloat = film.landscape ? 9.0 / 16.0 : 1.55
+        let photo = ProgramPhoto(film.slug + ".jpg", tint: room.theme, ratio: ratio,
+                                 pixels: film.landscape ? 960 : 560)
         let label = Print.display(film.title, size: 21, color: .ink)
         let action = silent ? "Play short" : "Play episode"
         let cue = Print.text(action + "  ·  " + film.length, size: 15, weight: .bold, color: .ink)
-        let line = Print.row([photo, Print.column([label, cue], gap: 7)], gap: 14, equal: false)
-        line.alignment = .center
-        photo.widthAnchor.constraint(equalTo: line.widthAnchor, multiplier: 0.28).isActive = true
-        let card = Print.inset([line], on: silent ? .paper : room.theme, pad: 10)
+        let card: UIStackView
+        if film.landscape {
+            card = Print.column([photo, Print.inset([label, cue], on: room.theme, pad: 12)], gap: 0)
+        } else {
+            let line = Print.row([photo, Print.column([label, cue], gap: 7)], gap: 14, equal: false)
+            line.alignment = .center
+            photo.widthAnchor.constraint(equalTo: line.widthAnchor, multiplier: 0.28).isActive = true
+            card = Print.inset([line], on: silent ? .paper : room.theme, pad: 10)
+        }
         return PrintAction(card, label: film.title, detail: cue.text) { [weak self] in
             self?.openFilm(film, silent: silent, cue: cue)
         }
@@ -128,7 +177,7 @@ final class StationPage: MemberPage {
                 guard let self, !Task.isCancelled, self.viewIfLoaded?.window != nil,
                       UIApplication.shared.applicationState == .active,
                       self.owner == self.book.owner else { return }
-                self.push(ClipPage(url, program: film.title, silent: silent))
+                self.push(ClipPage(url, program: film, silent: silent))
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 self.notice("Film unavailable", "Check your connection and try again.", confirm: "Retry") {
@@ -226,37 +275,33 @@ final class StationPage: MemberPage {
         let selected = tracks[trackIndex]
         let track = Print.text(selected.title, size: 21, weight: .bold, color: room.theme)
         transport.addArrangedSubview(track)
+        transport.addArrangedSubview(Print.text(selected.artist, size: 16, color: .paper))
         if tracks.count > 1 {
-            let credit = Print.text("Henry Wadsworth Longfellow · Choose a reader", size: 15, color: .paper)
-            transport.addArrangedSubview(credit)
-            readers.arrangedSubviews.forEach { $0.removeFromSuperview() }
-            for (index, reading) in tracks.enumerated() {
-                let choice = Print.option(reading.artist, selected: index == trackIndex) { [weak self] in
+            for row in trackRows {
+                row.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                transport.addArrangedSubview(row)
+            }
+            for (index, item) in tracks.enumerated() {
+                let choice = Print.option(item.option, selected: index == trackIndex) { [weak self] in
                     guard let self, self.trackIndex != index else { return }
                     self.trackIndex = index
                     self.prepareRadio()
                     UIAccessibility.post(notification: .layoutChanged, argument: self.play)
                 }
+                choice.accessibilityValue = item.title
                 if index == trackIndex {
                     choice.layer.borderColor = room.theme.cgColor
                     choice.layer.borderWidth = 2
                     choice.layer.cornerRadius = 7
                 }
-                readers.addArrangedSubview(choice)
+                trackRows[index / 2].addArrangedSubview(choice)
             }
-            transport.addArrangedSubview(readers)
-        } else {
-            transport.addArrangedSubview(Print.text(selected.artist, size: 16, color: .paper))
         }
         nowPlaying.text = "Up next"
         elapsed.textAlignment = .right
         elapsed.text = "0:00"
-        transport.addArrangedSubview(Print.row([nowPlaying, elapsed]))
+        transport.addArrangedSubview(timeRow)
         play.setTitle("Play", for: .normal)
-        let jump = Print.link("Restart", ink: .paper) { [weak self] in
-            self?.stopFollowingClock()
-            self?.player?.seek(to: .zero)
-        }
         let sound = Print.link(muted ? "Unmute" : "Mute", ink: .paper) {}
         sound.addAction(UIAction { [weak sound, weak self] _ in
             guard let player = self?.player else { return }
@@ -264,14 +309,16 @@ final class StationPage: MemberPage {
             sound?.setTitle(player.isMuted ? "Unmute" : "Mute", for: .normal)
         }, for: .touchUpInside)
         audioButtons.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        [play, jump, sound].forEach { audioButtons.addArrangedSubview($0) }
+        [play, restart, sound].forEach { audioButtons.addArrangedSubview($0) }
+        enableSeeking(false)
         transport.addArrangedSubview(audioButtons)
+        transport.addArrangedSubview(steps)
         transport.addArrangedSubview(syncButton)
-        let detail = tracks.count > 1 ? "Choose the same reader as your friend, then tune in together."
-            : "Start at the same point as friends who tune in by the clock."
-        let how = Print.text(detail, size: 15, color: .paper)
+        let how = Print.text("Invite a friend to this track. Both tap Listen together to match the clock.",
+                             size: 15, color: .paper)
         how.textAlignment = .center
         transport.addArrangedSubview(how)
+        for credit in selected.credits { transport.addArrangedSubview(credit.link()) }
         let player = AVPlayer()
         player.isMuted = muted
         self.player = player
@@ -306,8 +353,22 @@ final class StationPage: MemberPage {
         }
     }
 
-    // Resolve only the requested track. Switching readers cancels the previous
-    // request before it can start a different voice or resume a paused room.
+    private func enableSeeking(_ ready: Bool) {
+        for control in [restart] + steps.arrangedSubviews.compactMap({ $0 as? UIButton }) {
+            control.isEnabled = ready
+            control.alpha = ready ? 1 : 0.45
+        }
+    }
+
+    private func skip(_ seconds: Double) {
+        guard let player, let item = player.currentItem, item.status == .readyToPlay,
+              item.duration.seconds.isFinite, player.currentTime().seconds.isFinite else { return }
+        stopFollowingClock()
+        let target = min(item.duration.seconds, max(0, player.currentTime().seconds + seconds))
+        player.seek(to: CMTime(seconds: target, preferredTimescale: 600))
+    }
+
+    // Switching tracks cancels the previous load and its clock alignment.
     private func loadTrack(together: Bool) {
         guard let player, radioRequest == nil else { return }
         let file = room.tracks[trackIndex].file
@@ -326,8 +387,9 @@ final class StationPage: MemberPage {
                 player.replaceCurrentItem(with: item)
                 self.trackStatus = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
                     Task { @MainActor [weak self] in
-                        guard let self, self.player?.currentItem === item, item.status == .failed else { return }
-                        self.showTrackError()
+                        guard let self, self.player?.currentItem === item else { return }
+                        self.enableSeeking(item.status == .readyToPlay)
+                        if item.status == .failed { self.showTrackError() }
                     }
                 }
                 NotificationCenter.default.addObserver(self, selector: #selector(ended),

@@ -7,7 +7,11 @@ struct ServiceError: LocalizedError {
 }
 
 struct Session: Codable {
-    struct Identity: Codable { let id: UUID }
+    struct Identity: Codable {
+        let id: UUID
+        // Sessions stored before device sign-in was introduced only contain an ID.
+        let is_anonymous: Bool?
+    }
     let access_token, refresh_token: String
     let user: Identity
 }
@@ -18,13 +22,18 @@ private enum Vault {
          kSecAttrService as String: Bundle.main.bundleIdentifier ?? "Sisi",
          kSecAttrAccount as String: "session-\(Bundle.main.infoDictionary?["CloudHost"] as? String ?? "")"]
     }
-    static func read() -> Session? {
+    static func read() throws -> Session? {
         var request = key
         request[kSecReturnData as String] = true
         var result: CFTypeRef?
-        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        return try? JSONDecoder().decode(Session.self, from: data)
+        let status = SecItemCopyMatching(request as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data,
+              let session = try? JSONDecoder().decode(Session.self, from: data),
+              !session.access_token.isEmpty, !session.refresh_token.isEmpty else {
+            throw ServiceError("Couldn’t access your saved account. Unlock this iPhone and try again.")
+        }
+        return session
     }
     static func save(_ session: Session?) throws {
         if let session {
@@ -55,9 +64,11 @@ final class Cloud {
     }()
     private let host = Bundle.main.infoDictionary?["CloudHost"] as? String ?? ""
     private let key = Bundle.main.infoDictionary?["PublishableKey"] as? String ?? ""
-    private var auth = Vault.read()
+    private var auth = try? Vault.read()
+    private var signingIn = false
     private var refreshing: Task<Session, Error>?
     var user: UUID? { auth?.user.id }
+    var isDeviceAccount: Bool { auth?.user.is_anonymous == true }
     var configured: Bool { host.hasSuffix(".supabase.co") && !key.isEmpty && !key.contains("$(") }
     static let offline = "City wall is unavailable. You can still collect colors and keep your private book."
     private var generation = UUID()
@@ -108,14 +119,10 @@ final class Cloud {
             }
             if login, let code = (body?["error_code"] as? String) ?? (body?["code"] as? String) {
                 switch code {
-                case "user_already_exists", "email_exists":
-                    throw ServiceError("If you already have an account, choose Sign in and use your original password.")
-                case "invalid_credentials":
-                    throw ServiceError("Check your email and password. If you’re new to Sisi, choose Register.")
-                case "weak_password":
-                    throw ServiceError("Choose a stronger password with at least eight characters.")
-                case "email_address_invalid", "validation_failed":
-                    throw ServiceError("Check your email address and password and try again.")
+                case "anonymous_provider_disabled", "signup_disabled":
+                    throw ServiceError("Device sign-in is unavailable right now. Please try again later.")
+                case "refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired":
+                    throw ServiceError("This session has expired. You can still open your book. Contact support before signing out.")
                 case "over_request_rate_limit":
                     throw ServiceError("Too many attempts. Wait a little before trying again.")
                 default: break
@@ -128,44 +135,31 @@ final class Cloud {
                 throw ServiceError("Please remove links or offensive language and try again.")
             }
             if login || status == 401 {
-                throw ServiceError("Sign-in couldn’t be verified. Check your email and password or sign in again.")
+                throw ServiceError("Couldn’t verify your session. Check your connection and try again.")
             }
             throw ServiceError("The service didn’t confirm this request. Refresh or try again.")
         }
         return data
     }
 
-    func appleProviderEnabled() async throws -> Bool {
-        struct Settings: Decodable {
-            struct External: Decodable { let apple: Bool? }
-            let external: External
+    func signInAnonymously() async throws {
+        guard !signingIn, auth == nil else { throw CancellationError() }
+        signingIn = true
+        defer { signingIn = false }
+        // A cold launch while locked must never replace an existing identity.
+        let credentials: Session
+        if let saved = try Vault.read() {
+            credentials = saved
+        } else {
+            let data = try await call("auth/v1/signup", json: ["data": [String: String]()], login: true)
+            guard let created = try? JSONDecoder().decode(Session.self, from: data),
+                  created.user.is_anonymous == true,
+                  !created.access_token.isEmpty, !created.refresh_token.isEmpty else {
+                throw ServiceError("Couldn’t start a session. Please try again.")
+            }
+            try Vault.save(created)
+            credentials = created
         }
-        let data = try await call("auth/v1/settings", method: "GET", login: true)
-        return try JSONDecoder().decode(Settings.self, from: data).external.apple == true
-    }
-
-    func signIn(email: String, password: String, creating: Bool) async throws {
-        let email = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard email.contains("@"), !password.isEmpty else { throw ServiceError("Enter an email address and password.") }
-        if creating && password.count < 8 { throw ServiceError("Choose a password with at least eight characters.") }
-        let credentials = ["email":email, "password":password]
-        let path = creating ? "auth/v1/signup" : "auth/v1/token?grant_type=password"
-        let data = try await call(path, json: credentials, login: true)
-        try accept(data)
-    }
-
-    func apple(_ idToken: String, nonce: String) async throws {
-        let data = try await call("auth/v1/token?grant_type=id_token",
-            json: ["provider":"apple", "id_token":idToken, "nonce":nonce], login:true)
-        try accept(data)
-    }
-
-    private func accept(_ data: Data) throws {
-        guard let credentials = try? JSONDecoder().decode(Session.self, from:data),
-              !credentials.access_token.isEmpty, !credentials.refresh_token.isEmpty else {
-            throw ServiceError("The service did not return a valid session. Please sign in again.")
-        }
-        try Vault.save(credentials)
         auth = credentials
         generation = UUID()
         ColorBook.shared.open(credentials.user.id)

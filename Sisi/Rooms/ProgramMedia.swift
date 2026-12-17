@@ -20,7 +20,7 @@ enum ProgramMedia {
     private static func directory(in base: URL) async throws -> [String: String] {
         if let pending { return try await pending.value }
         let task = Task {
-            let url = base.appendingPathComponent("programs-v1.json")
+            let url = base.appendingPathComponent("programs-v2.json")
             let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse, http.url == url,

@@ -208,7 +208,7 @@ final class ChatPage: MemberPage {
         page.loadViewIfNeeded()
         page.body.addArrangedSubview(Print.display("Invite to…", size: 30))
         page.body.addArrangedSubview(Print.text("Choose a room or today’s color to add to your message."))
-        let choices = [SocialInvite.color(ColorQuest.today().target)] + Station.allCases.map(SocialInvite.room)
+        let choices = [SocialInvite.color(ColorQuest.today().target)] + Station.allCases.map { SocialInvite.room($0) }
         for choice in choices {
             page.body.addArrangedSubview(PrintAction(choice.heading(), label: choice.name) { [weak self, weak page] in
                 page?.dismiss(animated: true) { self?.appendInvite(choice) }
@@ -276,7 +276,7 @@ final class ChatPage: MemberPage {
                     if let choice = SocialInvite.read(line.body) {
                         history.addArrangedSubview(PrintAction(choice.heading(), label: "Open " + choice.name) { [weak self] in
                             switch choice {
-                            case .room(let room): self?.push(StationPage(room))
+                            case .room(let room, let track): self?.push(StationPage(room, track: track))
                             case .color(let shade): self?.hunt(shade)
                             }
                         })

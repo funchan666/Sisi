@@ -11,7 +11,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let scene = scene as? UIWindowScene else { return }
         ColorBook.shared.open(Cloud.shared.user)
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = WalkNavigation(rootViewController: WallPage())
+        window.rootViewController = WalkNavigation(rootViewController: WalkNavigation.startPage())
         window.makeKeyAndVisible()
         self.window = window
     }
@@ -22,6 +22,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 final class WalkNavigation: UINavigationController, UIGestureRecognizerDelegate {
+    static func startPage() -> UIViewController {
+        if Cloud.shared.user != nil { return WallPage() }
+        let welcome = AccountPage()
+        welcome.isStart = true
+        return welcome
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         setNavigationBarHidden(true, animated: false)

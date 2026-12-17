@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 63;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -39,12 +39,12 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		022DAB17E1CEF79CFBE5ABF6 /* Sisi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Sisi.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		022DAB17E1CEF79CFBE5ABF6 /* Sisi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sisi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		03982B2D128BFE1B67661D40 /* PaletteStudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteStudio.swift; sourceTree = "<group>"; };
 		120ADC77C74A6E0F7FAC60AE /* ProgramMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramMedia.swift; sourceTree = "<group>"; };
 		2446CD5D0916AA6581305EB4 /* ClipPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipPage.swift; sourceTree = "<group>"; };
 		267A3BBD3521AA26C3F05291 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		27D21E43E86E60E7DBEDE68E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		27D21E43E86E60E7DBEDE68E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		2E6AB9959F7675278B566BA3 /* PhotoRoll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoRoll.swift; sourceTree = "<group>"; };
 		3752DE6F41E88AF90C579A9B /* Art.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Art.xcassets; sourceTree = "<group>"; };
 		41944221175A20898CAC4E4E /* MediaPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPage.swift; sourceTree = "<group>"; };
@@ -219,11 +219,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
-				TargetAttributes = {
-					3FD93A09CD1C6209607CA0BE = {
-						ProvisioningStyle = Automatic;
-					};
-				};
 			};
 			buildConfigurationList = E8BC0F2075037D5D75AAF69D /* Build configuration list for PBXProject "Sisi" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -235,7 +230,6 @@
 			);
 			mainGroup = 337717B42B0BD536F577DA14;
 			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -367,12 +361,15 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Config/Sisi.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.sisi.colorwalk;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -387,12 +384,15 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Config/Sisi.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.sisi.colorwalk;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;

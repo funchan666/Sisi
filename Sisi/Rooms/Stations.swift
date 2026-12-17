@@ -39,6 +39,60 @@ enum Station: String, CaseIterable {
         let slug: String
         let title: String
         let length: String
+        var landscape = false
+        var credits: [Credit] = []
+    }
+
+    // Credits and outbound destinations are part of the reviewed client.
+    // The remote directory supplies only revisioned media filenames.
+    struct Credit {
+        let label: String
+        let url: String
+
+        static func commons(_ title: String, _ file: String) -> Credit {
+            Credit(label: title, url: "https://commons.wikimedia.org/wiki/File:" + file)
+        }
+        static let attribution = Credit(label: "CC BY 3.0 · Converted to MP4",
+                                        url: "https://creativecommons.org/licenses/by/3.0/")
+
+        @MainActor func link() -> UIButton {
+            let button = Print.link(label, ink: .spearmint) {
+                guard let address = URL(string: url), address.scheme == "https" else { return }
+                UIApplication.shared.open(address)
+            }
+            button.accessibilityHint = "Open source or license in your browser"
+            return button
+        }
+    }
+
+    var features: [Film] {
+        switch self {
+        case .blue:
+            return [Film(slug: "night-notes", title: "City lights, set to music", length: "2:45", landscape: true,
+                         credits: [
+                            .commons("City at night · youtube.com/user/Editor", "City_at_night.webm"),
+                            .commons("City code · takumatakahashi & Shugo Hirao",
+                                     "Sonificaton_of_city_night_light_patterns.webm"),
+                            Credit(label: "CC BY 3.0 · Two films joined with a musical intro",
+                                   url: "https://creativecommons.org/licenses/by/3.0/"),
+                            Credit(label: "Intro · Ease into Night by HoliznaCC0",
+                                   url: "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/ease-into-night-lofi-relax-chill/")
+                         ])]
+        case .market:
+            return [
+                Film(slug: "market-greens", title: "Keng’s market garden", length: "2:51", landscape: true,
+                     credits: [.commons("Fresno Family Farm · Lance Cheung, USDA",
+                                        "Fresno_Family_Farm_shareholder_and_individual_producer_Keng_Xiong_USDA_interview.webm")]),
+                Film(slug: "market-beads", title: "Sunday in Nairobi", length: "0:32", landscape: true,
+                     credits: [.commons("The Maasai Market in Nairobi · The Magic Of Traveling",
+                                        "The_Maasai_Market_in_Nairobi_-_we%27re_just_looking.webm"), .attribution])
+            ]
+        case .vinyl:
+            return [Film(slug: "evening-chorus", title: "Karliku", length: "2:33", landscape: true,
+                         credits: [.commons("Karliku · WikiOrchestra",
+                                            "WikiOrchestra_-_Karliku_(Silesian_folk_song).webm"), .attribution])]
+        case .rain: return []
+        }
     }
 
     var episode: Film? {
@@ -69,18 +123,82 @@ enum Station: String, CaseIterable {
         let file: String
         let title: String
         let artist: String
+        let option: String
+        var credits: [Credit] = []
     }
 
     var tracks: [Track] {
         switch self {
         case .vinyl:
-            return [Track(file: "vinyl-club.m4a", title: "Ease into Night / Peaceful Drift", artist: "HoliznaCC0")]
+            return [
+                Track(file: "closing-time.m4a", title: "Closing Time", artist: "Neil Fernandes · Porch Songs",
+                      option: "Vocal & guitar", credits: [
+                        Credit(label: "Closing Time · Neil Fernandes",
+                               url: "https://freemusicarchive.org/music/neil-fernandes/porch-songs/closing-time/"),
+                        Credit(label: "CC BY 4.0 · Converted to AAC with volume adjustment",
+                               url: "https://creativecommons.org/licenses/by/4.0/")
+                      ]),
+                Track(file: "vinyl-club.m4a", title: "Ease into Night / Peaceful Drift", artist: "HoliznaCC0",
+                      option: "Lo-fi pair"),
+                Track(file: "well-strings.m4a", title: "Frog in the Well", artist: "Lucas Gonze",
+                      option: "Acoustic guitar", credits: [
+                        .commons("Frog in the Well · Lucas Gonze", "LucasGonze-FrogInTheWell.ogg"),
+                        Credit(label: "CC BY-SA 3.0 · Converted to AAC",
+                               url: "https://creativecommons.org/licenses/by-sa/3.0/")
+                      ])
+            ]
         case .rain:
-            return [Track(file: "rain-letters.m4a", title: "The Rainy Day", artist: "Drew Johnson"),
-                    Track(file: "rain-letters-alternate.m4a", title: "The Rainy Day", artist: "Deena Rhoads")]
+            return [
+                Track(file: "tidal-voices.m4a", title: "Ocean Noise", artist: "Troy Kitch with Dr. Leila Hatch",
+                      option: "Ocean talk", credits: [
+                        Credit(label: "NOAA Ocean Podcast · Episode 18",
+                               url: "https://oceanservice.noaa.gov/podcast/aug18/nop18-ocean-noise.html")
+                      ]),
+                Track(file: "kelowna-rain.m4a", title: "Rain in Kelowna", artist: "Street recording by Extemporalist",
+                      option: "Street rain", credits: [
+                        .commons("Urban Street on a Rainy Afternoon · CC0", "Urban_Street_on_a_Rainy_Afternoon.flac")
+                      ]),
+                Track(file: "rain-letters.m4a", title: "The Rainy Day", artist: "H. W. Longfellow · Read by Drew Johnson",
+                      option: "Drew Johnson"),
+                Track(file: "rain-letters-alternate.m4a", title: "The Rainy Day",
+                      artist: "H. W. Longfellow · Read by Deena Rhoads", option: "Deena Rhoads")
+            ]
         case .blue, .market: return []
         }
     }
+
+    struct PhotoPrompt {
+        let file: String
+        let title: String
+        let shade: Shade
+        let author: String
+    }
+
+    var colorWalks: [PhotoPrompt] {
+        switch self {
+        case .blue:
+            return [
+                PhotoPrompt(file: "neon-glass.jpg", title: "Window glow", shade: Shade(rgb: 0x43CEE1), author: "Tris Truong"),
+                PhotoPrompt(file: "blue-bokeh.jpg", title: "Fairy lights", shade: Shade(rgb: 0x0183FD), author: "Jobert Enamno")
+            ]
+        case .market:
+            return [
+                PhotoPrompt(file: "winter-citrus.jpg", title: "Citrus peel", shade: Shade(rgb: 0xF38E34), author: "Valeria Boltneva"),
+                PhotoPrompt(file: "orange-counter.jpg", title: "Market stall", shade: Shade(rgb: 0xCC9259), author: "Kampus Production")
+            ]
+        case .vinyl:
+            return [
+                PhotoPrompt(file: "stage-rose.jpg", title: "Stage lights", shade: Shade(rgb: 0xFB125F), author: "Yan Krukau"),
+                PhotoPrompt(file: "honey-guitar.jpg", title: "Honey wood", shade: Shade(rgb: 0xE98D45), author: "Viktorya Sergeeva")
+            ]
+        case .rain:
+            return [
+                PhotoPrompt(file: "rain-arcade.jpg", title: "Wet lawns", shade: Shade(rgb: 0x3E5B28), author: "Michael Obstoj"),
+                PhotoPrompt(file: "rain-cup.jpg", title: "Wool hat", shade: Shade(rgb: 0x292E41), author: "Ron Lach")
+            ]
+        }
+    }
+
     var theme: UIColor {
         switch self {
         case .blue: return .pool
@@ -119,27 +237,32 @@ enum Station: String, CaseIterable {
 // Invitations travel through the existing text thread. No media paths or
 // arbitrary deep links are interpreted from messages.
 enum SocialInvite {
-    case room(Station)
+    case room(Station, track: Station.Track? = nil)
     case color(Shade)
 
     private static let prefix = "Find this color with me · Sisi #"
 
     var name: String {
         switch self {
-        case .room(let room): return room.name
+        case .room(let room, let track): return track.map { room.name + " · " + $0.option } ?? room.name
         case .color(let shade): return "Walk together · " + shade.hex
         }
     }
 
     var invitation: String {
         switch self {
-        case .room(let room): return room.invitation
+        case .room(let room, let track):
+            guard let track else { return room.invitation }
+            return "Let’s listen to \(track.title) (\(track.option)). " + room.invitation
         case .color(let shade): return Self.prefix + String(shade.hex.dropFirst())
         }
     }
 
     static func read(_ text: String) -> SocialInvite? {
-        if let room = Station.allCases.first(where: { text.hasSuffix($0.invitation) }) { return .room(room) }
+        if let room = Station.allCases.first(where: { text.hasSuffix($0.invitation) }) {
+            let track = room.tracks.first { text.hasSuffix(SocialInvite.room(room, track: $0).invitation) }
+            return .room(room, track: track)
+        }
         let suffix = text.suffix(prefix.count + 6)
         let digits = suffix.suffix(6)
         guard suffix.hasPrefix(prefix), digits.count == 6, digits.allSatisfy({ $0.isASCII && $0.isHexDigit }),
@@ -149,9 +272,10 @@ enum SocialInvite {
 
     @MainActor func heading() -> UIView {
         switch self {
-        case .room(let room):
+        case .room(let room, let track):
             let title = Print.display(room.name, size: 23, color: .ink, design: .serif)
-            let copy = Print.column([title, Print.text(room.category, size: 15, color: .ink)], gap: 4)
+            let detail = track.map { $0.title + " · " + $0.option } ?? room.category
+            let copy = Print.column([title, Print.text(detail, size: 15, color: .ink)], gap: 4)
             let cover = ProgramPhoto(room.cover, tint: room.theme, ratio: 1, pixels: 300)
             cover.widthAnchor.constraint(equalToConstant: 66).isActive = true
             let row = Print.row([cover, copy], equal: false)

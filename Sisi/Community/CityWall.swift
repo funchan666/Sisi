@@ -158,7 +158,7 @@ final class WallPage: MemberPage {
     private func socialHeader() {
         let brand = Print.display("Sisi", size: 37)
         let messages = Print.link("Inbox") { [weak self] in self?.openMessages() }
-        let account = Print.link(cloud.user == nil ? "Sign in" : "Me") { [weak self] in self?.push(AccountPage()) }
+        let account = Print.link("Me") { [weak self] in self?.push(AccountPage()) }
         let mast = Print.row([brand, messages, account])
         mast.alignment = .center
         body.addArrangedSubview(mast)
@@ -192,15 +192,9 @@ final class WallPage: MemberPage {
     override func refresh() {
         loadTask?.cancel()
         clear()
+        guard cloud.user != nil else { return }
         day = ColorQuest.today().day
         socialHeader()
-        guard cloud.user != nil else {
-            body.addArrangedSubview(Print.text(cloud.configured ? "Follow photographers, swap colors and chat about the places you find." : Cloud.offline))
-            if cloud.configured { body.addArrangedSubview(Print.button("Sign in",orange:true) { [weak self] in self?.push(AccountPage()) }) }
-            body.addArrangedSubview(Print.link("Explore & play") { [weak self] in self?.push(ExplorePage()) })
-            body.addArrangedSubview(Print.panorama("CityPrints"))
-            return
-        }
         let modes = [ColorQuest.today().name, "All colors"].enumerated().map { i, title in
             Print.option(title, selected: sameHue == (i == 0)) { [weak self] in
                 guard let self, self.sameHue != (i == 0) else { return }

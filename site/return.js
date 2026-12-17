@@ -9,8 +9,8 @@
   history.replaceState(null, '', location.pathname)
   document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('next-step').textContent = failed
-      ? 'This link didn’t work. Sign in with your email and password in Sisi or contact support below.'
-      : 'Open Sisi on your iPhone, tap Account and sign in with your email and password.'
+      ? 'This link didn’t work. Open Sisi on your original iPhone or contact support below.'
+      : 'Open Sisi on the iPhone you used to sign in. Starting a new device account won’t recover an earlier account.'
     document.getElementById('return').hidden = false
   })
 })()

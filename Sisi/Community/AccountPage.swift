@@ -1,178 +1,250 @@
 import UIKit
-import AuthenticationServices
-import CryptoKit
 import WebKit
 
-final class AccountPage: WalkPage, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
-    // A guest can continue into an inbox after sign-in. Carry only the chosen
-    // program or color, never a guest draft, photo or book.
+final class AccountPage: WalkPage {
+    var isStart = false
     var inboxAfterSignIn = false
     var invitationAfterSignIn: SocialInvite?
-    override var stock: UIColor { .peachPaper }
-    private let email = Print.field("Email")
-    private let password = Print.field("Password")
-    private var consent = false
-    private var registering = false
-    private let apple = ASAuthorizationAppleIDButton(authorizationButtonType: .continue, authorizationButtonStyle: .black)
-    private var nonce: String?
-    private var authorization: ASAuthorizationController?
+    override var stock: UIColor { cloud.user == nil ? .stock(0xFFFCF6, 0x0D1823) : .peachPaper }
+
+    private var agreed = false
+    private var submitting = false
+    private let check = Print.text("", size: 15, weight: .bold, color: .sheet)
+    private let feedback = Print.text("", size: 15, weight: .medium, color: .stock(0x9A341D, 0xFFBBA3))
+    private let actionTitle = Print.text("Sign in", size: 19, weight: .bold, color: .sheet)
+    private var agreementLayout: (row: UIStackView, links: UIStackView, separator: UILabel)?
+    private var consentControl: UIButton?
+    private var submitControl: UIButton?
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        email.autocapitalizationType = .none
-        email.autocorrectionType = .no
-        email.keyboardType = .emailAddress
-        email.textContentType = .username
-        password.isSecureTextEntry = true
-        apple.addTarget(self, action: #selector(beginApple), for: .touchUpInside)
-        let appleHeight = apple.heightAnchor.constraint(equalToConstant: 54)
-        appleHeight.priority = .defaultHigh
-        appleHeight.isActive = true
-        apple.isHidden = true
-        render()
-        if cloud.user == nil, cloud.configured, SitePage.base != nil {
-            Task { [weak self] in
-                guard let self else { return }
-                let enabled = (try? await self.cloud.appleProviderEnabled()) == true
-                self.apple.isHidden = !enabled
+        if let id = cloud.user { showAccount(id) }
+        else { showSignIn() }
+    }
+
+    private func showSignIn() {
+        if !isStart {
+            let back = Print.link(" Back", icon: "Return") { [weak self] in self?.pop() }
+            back.contentHorizontalAlignment = .leading
+            body.addArrangedSubview(back)
+        }
+
+        scroll.alwaysBounceVertical = false
+        body.spacing = 0
+        body.widthAnchor.constraint(lessThanOrEqualToConstant: 410).isActive = true
+        let fill = body.heightAnchor.constraint(equalTo: view.safeAreaLayoutGuide.heightAnchor, constant: -32)
+        fill.priority = UILayoutPriority(200)
+        fill.isActive = true
+        let top = UIView()
+        let middle = UIView()
+        let foot = UIView()
+        let bird = Print.art(UIImage(named: "LaunchBird"), ratio: 2.0 / 3.0, fit: true)
+        bird.widthAnchor.constraint(equalToConstant: 126).isActive = true
+        let brand = Print.display("Sisi", size: 48)
+        let tagline = Print.text("Find your city’s colors.", size: 18, color: .printInk.withAlphaComponent(0.76))
+        brand.textAlignment = .center
+        tagline.textAlignment = .center
+        let identity = Print.column([bird, brand, tagline], gap: 4)
+        identity.alignment = .center
+        identity.setCustomSpacing(12, after: bird)
+
+        let note = Print.text("Your account works only on this iPhone.", size: 15,
+                              color: .printInk.withAlphaComponent(0.76))
+        note.textAlignment = .center
+        feedback.textAlignment = .center
+        feedback.isHidden = true
+        actionTitle.textAlignment = .center
+        let face = Print.inset([actionTitle], on: .printInk, pad: 16)
+        let signIn = PrintAction(face, label: "Sign in") { [weak self] in self?.signIn() }
+        signIn.accessibilityHint = "Create an account for this iPhone without an email or password."
+        signIn.heightAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true
+        submitControl = signIn
+        let controls = Print.column([note, agreement(), feedback, signIn], gap: 10)
+        if isStart {
+            let walks = Print.link("Explore without signing in", ink: .printInk.withAlphaComponent(0.76)) {
+                [weak self] in self?.openToday()
+            }
+            walks.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 15, weight: .medium))
+            controls.addArrangedSubview(walks)
+        }
+
+        [top, identity, middle, controls, foot].forEach { body.addArrangedSubview($0) }
+        NSLayoutConstraint.activate([
+            top.heightAnchor.constraint(greaterThanOrEqualToConstant: 16),
+            middle.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.85, constant: 28),
+            foot.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.25)
+        ])
+        if !cloud.configured || SitePage.base == nil {
+            signIn.isEnabled = false
+            signIn.alpha = 0.5
+            showFeedback("Sign-in is unavailable right now.")
+        }
+    }
+
+    private func agreement() -> UIView {
+        check.textAlignment = .center
+        check.adjustsFontForContentSizeCategory = false
+        check.font = .systemFont(ofSize: 15, weight: .bold)
+        check.layer.cornerRadius = 6
+        check.layer.borderWidth = 1.5
+        check.clipsToBounds = true
+        check.widthAnchor.constraint(equalToConstant: 22).isActive = true
+        check.heightAnchor.constraint(equalTo: check.widthAnchor).isActive = true
+        let label = Print.text("I agree to the", size: 15)
+        let caption = Print.row([check, label], gap: 8, equal: false)
+        caption.alignment = .center
+        let toggle = PrintAction(caption, label: "I agree to the Terms and Privacy Policy") { [weak self] in
+            guard let self else { return }
+            self.agreed.toggle()
+            self.feedback.isHidden = true
+            self.refreshAgreement()
+        }
+        consentControl = toggle
+        refreshAgreement()
+        let terms = siteLink("Terms", "terms/")
+        let privacy = siteLink("Privacy Policy", "privacy/")
+        for link in [terms, privacy] {
+            link.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
+            if let title = link.currentTitle {
+                link.setAttributedTitle(NSAttributedString(string: title, attributes: [
+                    .underlineStyle: NSUnderlineStyle.single.rawValue
+                ]), for: .normal)
+            }
+            link.accessibilityTraits = .link
+        }
+        let ampersand = Print.text("&", size: 15)
+        ampersand.isAccessibilityElement = false
+        let links = Print.row([terms, ampersand, privacy], gap: 5, equal: false)
+        links.alignment = .center
+        let row = Print.row([toggle, links], gap: 5, equal: false)
+        row.alignment = .center
+        agreementLayout = (row, links, ampersand)
+        let wrapper = Print.column([row], gap: 0)
+        wrapper.alignment = .center
+        return wrapper
+    }
+
+    private func refreshAgreement() {
+        check.text = agreed ? "✓" : ""
+        check.backgroundColor = agreed ? .printInk : .clear
+        consentControl?.accessibilityValue = agreed ? "Checked" : "Unchecked"
+        consentControl?.accessibilityTraits = agreed ? [.button, .selected] : .button
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard let layout = agreementLayout, body.bounds.width > 0 else { return }
+        check.layer.borderColor = UIColor.printInk.resolvedColor(with: traitCollection).withAlphaComponent(0.65).cgColor
+        let category = traitCollection.preferredContentSizeCategory
+        let narrow = body.bounds.width < 325 || category > .large
+        let stackedLinks = body.bounds.width < 245 || category.isAccessibilityCategory
+        let axis: NSLayoutConstraint.Axis = narrow ? .vertical : .horizontal
+        if layout.row.axis != axis { layout.row.axis = axis }
+        if layout.separator.isHidden != stackedLinks {
+            layout.links.axis = stackedLinks ? .vertical : .horizontal
+            layout.separator.isHidden = stackedLinks
+        }
+    }
+
+    private func showFeedback(_ message: String) {
+        feedback.text = message
+        feedback.isHidden = false
+        UIAccessibility.post(notification: .announcement, argument: message)
+    }
+
+    // Keep an account transition on the initiating screen until the Keychain
+    // and the active book agree on the new owner.
+    private func changeSession(_ change: @escaping @MainActor () async throws -> Void) async throws {
+        let pop = navigationController?.interactivePopGestureRecognizer
+        let restorePop = pop?.isEnabled == true
+        body.isUserInteractionEnabled = false
+        pop?.isEnabled = false
+        defer {
+            body.isUserInteractionEnabled = true
+            if restorePop { pop?.isEnabled = true }
+        }
+        try await change()
+        reset()
+    }
+
+    private func signIn() {
+        guard !submitting, cloud.user == nil, cloud.configured, SitePage.base != nil,
+              navigationController?.topViewController === self,
+              navigationController?.transitionCoordinator == nil else { return }
+        guard agreed else {
+            showFeedback("Please agree to the Terms and Privacy Policy first.")
+            return
+        }
+        submitting = true
+        feedback.isHidden = true
+        actionTitle.text = "Signing in…"
+        submitControl?.accessibilityLabel = actionTitle.text
+        UIAccessibility.post(notification: .announcement, argument: actionTitle.text)
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.changeSession { try await self.cloud.signInAnonymously() }
+            } catch {
+                self.submitting = false
+                self.actionTitle.text = "Sign in"
+                self.submitControl?.accessibilityLabel = self.actionTitle.text
+                self.showFeedback(error.localizedDescription)
             }
         }
     }
-    private func render() {
-        clear()
+
+    private func showAccount(_ id: UUID) {
         header("Account")
-        if let id = cloud.user {
-            body.addArrangedSubview(adaptive([
-                Print.shortcut("My profile", art: "Walker", on: .lemonade) { [weak self] in self?.push(ProfilePage(id)) },
-                Print.shortcut("Messages", art: "Mailbox", on: .cornflower) { [weak self] in self?.push(InboxPage()) }
-            ]))
-            body.addArrangedSubview(Print.link("Blocked people") { [weak self] in self?.push(BlockedPage()) })
-        } else if cloud.configured, SitePage.base != nil {
-            let heading = Print.display(registering ? "Join City wall" : "Welcome back", size: 33, design: .serif)
-            body.addArrangedSubview(Print.sideBySide(heading, art: "Walker", width: 87))
-            let modes = ["Sign in", "Register"].enumerated().map { i, name in
-                Print.option(name, selected: registering == (i == 1)) { [weak self] in
-                    guard let self, self.registering != (i == 1) else { return }
-                    self.registering = i == 1
-                    self.render()
-                }
-            }
-            body.addArrangedSubview(adaptive(modes))
-            password.textContentType = registering ? .newPassword : .password
-            if registering {
-                body.addArrangedSubview(Print.text("Use your own email and at least eight characters for your password. You’ll sign in right away, without a verification email.", size: 15))
-            }
-            body.addArrangedSubview(Print.column([email, password], gap: 10))
-            body.addArrangedSubview(adaptive([siteLink("Terms", "terms/"), siteLink("Privacy", "privacy/")]))
-            let consentButton = Print.option(consent ? "Agreed to Terms and Privacy" : "Agree to Terms and Privacy", selected: consent) { [weak self] in
-                self?.consent.toggle()
-                self?.render()
-            }
-            consentButton.accessibilityValue = consent ? "Agreed" : "Not agreed"
-            body.addArrangedSubview(consentButton)
-            body.addArrangedSubview(Print.button(registering ? "Create account" : "Sign in", orange:true) { [weak self] in
-                guard let self, self.permitted() else { return }
-                let creating = self.registering
-                let address = self.email.text ?? ""
-                let passphrase = self.password.text ?? ""
-                self.performWork { [weak self] in
-                    guard let self else { return }
-                    self.body.isUserInteractionEnabled = false
-                    defer { self.body.isUserInteractionEnabled = true }
-                    try await self.cloud.signIn(email:address, password:passphrase, creating:creating)
-                    self.reset()
-                }
-            })
-            body.addArrangedSubview(apple)
-            body.addArrangedSubview(Print.text("Your guest book stays separate. Sign out to return to it.", size: 15))
-        } else {
-            body.addArrangedSubview(Print.text("Private book", size: 30, weight: .black))
-            body.addArrangedSubview(Print.text(Cloud.offline))
-        }
+        body.addArrangedSubview(adaptive([
+            Print.shortcut("My profile", art: "Walker", on: .lemonade) { [weak self] in self?.push(ProfilePage(id)) },
+            Print.shortcut("Messages", art: "Mailbox", on: .cornflower) { [weak self] in self?.push(InboxPage()) }
+        ]))
+        body.addArrangedSubview(Print.link("Blocked people") { [weak self] in self?.push(BlockedPage()) })
         let heading = Print.display("Street etiquette", size: 23)
         let rules = Print.text("Avoid identifiable bystanders, private addresses and license plates. No harassment, spam or stolen work. Use Report or Block on City wall.", size: 16)
         body.addArrangedSubview(Print.column([heading, rules], gap: 6))
-        if cloud.user != nil {
-            body.addArrangedSubview(Print.button("Sign out", orange: true) { [weak self] in self?.exitAccount(false) })
-            body.addArrangedSubview(Print.link("Delete account") { [weak self] in self?.exitAccount(true) })
+        if cloud.isDeviceAccount {
+            body.addArrangedSubview(Print.text("Only this iPhone can access this account. Signing out ends access permanently. To remove your data, delete the account before signing out.", size: 16))
         }
-        guard SitePage.base != nil else {
-            body.addArrangedSubview(Print.text("Your photos", size:24, weight:.heavy))
-            body.addArrangedSubview(Print.text("Your book keeps a copy of each saved photo on this iPhone. Open a card and tap a photo to remove it. No location permission is needed."))
-            return
-        }
-        if cloud.user != nil || !cloud.configured {
-            body.addArrangedSubview(adaptive([siteLink("About Sisi", ""), siteLink("Terms", "terms/"), siteLink("Privacy", "privacy/")]))
-        } else {
-            body.addArrangedSubview(siteLink("About Sisi", ""))
-        }
+        body.addArrangedSubview(Print.button("Sign out", orange: true) { [weak self] in self?.exitAccount(false) })
+        body.addArrangedSubview(Print.link("Delete account") { [weak self] in self?.exitAccount(true) })
+        body.addArrangedSubview(adaptive([siteLink("About Sisi", ""), siteLink("Terms", "terms/"), siteLink("Privacy", "privacy/")]))
     }
 
     private func siteLink(_ title: String, _ path: String) -> UIButton {
         Print.link(title) { [weak self] in
             guard let base = SitePage.base else {
-                self?.notice(title, "This page is currently unavailable. Your private walks and photos aren’t shared.")
+                self?.notice(title, "This page is currently unavailable.")
                 return
             }
-            self?.push(SitePage(title, base.appending(path:path)))
+            self?.push(SitePage(title, base.appending(path: path)))
         }
     }
 
-    private func permitted() -> Bool {
-        if !consent { notice("Before signing in", "Review and agree to Terms and Privacy first.") }
-        return consent
-    }
     private func reset() {
-        password.text = nil
-        var next: [UIViewController] = [WallPage()]
+        var next: [UIViewController] = [WalkNavigation.startPage()]
         if cloud.user != nil, inboxAfterSignIn {
             next.append(InboxPage(invite: invitationAfterSignIn))
         }
-        navigationController?.setViewControllers(next, animated:true)
+        navigationController?.setViewControllers(next, animated: true)
     }
+
     private func exitAccount(_ delete: Bool) {
-        notice(delete ? "Delete your account?" : "Sign out?",
-               delete ? "This permanently removes your profile, posts and conversations, plus this account’s book, palettes and scores on this device. Your guest book stays separate." : "Your signed-in book, palettes and scores stay private on this device.",
+        let explanation: String
+        if delete {
+            explanation = "This permanently removes your profile, posts and conversations, plus this account’s book, palettes and scores on this device. Your guest book stays separate."
+        } else if cloud.isDeviceAccount {
+            explanation = "You’ll permanently lose access to this account, including its book and messages. Your posts will stay online. To remove your data, cancel and choose Delete account."
+        } else {
+            explanation = "This version can’t sign back in to your previous account. A new sign-in creates a separate account. Signing out leaves your posts online."
+        }
+        notice(delete ? "Delete your account?" : "Sign out?", explanation,
                confirm: delete ? "Delete permanently" : "Sign out") { [weak self] in
             self?.performWork { [weak self] in
                 guard let self else { return }
-                try await self.cloud.leave(deleting:delete)
-                self.reset()
+                try await self.changeSession { try await self.cloud.leave(deleting: delete) }
             }
         }
-    }
-    @objc private func beginApple() {
-        guard permitted(), authorization == nil else { return }
-        let random = UUID().uuidString + UUID().uuidString
-        nonce = random
-        let request = ASAuthorizationAppleIDProvider().createRequest()
-        request.nonce = SHA256.hash(data:Data(random.utf8)).map { String(format:"%02x",$0) }.joined()
-        let controller = ASAuthorizationController(authorizationRequests:[request])
-        authorization = controller
-        controller.delegate = self
-        controller.presentationContextProvider = self
-        controller.performRequests()
-    }
-    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        view.window ?? ASPresentationAnchor()
-    }
-    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization result: ASAuthorization) {
-        defer { authorization = nil; nonce = nil }
-        guard let credential = result.credential as? ASAuthorizationAppleIDCredential,
-              let data = credential.identityToken, let token = String(data:data, encoding:.utf8), let nonce else {
-            notice("Sign-in incomplete", "Apple didn’t return a usable credential.")
-            return
-        }
-        performWork { [weak self] in
-            guard let self else { return }
-            try await self.cloud.apple(token, nonce:nonce)
-            self.reset()
-        }
-    }
-    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
-        authorization = nil
-        nonce = nil
-        if (error as? ASAuthorizationError)?.code != .canceled { notice("Apple sign-in failed", "Try again.") }
     }
 }
 
