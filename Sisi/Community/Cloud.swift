@@ -31,7 +31,7 @@ private enum Vault {
         guard status == errSecSuccess, let data = result as? Data,
               let session = try? JSONDecoder().decode(Session.self, from: data),
               !session.access_token.isEmpty, !session.refresh_token.isEmpty else {
-            throw ServiceError("Couldn’t access your saved account. Unlock this iPhone and try again.")
+            throw ServiceError("Couldn’t open your account. Please unlock and try again.")
         }
         return session
     }
@@ -120,7 +120,7 @@ final class Cloud {
             if login, let code = (body?["error_code"] as? String) ?? (body?["code"] as? String) {
                 switch code {
                 case "anonymous_provider_disabled", "signup_disabled":
-                    throw ServiceError("Device sign-in is unavailable right now. Please try again later.")
+                    throw ServiceError("Sign-in is unavailable right now. Please try again later.")
                 case "refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired":
                     throw ServiceError("This session has expired. You can still open your book. Contact support before signing out.")
                 case "over_request_rate_limit":
@@ -183,6 +183,31 @@ final class Cloud {
     func rpc<T: Decodable>(_ command: String, _ args: [String:Any] = [:]) async throws -> T {
         let data = try await call("rest/v1/rpc/color_wall", json:["action":command,"payload":args])
         return try JSONDecoder().decode(T.self, from: data)
+    }
+
+    func social<T: Decodable>(_ action: String, _ args: [String: Any] = [:]) async throws -> T {
+        let data = try await call("rest/v1/rpc/sisi_social", json: ["action": action, "payload": args])
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+
+    // Old saves may arrive more than once. The server only imports missing keys,
+    // including when an older client still has a room the user already removed.
+    func savedRooms(setting room: Station? = nil, saved: Bool = false) async throws -> Set<String> {
+        let book = ColorBook.shared
+        guard let user, user.uuidString == book.owner else { throw CancellationError() }
+        let legacy = (try? book.log().savedRooms) ?? []
+        let known = legacy.intersection(Station.allCases.map(\.rawValue))
+        var args: [String: Any] = ["import": Array(known)]
+        if let room {
+            args["room"] = room.rawValue
+            args["saved"] = saved
+        }
+        let keys: [String] = try await social("rooms", args)
+        guard self.user == user, book.owner == user.uuidString else { throw CancellationError() }
+        if !known.isEmpty {
+            _ = try? book.updateLog { $0.savedRooms?.subtract(known) }
+        }
+        return Set(keys)
     }
 
     func apply(_ command: String, _ args: [String:Any]) async throws {

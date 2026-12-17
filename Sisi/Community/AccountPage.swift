@@ -2,19 +2,28 @@ import UIKit
 import WebKit
 
 final class AccountPage: WalkPage {
-    var isStart = false
     var inboxAfterSignIn = false
     var invitationAfterSignIn: SocialInvite?
-    override var stock: UIColor { cloud.user == nil ? .stock(0xFFFCF6, 0x0D1823) : .peachPaper }
+
+    // The last strip of the street print is unprinted cream paper.
+    private static let paper = Shade(rgb: 0xFDF2DF).color
+    private static let navy = Shade(rgb: 0x102A47).color
+    private static let buttonTitle = "Sign in with one tap"
+    override var stock: UIColor { cloud.user == nil ? Self.paper : .peachPaper }
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        cloud.user == nil ? .darkContent : super.preferredStatusBarStyle
+    }
 
     private var agreed = false
     private var submitting = false
-    private let check = Print.text("", size: 15, weight: .bold, color: .sheet)
-    private let feedback = Print.text("", size: 15, weight: .medium, color: .stock(0x9A341D, 0xFFBBA3))
-    private let actionTitle = Print.text("Sign in", size: 19, weight: .bold, color: .sheet)
-    private var agreementLayout: (row: UIStackView, links: UIStackView, separator: UILabel)?
+    private let check = Print.text("", size: 15, weight: .bold, color: AccountPage.paper)
+    private let feedback = Print.text("", size: 15, weight: .medium, color: Shade(rgb: 0x9C2E12).color)
+    private let actionTitle = Print.text(AccountPage.buttonTitle, size: 19, weight: .bold, color: .white)
+    private var portraitConstraints: [NSLayoutConstraint] = []
+    private var landscapeConstraints: [NSLayoutConstraint] = []
     private var consentControl: UIButton?
     private var submitControl: UIButton?
+    private var agreementLayout: ((CGFloat) -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -23,75 +32,102 @@ final class AccountPage: WalkPage {
     }
 
     private func showSignIn() {
-        if !isStart {
-            let back = Print.link(" Back", icon: "Return") { [weak self] in self?.pop() }
-            back.contentHorizontalAlignment = .leading
-            body.addArrangedSubview(back)
-        }
-
         scroll.alwaysBounceVertical = false
+        scroll.showsVerticalScrollIndicator = false
         body.spacing = 0
-        body.widthAnchor.constraint(lessThanOrEqualToConstant: 410).isActive = true
-        let fill = body.heightAnchor.constraint(equalTo: view.safeAreaLayoutGuide.heightAnchor, constant: -32)
-        fill.priority = UILayoutPriority(200)
-        fill.isActive = true
-        let top = UIView()
-        let middle = UIView()
-        let foot = UIView()
-        let bird = Print.art(UIImage(named: "LaunchBird"), ratio: 2.0 / 3.0, fit: true)
-        bird.widthAnchor.constraint(equalToConstant: 126).isActive = true
-        let brand = Print.display("Sisi", size: 48)
-        let tagline = Print.text("Find your city’s colors.", size: 18, color: .printInk.withAlphaComponent(0.76))
-        brand.textAlignment = .center
-        tagline.textAlignment = .center
-        let identity = Print.column([bird, brand, tagline], gap: 4)
-        identity.alignment = .center
-        identity.setCustomSpacing(12, after: bird)
 
-        let note = Print.text("Your account works only on this iPhone.", size: 15,
-                              color: .printInk.withAlphaComponent(0.76))
-        note.textAlignment = .center
+        let brand = Print.display("Sisi", size: 56, color: Self.navy)
+        brand.textAlignment = .center
+        let line = Print.text("Spot a color. Find a friend.", size: 18, weight: .medium,
+                              color: Self.navy.withAlphaComponent(0.82))
+        line.textAlignment = .center
+        let identity = Print.column([brand, line], gap: 4)
+
+        actionTitle.textAlignment = .center
+        let face = Print.inset([actionTitle], on: Self.navy, pad: 16)
+        let button = PrintAction(face, label: Self.buttonTitle) { [weak self] in self?.signIn() }
+        face.layer.cornerRadius = 29
+        face.layer.cornerCurve = .continuous
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 58).isActive = true
+        submitControl = button
         feedback.textAlignment = .center
         feedback.isHidden = true
-        actionTitle.textAlignment = .center
-        let face = Print.inset([actionTitle], on: .printInk, pad: 16)
-        let signIn = PrintAction(face, label: "Sign in") { [weak self] in self?.signIn() }
-        signIn.accessibilityHint = "Create an account for this iPhone without an email or password."
-        signIn.heightAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true
-        submitControl = signIn
-        let controls = Print.column([note, agreement(), feedback, signIn], gap: 10)
-        if isStart {
-            let walks = Print.link("Explore without signing in", ink: .printInk.withAlphaComponent(0.76)) {
-                [weak self] in self?.openToday()
-            }
-            walks.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 15, weight: .medium))
-            controls.addArrangedSubview(walks)
-        }
+        let consent = agreement()
+        let actions = Print.column([button, consent, feedback], gap: 8)
+        actions.setCustomSpacing(2, after: consent)
 
-        [top, identity, middle, controls, foot].forEach { body.addArrangedSubview($0) }
+        let top = UIView()
+        let middle = UIView()
+        let bottom = UIView()
+        let panel = Print.column([top, identity, middle, actions, bottom], gap: 0)
+        let street = UIView()
+        body.addArrangedSubview(street)
+        body.addArrangedSubview(panel)
+        let fill = body.heightAnchor.constraint(equalTo: view.safeAreaLayoutGuide.heightAnchor, constant: -32)
+        fill.priority = UILayoutPriority(600)
         NSLayoutConstraint.activate([
-            top.heightAnchor.constraint(greaterThanOrEqualToConstant: 16),
-            middle.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.85, constant: 28),
-            foot.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.25)
+            fill,
+            top.heightAnchor.constraint(greaterThanOrEqualToConstant: 8),
+            middle.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.85, constant: 18),
+            bottom.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.5)
         ])
+        placeStreet(in: street)
         if !cloud.configured || SitePage.base == nil {
-            signIn.isEnabled = false
-            signIn.alpha = 0.5
+            button.isEnabled = false
+            button.alpha = 0.5
             showFeedback("Sign-in is unavailable right now.")
         }
+    }
+
+    private func placeStreet(in space: UIView) {
+        // The picture bleeds into the safe area. All text stays in WalkPage's
+        // safe column. On shorter screens crop only the open sky above the bird.
+        let scene = UIImageView(image: UIImage(named: "WelcomeStreet"))
+        scene.translatesAutoresizingMaskIntoConstraints = false
+        scene.contentMode = .scaleAspectFill
+        scene.clipsToBounds = true
+        scene.isAccessibilityElement = false
+        scene.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        scene.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        scroll.insertSubview(scene, at: 0)
+        let content = scroll.contentLayoutGuide
+        let fullWidth = scene.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
+        fullWidth.priority = UILayoutPriority(760)
+        let sky = scene.topAnchor.constraint(equalTo: content.topAnchor)
+        sky.priority = UILayoutPriority(500)
+        let focalArea = space.heightAnchor.constraint(greaterThanOrEqualTo: scene.widthAnchor, constant: -8)
+        focalArea.priority = UILayoutPriority(800)
+        portraitConstraints = [
+            fullWidth, sky, focalArea,
+            scene.widthAnchor.constraint(lessThanOrEqualTo: body.widthAnchor, multiplier: 1.2),
+            scene.centerXAnchor.constraint(equalTo: body.centerXAnchor),
+            scene.topAnchor.constraint(lessThanOrEqualTo: content.topAnchor),
+            scene.bottomAnchor.constraint(equalTo: space.bottomAnchor),
+            scene.heightAnchor.constraint(equalTo: scene.widthAnchor, multiplier: 1402.0 / 1122.0)
+        ]
+        landscapeConstraints = [
+            space.widthAnchor.constraint(equalTo: body.widthAnchor, multiplier: 0.42),
+            scene.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            scene.trailingAnchor.constraint(equalTo: space.trailingAnchor),
+            scene.topAnchor.constraint(equalTo: content.topAnchor),
+            scene.bottomAnchor.constraint(equalTo: content.bottomAnchor)
+        ]
+        NSLayoutConstraint.activate(portraitConstraints)
     }
 
     private func agreement() -> UIView {
         check.textAlignment = .center
         check.adjustsFontForContentSizeCategory = false
-        check.font = .systemFont(ofSize: 15, weight: .bold)
+        check.font = .systemFont(ofSize: 14, weight: .bold)
         check.layer.cornerRadius = 6
         check.layer.borderWidth = 1.5
+        check.layer.borderColor = Self.navy.withAlphaComponent(0.65).cgColor
         check.clipsToBounds = true
-        check.widthAnchor.constraint(equalToConstant: 22).isActive = true
+        let side: CGFloat = 20
+        check.widthAnchor.constraint(equalToConstant: side).isActive = true
         check.heightAnchor.constraint(equalTo: check.widthAnchor).isActive = true
-        let label = Print.text("I agree to the", size: 15)
-        let caption = Print.row([check, label], gap: 8, equal: false)
+        let label = Print.text("I agree to the", size: 14, color: Self.navy)
+        let caption = Print.row([check, label], gap: 7, equal: false)
         caption.alignment = .center
         let toggle = PrintAction(caption, label: "I agree to the Terms and Privacy Policy") { [weak self] in
             guard let self else { return }
@@ -101,10 +137,10 @@ final class AccountPage: WalkPage {
         }
         consentControl = toggle
         refreshAgreement()
-        let terms = siteLink("Terms", "terms/")
-        let privacy = siteLink("Privacy Policy", "privacy/")
+        let terms = siteLink("Terms", "terms/", ink: Self.navy)
+        let privacy = siteLink("Privacy Policy", "privacy/", ink: Self.navy)
         for link in [terms, privacy] {
-            link.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 15, weight: .semibold))
+            link.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 14, weight: .semibold))
             if let title = link.currentTitle {
                 link.setAttributedTitle(NSAttributedString(string: title, attributes: [
                     .underlineStyle: NSUnderlineStyle.single.rawValue
@@ -112,44 +148,70 @@ final class AccountPage: WalkPage {
             }
             link.accessibilityTraits = .link
         }
-        let ampersand = Print.text("&", size: 15)
-        ampersand.isAccessibilityElement = false
-        let links = Print.row([terms, ampersand, privacy], gap: 5, equal: false)
+        let and = Print.text("&", size: 14, color: Self.navy)
+        and.isAccessibilityElement = false
+        let links = Print.row([terms, and, privacy], gap: 5, equal: false)
         links.alignment = .center
         let row = Print.row([toggle, links], gap: 5, equal: false)
         row.alignment = .center
-        agreementLayout = (row, links, ampersand)
         let wrapper = Print.column([row], gap: 0)
         wrapper.alignment = .center
+
+        // PrintAction has no UIButton title. Give it the width of its custom
+        // caption so its 44 pt hit target never becomes the text layout width.
+        let inset = side + caption.spacing
+        let toggleWidth = toggle.widthAnchor.constraint(equalToConstant: inset + ceil(label.intrinsicContentSize.width))
+        toggleWidth.priority = UILayoutPriority(999)
+        toggleWidth.isActive = true
+        agreementLayout = { available in
+            let limit = CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+            let captionWidth = inset + ceil(label.sizeThatFits(limit).width)
+            let titles = [terms, privacy].reduce(CGFloat.zero) { total, link in
+                total + max(44, ceil(link.titleLabel?.sizeThatFits(limit).width ?? 0))
+            }
+            let linkWidth = titles + ceil(and.sizeThatFits(limit).width) + 2 * links.spacing
+            let width = min(available, captionWidth)
+            if toggleWidth.constant != width { toggleWidth.constant = width }
+            let stack = captionWidth + row.spacing + linkWidth > available
+            let split = linkWidth > available
+            if (row.axis == .vertical) != stack { row.axis = stack ? .vertical : .horizontal }
+            if and.isHidden != split {
+                links.axis = split ? .vertical : .horizontal
+                and.isHidden = split
+            }
+        }
         return wrapper
     }
 
     private func refreshAgreement() {
         check.text = agreed ? "✓" : ""
-        check.backgroundColor = agreed ? .printInk : .clear
+        check.backgroundColor = agreed ? Self.navy : .clear
         consentControl?.accessibilityValue = agreed ? "Checked" : "Unchecked"
         consentControl?.accessibilityTraits = agreed ? [.button, .selected] : .button
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        guard let layout = agreementLayout, body.bounds.width > 0 else { return }
-        check.layer.borderColor = UIColor.printInk.resolvedColor(with: traitCollection).withAlphaComponent(0.65).cgColor
-        let category = traitCollection.preferredContentSizeCategory
-        let narrow = body.bounds.width < 325 || category > .large
-        let stackedLinks = body.bounds.width < 245 || category.isAccessibilityCategory
-        let axis: NSLayoutConstraint.Axis = narrow ? .vertical : .horizontal
-        if layout.row.axis != axis { layout.row.axis = axis }
-        if layout.separator.isHidden != stackedLinks {
-            layout.links.axis = stackedLinks ? .vertical : .horizontal
-            layout.separator.isHidden = stackedLinks
+        guard let button = submitControl, body.bounds.width > 0 else { return }
+        let sideBySide = body.bounds.width >= 500 && body.bounds.width > view.safeAreaLayoutGuide.layoutFrame.height
+        if (body.axis == .horizontal) != sideBySide {
+            NSLayoutConstraint.deactivate(sideBySide ? portraitConstraints : landscapeConstraints)
+            body.axis = sideBySide ? .horizontal : .vertical
+            body.spacing = sideBySide ? 24 : 0
+            NSLayoutConstraint.activate(sideBySide ? landscapeConstraints : portraitConstraints)
         }
+        if button.bounds.width > 0 { agreementLayout?(button.bounds.width) }
     }
 
     private func showFeedback(_ message: String) {
         feedback.text = message
         feedback.isHidden = false
         UIAccessibility.post(notification: .announcement, argument: message)
+        if view.window != nil {
+            view.layoutIfNeeded()
+            scroll.scrollRectToVisible(feedback.convert(feedback.bounds, to: scroll),
+                                       animated: !UIAccessibility.isReduceMotionEnabled)
+        }
     }
 
     // Keep an account transition on the initiating screen until the Keychain
@@ -157,10 +219,10 @@ final class AccountPage: WalkPage {
     private func changeSession(_ change: @escaping @MainActor () async throws -> Void) async throws {
         let pop = navigationController?.interactivePopGestureRecognizer
         let restorePop = pop?.isEnabled == true
-        body.isUserInteractionEnabled = false
+        view.isUserInteractionEnabled = false
         pop?.isEnabled = false
         defer {
-            body.isUserInteractionEnabled = true
+            view.isUserInteractionEnabled = true
             if restorePop { pop?.isEnabled = true }
         }
         try await change()
@@ -172,7 +234,7 @@ final class AccountPage: WalkPage {
               navigationController?.topViewController === self,
               navigationController?.transitionCoordinator == nil else { return }
         guard agreed else {
-            showFeedback("Please agree to the Terms and Privacy Policy first.")
+            showFeedback("Check the box to agree before signing in.")
             return
         }
         submitting = true
@@ -186,7 +248,7 @@ final class AccountPage: WalkPage {
                 try await self.changeSession { try await self.cloud.signInAnonymously() }
             } catch {
                 self.submitting = false
-                self.actionTitle.text = "Sign in"
+                self.actionTitle.text = Self.buttonTitle
                 self.submitControl?.accessibilityLabel = self.actionTitle.text
                 self.showFeedback(error.localizedDescription)
             }
@@ -204,15 +266,15 @@ final class AccountPage: WalkPage {
         let rules = Print.text("Avoid identifiable bystanders, private addresses and license plates. No harassment, spam or stolen work. Use Report or Block on City wall.", size: 16)
         body.addArrangedSubview(Print.column([heading, rules], gap: 6))
         if cloud.isDeviceAccount {
-            body.addArrangedSubview(Print.text("Only this iPhone can access this account. Signing out ends access permanently. To remove your data, delete the account before signing out.", size: 16))
+            body.addArrangedSubview(Print.text("Signing out ends access permanently. To remove your data, delete your account before signing out.", size: 16))
         }
         body.addArrangedSubview(Print.button("Sign out", orange: true) { [weak self] in self?.exitAccount(false) })
         body.addArrangedSubview(Print.link("Delete account") { [weak self] in self?.exitAccount(true) })
         body.addArrangedSubview(adaptive([siteLink("About Sisi", ""), siteLink("Terms", "terms/"), siteLink("Privacy", "privacy/")]))
     }
 
-    private func siteLink(_ title: String, _ path: String) -> UIButton {
-        Print.link(title) { [weak self] in
+    private func siteLink(_ title: String, _ path: String, ink: UIColor = .printInk) -> UIButton {
+        Print.link(title, ink: ink) { [weak self] in
             guard let base = SitePage.base else {
                 self?.notice(title, "This page is currently unavailable.")
                 return
@@ -222,6 +284,7 @@ final class AccountPage: WalkPage {
     }
 
     private func reset() {
+        (navigationController as? WalkNavigation)?.forgetSections()
         var next: [UIViewController] = [WalkNavigation.startPage()]
         if cloud.user != nil, inboxAfterSignIn {
             next.append(InboxPage(invite: invitationAfterSignIn))

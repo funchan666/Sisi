@@ -15,6 +15,7 @@
   "required_tabs": [],
   "required_screens": [
     "Launch",
+    "Sign in",
     "Today",
     "Color picker",
     "Book",
@@ -90,6 +91,20 @@
       "generated_with": "imagegen/gpt-image-2",
       "referenced_by": [
         "Sisi/Hunt/TodayPage.swift"
+      ]
+    },
+    {
+      "id": "WelcomeStreet",
+      "role": "illustration",
+      "screen": "Sign in",
+      "source_file": "assets/brand/welcome-street.png",
+      "runtime_asset": "Sisi/Resources/Art.xcassets/WelcomeStreet.imageset/WelcomeStreet.jpg",
+      "purpose": "Coastal city color walk above the one-tap sign-in action",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "Sisi/Community/AccountPage.swift"
       ]
     },
     {
@@ -325,7 +340,7 @@
       "screen": "City wall",
       "source_file": "assets/brand/streets.png",
       "runtime_asset": "Sisi/Resources/Art.xcassets/CityPrints.imageset/CityPrints.jpg",
-      "purpose": "Photo line between apartments for sign-in and an empty wall",
+      "purpose": "Photo line between apartments for an empty wall",
       "interactive": false,
       "action_route": "",
       "generated_with": "imagegen/gpt-image-2",

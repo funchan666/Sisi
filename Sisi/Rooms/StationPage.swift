@@ -5,6 +5,8 @@ final class StationPage: MemberPage {
     private let room: Station
     private let owner: String
     private let transport = Print.column([], gap: 8)
+    private var saveRequest: Task<Void, Never>?
+    private var saving = false
     private let saveSlot = Print.column([], gap: 0)
     private let neighbors = Print.column([], gap: 10)
     private var neighborRequest: Task<Void, Never>?
@@ -50,7 +52,7 @@ final class StationPage: MemberPage {
         super.viewDidLoad()
         view.backgroundColor = room.video ? .ink : .indigoPrint
         header(room.video ? "Video room" : "Voice room")
-        let cover = ProgramPhoto(room.feature.file, tint: room.theme, ratio: room == .vinyl ? 0.67 : 1.05,
+        let cover = ProgramPhoto(room.feature.file, tint: room.theme, ratio: 0.61,
                                  pixels: 1280, label: room.feature.description)
         let title = Print.display(room.name, size: 32, color: .ink, design: .serif)
         let style = Print.text(room.category, size: 15, weight: .bold, color: .ink)
@@ -66,7 +68,7 @@ final class StationPage: MemberPage {
         }
 
         let join = room.video ? "Join by video" : "Join by voice"
-        body.addArrangedSubview(Print.button(join, orange: true) { [weak self] in
+        body.addArrangedSubview(Print.link(join, ink: room.theme) { [weak self] in
             guard let self, self.owner == self.book.owner else { return }
             self.push(CallPage(.room(self.room), kind: self.room.video ? .video : .voice))
         })
@@ -243,27 +245,38 @@ final class StationPage: MemberPage {
         }
     }
 
-    private func renderSave() {
+    private func renderSave(setting desired: Bool? = nil) {
+        guard !saving, owner == book.owner else { return }
+        saveRequest?.cancel()
+        saving = desired != nil
         saveSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let saved: Bool
-        do { saved = try book.log().savedRooms?.contains(room.rawValue) == true }
-        catch {
-            saveSlot.addArrangedSubview(Print.text("Saved rooms unavailable", size: 15, color: .paper))
-            return
-        }
-        let control = Print.link(saved ? "Remove from saved" : "Save room", ink: room.theme) { [weak self] in
-            guard let self, self.owner == self.book.owner else { return }
+        let busy = Print.text(saving ? "Saving…" : "Checking…", size: 15, color: .paper)
+        busy.textAlignment = .center
+        saveSlot.addArrangedSubview(busy)
+        saveRequest = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                busy.removeFromSuperview()
+                if desired != nil { self.saving = false }
+            }
             do {
-                try self.book.updateLog { state in
-                    var next = state.savedRooms ?? []
-                    if saved { next.remove(self.room.rawValue) } else { next.insert(self.room.rawValue) }
-                    state.savedRooms = next
+                let keys = try await cloud.savedRooms(setting: desired == nil ? nil : room, saved: desired == true)
+                try Task.checkCancellation()
+                let saved = keys.contains(room.rawValue)
+                saveSlot.addArrangedSubview(Print.link(saved ? "Unsave room" : "Save room", ink: room.theme) { [weak self] in
+                    self?.renderSave(setting: !saved)
+                })
+                if desired != nil {
+                    UIAccessibility.post(notification: .announcement, argument: saved ? "Room saved" : "Removed from saved")
                 }
-                self.renderSave()
-                UIAccessibility.post(notification: .announcement, argument: saved ? "Removed" : "Room saved")
-            } catch { self.notice("Couldn’t update saved rooms", error.localizedDescription) }
+            } catch {
+                guard !Task.isCancelled, owner == book.owner else { return }
+                saveSlot.addArrangedSubview(Print.link("Retry", ink: room.theme) { [weak self] in
+                    self?.renderSave(setting: desired)
+                })
+                if desired != nil { notice("Couldn’t update saved rooms", error.localizedDescription) }
+            }
         }
-        saveSlot.addArrangedSubview(control)
     }
 
     private func prepareRadio() {

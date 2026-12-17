@@ -13,7 +13,15 @@ class WalkPage: UIViewController {
     private var top: NSLayoutConstraint!
     private var bottom: NSLayoutConstraint!
     private var centered: NSLayoutConstraint!
-    private var rows = [UIStackView]()
+    var homeSection: HomeSection?
+    private var scrollEnd: NSLayoutConstraint!
+    private var footerEnd: NSLayoutConstraint?
+    private weak var footer: UIView?
+    private struct Row {
+        weak var view: UIStackView?
+        let minimum: CGFloat
+    }
+    private var rows = [Row]()
     private var working = false
 
     var ink: UIColor { dark ? .paper : .printInk }
@@ -36,23 +44,74 @@ class WalkPage: UIViewController {
         centered = body.centerXAnchor.constraint(equalTo: safe.centerXAnchor)
         top = body.topAnchor.constraint(equalTo: content.topAnchor)
         bottom = body.bottomAnchor.constraint(equalTo: content.bottomAnchor)
+        scrollEnd = scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         let wide = body.widthAnchor.constraint(equalTo: frame.widthAnchor)
         wide.priority = .defaultHigh
         NSLayoutConstraint.activate([
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scroll.topAnchor.constraint(equalTo: view.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            scrollEnd,
             content.widthAnchor.constraint(equalTo: frame.widthAnchor),
             start, end, centered, top, bottom, wide,
             body.widthAnchor.constraint(lessThanOrEqualToConstant: 640)
         ])
+        if let section = homeSection { installFooter(navigationStrip(section)) }
         let dismiss = UITapGestureRecognizer(target: self, action: #selector(endTyping))
         dismiss.cancelsTouchesInView = false
         dismiss.delegate = self
         scroll.addGestureRecognizer(dismiss)
         NotificationCenter.default.addObserver(self, selector: #selector(revealField),
                                                 name: UIResponder.keyboardDidShowNotification, object: nil)
+    }
+
+    // Both the section strip and the chat composer use the same safe column
+    // as the scrollable content. Neither overlays the final row.
+    func installFooter(_ strip: UIView) {
+        precondition(footer == nil)
+        footer = strip
+        view.addSubview(strip)
+        strip.translatesAutoresizingMaskIntoConstraints = false
+        scrollEnd.isActive = false
+        let end = strip.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+        footerEnd = end
+        NSLayoutConstraint.activate([
+            strip.leadingAnchor.constraint(equalTo: body.leadingAnchor),
+            strip.trailingAnchor.constraint(equalTo: body.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: strip.topAnchor),
+            end
+        ])
+    }
+
+    private func navigationStrip(_ section: HomeSection) -> UIView {
+        let items = HomeSection.allCases.map { destination -> UIView in
+            let active = destination == section
+            let image = UIImageView(image: UIImage(named: destination.art))
+            image.contentMode = .scaleAspectFit
+            image.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            image.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+            image.heightAnchor.constraint(equalToConstant: 28).isActive = true
+            let label = Print.text(destination.rawValue, size: 12, weight: active ? .heavy : .semibold,
+                                   color: active ? .ink : ink)
+            label.numberOfLines = 1
+            label.adjustsFontSizeToFitWidth = true
+            label.minimumScaleFactor = 0.65
+            label.textAlignment = .center
+            let face = Print.inset([image, label], on: active ? .lemonade : .clear, pad: 4, gap: 2)
+            let control = PrintAction(face, label: destination.rawValue) { [weak self] in
+                (self?.navigationController as? WalkNavigation)?.select(destination)
+            }
+            if active { control.accessibilityTraits.insert(.selected) }
+            control.showsLargeContentViewer = true
+            control.largeContentTitle = destination.rawValue
+            control.largeContentImage = image.image
+            return control
+        }
+        let strip = Print.inset([Print.row(items, gap: 3)], on: .clear, pad: 0)
+        strip.directionalLayoutMargins = .init(top: 7, leading: 0, bottom: 5, trailing: 0)
+        strip.addInteraction(UILargeContentViewerInteraction())
+        strip.accessibilityTraits.insert(.tabBar)
+        return strip
     }
 
     @objc private func endTyping() { view.endEditing(true) }
@@ -102,15 +161,41 @@ class WalkPage: UIViewController {
         centered.constant = bounds.midX - safe.midX
         top.constant = y + 8
         bottom.constant = -foot
-        let stack = bounds.width < 335 || traitCollection.preferredContentSizeCategory >= .extraExtraExtraLarge
-        for row in rows where row.axis != (stack ? .vertical : .horizontal) {
-            row.axis = stack ? .vertical : .horizontal
+        var lift: CGFloat = 0
+        #if SISI_RESERVED_REGIONS
+        if #available(iOS 27.1, *), let footer {
+            let edge = view.keyboardLayoutGuide.layoutFrame.minY
+            let region = CGRect(x: bounds.minX, y: edge - footer.bounds.height, width: bounds.width,
+                                height: footer.bounds.height)
+            let cuts = Array(view.reservedRegions(kind: .division)) + Array(view.reservedRegions(kind: .occlusion))
+            for cut in cuts where cut.isActive && cut.frame.intersects(region) {
+                if cut.frame.minY > y + footer.bounds.height + 72 {
+                    lift = max(lift, edge - cut.frame.minY + 6)
+                }
+            }
+        }
+        #endif
+        footerEnd?.constant = -lift
+        let available = min(640, bounds.width - padding * 2)
+        rows.removeAll { $0.view == nil }
+        for entry in rows {
+            guard let row = entry.view else { continue }
+            let count = CGFloat(row.arrangedSubviews.count)
+            let width = min(available, row.superview === body ? available : (row.superview?.bounds.width ?? available))
+            let large = traitCollection.preferredContentSizeCategory >= .extraExtraExtraLarge
+            let stack = count > 1 && (large || width < entry.minimum * count + (count - 1) * row.spacing)
+            let axis: NSLayoutConstraint.Axis = stack ? .vertical : .horizontal
+            if row.axis != axis {
+                row.distribution = .fill
+                row.axis = axis
+                if !stack { row.distribution = .fillEqually }
+            }
         }
     }
 
-    func adaptive(_ items: [UIView]) -> UIStackView {
+    func adaptive(_ items: [UIView], minimum: CGFloat = 106) -> UIStackView {
         let r = Print.row(items)
-        rows.append(r)
+        rows.append(Row(view: r, minimum: minimum))
         return r
     }
 
@@ -120,6 +205,10 @@ class WalkPage: UIViewController {
     }
 
     func header(_ title: String) {
+        if homeSection != nil {
+            body.addArrangedSubview(Print.display(title, size: 34, color: ink))
+            return
+        }
         let back = Print.link("", ink: ink, icon: "Return") { [weak self] in self?.pop() }
         back.accessibilityLabel = "Back"
         back.widthAnchor.constraint(equalToConstant: 46).isActive = true
@@ -157,11 +246,21 @@ class WalkPage: UIViewController {
     func performWork(_ block: @escaping @MainActor () async throws -> Void) {
         guard !working else { return }
         working = true
-        let status = Print.text("Working…", weight: .bold, color: ink)
-        body.addArrangedSubview(status)
+        let status = Print.text("Working…", size: 14, weight: .bold, color: .ink)
+        status.textAlignment = .center
+        let flag = Print.inset([status], on: .lemonade, pad: 9)
+        flag.isUserInteractionEnabled = false
+        flag.layer.cornerRadius = 12
+        flag.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(flag)
+        NSLayoutConstraint.activate([
+            flag.centerXAnchor.constraint(equalTo: body.centerXAnchor),
+            flag.widthAnchor.constraint(lessThanOrEqualTo: body.widthAnchor),
+            flag.bottomAnchor.constraint(equalTo: scroll.bottomAnchor, constant: -10)
+        ])
         UIAccessibility.post(notification: .announcement, argument: status.text)
         Task { [weak self] in
-            defer { self?.working = false; status.removeFromSuperview() }
+            defer { self?.working = false; flag.removeFromSuperview() }
             do { try await block() }
             catch is CancellationError { }
             catch {

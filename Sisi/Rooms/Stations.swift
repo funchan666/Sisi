@@ -298,9 +298,8 @@ extension WalkPage {
     }
 
     func stationTile(_ station: Station, compact: Bool) -> PrintAction {
-        let art = ProgramPhoto(station.cover, tint: station.theme, ratio: compact ? 1.03 : 1.28)
-        let name = Print.display(station.name, size: compact ? 19 : 23, color: .ink,
-                                 design: station.video ? .rounded : .serif)
+        let art = ProgramPhoto(station.cover, tint: station.theme, ratio: compact ? 0.89 : 1.04)
+        let name = Print.display(station.name, size: compact ? 18 : 20, color: .ink)
         let kind = Print.text(station.video ? "Video room" : "Voice room", size: 14, weight: .medium, color: .ink)
         let caption = Print.inset([name, kind], on: station.theme, pad: 10, gap: 3)
         let face = Print.column([art, caption], gap: 0)
@@ -330,6 +329,7 @@ extension WalkPage {
 final class StationsPage: WalkPage {
     private enum Section: String, CaseIterable { case all = "All", video = "Video", voice = "Voice", saved = "Saved" }
     private var selected = Section.all
+    private var savedRequest: Task<Void, Never>?
 
     override func viewDidLoad() {
         dark = true
@@ -343,10 +343,11 @@ final class StationsPage: WalkPage {
     }
 
     private func render() {
+        savedRequest?.cancel()
         clear()
-        header("Rooms")
-        let intro = Print.display("City sessions", size: 38, color: .paper, design: .serif)
-        body.addArrangedSubview(Print.sideBySide(intro, art: "Headphones", width: 74))
+        if homeSection == nil { header("Rooms") }
+        let intro = Print.display("City sessions", size: 33, color: .paper, design: .serif)
+        body.addArrangedSubview(Print.sideBySide(intro, art: "Headphones", width: 56))
         let choices = Section.allCases.map { section in
             let option = Print.option(section.rawValue, selected: selected == section) { [weak self] in
                 guard let self, self.selected != section else { return }
@@ -360,21 +361,32 @@ final class StationsPage: WalkPage {
             }
             return option
         }
-        body.addArrangedSubview(adaptive(choices))
+        body.addArrangedSubview(adaptive(choices, minimum: 74))
         var list = Station.allCases
         switch selected {
         case .all: list = [.blue, .vinyl, .rain, .market]
         case .voice: list = list.filter { !$0.video }
         case .video: list = list.filter(\.video)
         case .saved:
-            do {
-                let keys = try book.log().savedRooms ?? []
-                list = list.filter { keys.contains($0.rawValue) }
-            } catch {
-                body.addArrangedSubview(Print.text("Couldn’t open your saved rooms.", color: .paper))
-                return
+            let busy = Print.text("Opening saved rooms…", color: .paper)
+            body.addArrangedSubview(busy)
+            savedRequest = Task { [weak self] in
+                defer { busy.removeFromSuperview() }
+                do {
+                    let keys = try await Cloud.shared.savedRooms()
+                    guard !Task.isCancelled, let self else { return }
+                    self.rooms(Station.allCases.filter { keys.contains($0.rawValue) })
+                } catch {
+                    guard !Task.isCancelled, let self else { return }
+                    self.body.addArrangedSubview(Print.link("Retry saved rooms", ink: .paper) { [weak self] in self?.render() })
+                }
             }
+            return
         }
+        rooms(list)
+    }
+
+    private func rooms(_ list: [Station]) {
         if list.isEmpty {
             body.addArrangedSubview(Print.text("Open a room and tap Save room to come back to it here.", color: .paper))
         }
@@ -393,6 +405,8 @@ final class StationsPage: WalkPage {
                 body.addArrangedSubview(adaptive(pair.map { stationTile($0, compact: false) }))
             }
         }
-        body.addArrangedSubview(Print.link("Messages", ink: .paper) { [weak self] in self?.openMessages() })
+        if homeSection == nil {
+            body.addArrangedSubview(Print.link("Messages", ink: .paper) { [weak self] in self?.openMessages() })
+        }
     }
 }

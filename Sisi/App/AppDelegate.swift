@@ -21,12 +21,55 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 }
 
+enum HomeSection: String, CaseIterable {
+    case city = "City", rooms = "Rooms", play = "Play", inbox = "Inbox", me = "Me"
+
+    var art: String {
+        switch self {
+        case .city: return "Town"
+        case .rooms: return "Headphones"
+        case .play: return "Joystick"
+        case .inbox: return "Mailbox"
+        case .me: return "Walker"
+        }
+    }
+
+    @MainActor func page() -> WalkPage {
+        let page: WalkPage
+        switch self {
+        case .city: page = WallPage()
+        case .rooms: page = StationsPage()
+        case .play: page = ExplorePage()
+        case .inbox: page = InboxPage()
+        case .me: page = AccountPage()
+        }
+        page.homeSection = self
+        return page
+    }
+}
+
 final class WalkNavigation: UINavigationController, UIGestureRecognizerDelegate {
+    private var sections = [HomeSection: WalkPage]()
+
+    func forgetSections() { sections.removeAll() }
+
+    func select(_ section: HomeSection) {
+        guard Cloud.shared.user != nil, transitionCoordinator == nil,
+              let current = viewControllers.first as? WalkPage,
+              let active = current.homeSection else { return }
+        if section == active, topViewController === current {
+            current.scroll.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
+            return
+        }
+        sections[active] = current
+        let next = sections[section] ?? section.page()
+        setViewControllers([next], animated: false)
+        UIAccessibility.post(notification: .screenChanged, argument: nil)
+    }
+
     static func startPage() -> UIViewController {
-        if Cloud.shared.user != nil { return WallPage() }
-        let welcome = AccountPage()
-        welcome.isStart = true
-        return welcome
+        if Cloud.shared.user != nil { return HomeSection.city.page() }
+        return AccountPage()
     }
 
     override func viewDidLoad() {
