@@ -37,12 +37,12 @@ final class AccountPage: WalkPage {
         scroll.showsVerticalScrollIndicator = false
         body.spacing = 0
 
-        let brand = Print.display("Sisi", size: 56, color: Self.navy)
+        let brand = Print.display("Sisi", size: 60, color: Self.navy)
         brand.textAlignment = .center
-        let line = Print.text("Spot a color. Find a friend.", size: 18, weight: .medium,
-                              color: Self.navy.withAlphaComponent(0.82))
+        let line = Print.text("Spot a color. Find a friend.", size: 18, weight: .semibold,
+                              color: Self.navy.withAlphaComponent(0.86))
         line.textAlignment = .center
-        let identity = Print.column([brand, line], gap: 4)
+        let identity = Print.column([brand, line], gap: 1)
 
         actionTitle.textAlignment = .center
         let face = Print.inset([actionTitle], on: Self.navy, pad: 16)
@@ -60,7 +60,14 @@ final class AccountPage: WalkPage {
         let top = UIView()
         let middle = UIView()
         let bottom = UIView()
-        let panel = Print.column([top, identity, middle, actions, bottom], gap: 0)
+        // Limit the measure of the sign-in area independently of the street
+        // illustration, which can fill a wider safe column.
+        let controls = Print.column([actions], gap: 0)
+        controls.alignment = .center
+        let fillWidth = actions.widthAnchor.constraint(equalTo: controls.widthAnchor)
+        fillWidth.priority = UILayoutPriority(999)
+        NSLayoutConstraint.activate([fillWidth, actions.widthAnchor.constraint(lessThanOrEqualToConstant: 408)])
+        let panel = Print.column([top, identity, middle, controls, bottom], gap: 0)
         let street = UIView()
         body.addArrangedSubview(street)
         body.addArrangedSubview(panel)
@@ -68,9 +75,9 @@ final class AccountPage: WalkPage {
         fill.priority = UILayoutPriority(600)
         NSLayoutConstraint.activate([
             fill,
-            top.heightAnchor.constraint(greaterThanOrEqualToConstant: 8),
-            middle.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.85, constant: 18),
-            bottom.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.5)
+            top.heightAnchor.constraint(greaterThanOrEqualToConstant: 2),
+            middle.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 1.55, constant: 16),
+            bottom.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.45)
         ])
         placeStreet(in: street)
         if !cloud.configured || SitePage.base == nil {
@@ -96,7 +103,7 @@ final class AccountPage: WalkPage {
         fullWidth.priority = UILayoutPriority(760)
         let sky = scene.topAnchor.constraint(equalTo: content.topAnchor)
         sky.priority = UILayoutPriority(500)
-        let focalArea = space.heightAnchor.constraint(greaterThanOrEqualTo: scene.widthAnchor, constant: -8)
+        let focalArea = space.heightAnchor.constraint(greaterThanOrEqualTo: scene.widthAnchor, constant: -12)
         focalArea.priority = UILayoutPriority(800)
         portraitConstraints = [
             fullWidth, sky, focalArea,
@@ -258,19 +265,21 @@ final class AccountPage: WalkPage {
     }
 
     private let profileSlot = Print.column([], gap: 0)
+    private let albumSlot = Print.column([], gap: 0)
     private var profileRequest: Task<Void, Never>?
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         guard let id = cloud.user, profileSlot.superview != nil else { return }
+        updateBookCover()
         profileRequest?.cancel()
         profileRequest = Task { [weak self] in
             guard let self else { return }
             do {
                 let person: Photographer = try await cloud.rpc("person", ["id": id.uuidString])
                 guard !Task.isCancelled, cloud.user == id else { return }
-                let intro = identity(person, note: "View profile · " + id.friendCode, size: 68)
-                let face = Print.inset([intro], on: .paper)
+                let intro = identity(person, note: "View profile · " + id.friendCode, size: 72)
+                let face = Print.inset([intro], on: .paper, pad: 10)
                 let button = PrintAction(face, label: person.name, detail: "My profile") { [weak self] in
                     self?.push(ProfilePage(id))
                 }
@@ -282,27 +291,54 @@ final class AccountPage: WalkPage {
         }
     }
 
+    private func updateBookCover() {
+        albumSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let total = book.walks.reduce(0) { $0 + $1.finds.count }
+        let caption = book.failed ? "Reopen your collection" : total == 0 ? "Start your collection" :
+            total == 1 ? "1 photo" : "\(total.formatted()) photos"
+        let title = Print.display("My book", size: 26, color: .ink, design: .serif)
+        let detail = Print.text(caption, size: 15, weight: .medium, color: .ink)
+        let label = Print.column([title, detail], gap: 4)
+        let cover = Print.sideBySide(label, art: "PocketBook", width: 62)
+        let face = Print.inset([cover], on: .lilac, pad: 14, gap: 10)
+        let latest = Array(book.walks.lazy.flatMap { $0.finds.reversed() }.prefix(3))
+        let shots = latest.compactMap { find -> UIView? in
+            guard let image = book.preview(find, pixels: 360) else { return nil }
+            let shot = Print.art(image, ratio: 0.78)
+            shot.layer.cornerRadius = 8
+            return shot
+        }
+        if shots.count == 3 { face.addArrangedSubview(Print.row(shots, gap: 5)) }
+        albumSlot.addArrangedSubview(PrintAction(face, label: "My book", detail: caption) { [weak self] in
+            self?.push(BookPage())
+        })
+    }
+
     private func showAccount(_ id: UUID) {
         header(homeSection == nil ? "Account" : "Me")
-        profileSlot.addArrangedSubview(Print.shortcut("My profile", art: "Walker", on: .paper) { [weak self] in
+        let intro = Print.sideBySide(Print.display("My profile", size: 23, color: .ink),
+                                     art: "Walker", width: 72, leading: true)
+        profileSlot.addArrangedSubview(PrintAction(Print.inset([intro], on: .paper, pad: 10),
+                                                  label: "My profile") { [weak self] in
             self?.push(ProfilePage(id))
         })
-        body.addArrangedSubview(profileSlot)
-        body.addArrangedSubview(openWalletButton())
         let connections = adaptive([
-            Print.link("Friends") { [weak self] in self?.push(PeoplePage(.friends)) },
-            Print.link("Following") { [weak self] in self?.push(PeoplePage(.following)) },
-            Print.link("Followers") { [weak self] in self?.push(PeoplePage(.followers)) }
-        ], minimum: 96)
-        body.addArrangedSubview(connections)
-        body.addArrangedSubview(adaptive([
-            Print.shortcut("My book", art: "PocketBook", on: .lilac) { [weak self] in self?.push(BookPage()) },
-            Print.shortcut("Liked walks", art: "Prints", on: .pool) { [weak self] in
-                let page = WallPage()
-                page.likedOnly = true
-                self?.push(page)
-            }
-        ]))
+            Print.link("Friends", ink: .ink) { [weak self] in self?.push(PeoplePage(.friends)) },
+            Print.link("Following", ink: .ink) { [weak self] in self?.push(PeoplePage(.following)) },
+            Print.link("Followers", ink: .ink) { [weak self] in self?.push(PeoplePage(.followers)) }
+        ], minimum: 88)
+        connections.spacing = 3
+        let profile = Print.inset([profileSlot, connections], on: .paper, pad: 6, gap: 1)
+        profile.layer.cornerCurve = .continuous
+        profile.layer.cornerRadius = 20
+        body.addArrangedSubview(profile)
+        body.addArrangedSubview(albumSlot)
+        body.addArrangedSubview(Print.quickLink("Liked walks", art: "Prints", on: .pool) { [weak self] in
+            let page = WallPage()
+            page.likedOnly = true
+            self?.push(page)
+        })
+        body.addArrangedSubview(openWalletButton())
         body.addArrangedSubview(Print.display("Privacy & safety", size: 23))
         let safety = Print.inset([
             Print.link("Blocked people", ink: .ink) { [weak self] in self?.push(BlockedPage()) },

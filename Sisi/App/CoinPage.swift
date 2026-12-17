@@ -14,10 +14,13 @@ final class CoinMeter: UIView {
         number = Print.display("…", size: compact ? 24 : 42, color: .lemonade)
         caption = Print.text("Checking balance…", size: 14, weight: .semibold, color: .paper)
         super.init(frame: .zero)
+        number.numberOfLines = 1
+        number.adjustsFontSizeToFitWidth = true
+        number.minimumScaleFactor = 0.48
         let label = Print.text(compact ? "City Coins" : "AVAILABLE COINS", size: 14, weight: .bold,
                                color: .paper, mono: !compact)
         let copy = Print.column([label, number, caption], gap: 3)
-        let panel = Print.sideBySide(copy, art: "CityCoin", width: compact ? 66 : 112, leading: compact)
+        let panel = Print.sideBySide(copy, art: "CityCoin", width: compact ? 66 : 96, leading: compact)
         let face = Print.inset([panel], on: .indigoPrint, pad: compact ? 14 : 19)
         face.layer.cornerCurve = .continuous
         face.layer.cornerRadius = 21
@@ -88,32 +91,45 @@ final class CoinPage: WalkPage {
                                                    name: CityWallet.changed, object: nil)
             updateShortfall()
         }
+        body.addArrangedSubview(CoinMeter())
         let check = Print.link("Check purchases") { [weak self] in self?.checkPurchases() }
         check.accessibilityHint = "Refresh your balance and check unfinished purchases with Apple"
-        body.addArrangedSubview(Print.column([CoinMeter(), check], gap: 2))
-        let costs = ColorEdition.allCases.map { "\($0.name) · \($0.cost) coins" }.joined(separator: "\n")
-        body.addArrangedSubview(Print.column([
-            Print.display("Color lab costs", size: 22),
-            Print.text(costs, size: 16, weight: .semibold),
-            Print.text("Pay once per edition on a finished card. Reopen it free in My book. Chat, calls, invitations and rooms are free.", size: 15)
-        ], gap: 6))
-        body.addArrangedSubview(Print.column([
-            Print.display("Top up", size: 27),
-            Print.text("One-time purchases. US prices below. Tap a pack to see your App Store price before you pay.", size: 15)
-        ], gap: 4))
+        check.contentHorizontalAlignment = .trailing
+        check.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 15, weight: .bold))
+        let heading = adaptive([Print.display("Top up", size: 27), check], minimum: 136)
+        let pricing = Print.text("One-time packs in US dollars. Tap a pack to see your App Store price before you pay.", size: 15)
+        let summary = ColorEdition.allCases.map { "\($0.name) · \($0.cost) coins" }.joined(separator: "\n")
+        let costs = Print.text(summary, size: 15, weight: .semibold)
+        let free = Print.text("Chat, calls, invitations and rooms are free.", size: 15)
+        body.addArrangedSubview(Print.column([costs, free], gap: 5))
+        body.addArrangedSubview(Print.column([heading, pricing], gap: 3))
         let packs = CoinPack.all
-        let grid = Print.column([], gap: 9)
+        let grid = Print.column([], gap: 10)
         for offset in stride(from: 0, to: packs.count, by: 3) {
             let row = packs.dropFirst(offset).prefix(3).map { pack in packButton(pack) }
-            grid.addArrangedSubview(adaptive(row, minimum: 97))
+            grid.addArrangedSubview(adaptive(row, minimum: 90))
         }
         body.addArrangedSubview(grid)
-        body.addArrangedSubview(Print.text("Coins belong to this account. Signing out, changing phones or deleting the app can permanently end access to your balance.", size: 15))
-        body.addArrangedSubview(Print.text("Waiting for coins? Check unfinished purchases with Apple before buying again. Already delivered packs can’t be restored to another account.", size: 15))
-        body.addArrangedSubview(Print.display("What you can make", size: 22))
+        let safety = Print.inset([
+            Print.text("Keep your balance", size: 17, weight: .bold, color: .ink),
+            Print.text("Signing out, switching phones or deleting the app can permanently end access to these coins. Delivered packs can’t move to another account.", size: 15, color: .ink),
+            Print.text("Missing coins? Tap Check purchases before buying again.", size: 15, weight: .semibold, color: .ink)
+        ], on: .paper, gap: 7)
+        safety.layer.cornerCurve = .continuous
+        safety.layer.cornerRadius = 16
+        body.addArrangedSubview(safety)
+        body.addArrangedSubview(Print.column([
+            Print.display("Color lab costs", size: 24),
+            Print.text("Pay once per edition on a finished card. Reopen it free in My book.", size: 16)
+        ], gap: 5))
         for edition in ColorEdition.allCases {
-            let detail = Print.column([Print.text(edition.name, size: 17, weight: .bold), Print.text(edition.note, size: 15)], gap: 3)
-            body.addArrangedSubview(Print.sideBySide(detail, art: edition == .neon ? "InstantPrint" : "FieldMap", width: 70))
+            let detail = Print.column([
+                Print.text(edition.name, size: 18, weight: .heavy),
+                Print.text("\(edition.cost) coins", size: 15, weight: .bold, mono: true),
+                Print.text(edition.note, size: 15)
+            ], gap: 4)
+            body.addArrangedSubview(Print.sideBySide(detail, art: edition == .neon ? "InstantPrint" : "FieldMap",
+                                                   width: 64, leading: true))
         }
         body.addArrangedSubview(Print.link("Open My book") { [weak self] in
             guard let self else { return }
@@ -147,15 +163,18 @@ final class CoinPage: WalkPage {
     private func packButton(_ pack: CoinPack) -> UIView {
         let amount = Print.text(pack.coins.formatted(), size: 21, weight: .black, color: .ink)
         let unit = Print.text("coins", size: 13, weight: .medium, color: .ink)
-        let price = Print.text(pack.basePrice, size: 14, weight: .bold, color: .indigoPrint)
+        let price = Print.text(pack.basePrice, size: 15, weight: .bold, color: .paper)
         [amount, unit, price].forEach {
             $0.textAlignment = .center
             $0.numberOfLines = 1
             $0.adjustsFontSizeToFitWidth = true
             $0.minimumScaleFactor = 0.65
         }
-        let face = Print.inset([amount, unit, price], on: .lemonade, pad: 8, gap: 1)
-        face.setCustomSpacing(9, after: unit)
+        let quantity = Print.inset([amount, unit], on: .paper, pad: 7, gap: 1)
+        let band = Print.inset([price], on: .indigoPrint, pad: 7)
+        let face = Print.column([quantity, band], gap: 0)
+        face.layer.borderWidth = 1
+        face.layer.borderColor = UIColor.indigoPrint.withAlphaComponent(0.13).cgColor
         let action = PrintAction(face, label: "\(pack.coins) coins", detail: "US price \(pack.basePrice)") {
             [weak self] in self?.choose(pack)
         }
