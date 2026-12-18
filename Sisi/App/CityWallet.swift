@@ -41,6 +41,51 @@ struct CoinSnapshot: Decodable {
     let unlocks: Set<String>
 }
 
+struct CoinEntry: Decodable {
+    let ref, created, kind: String
+    let delta: Int
+
+    var label: String {
+        if ref.hasPrefix("void:") { return "Apple refund" }
+        if ref.hasPrefix("restore:") { return "Refund reversed" }
+        if kind == "welcome" { return "Welcome gift" }
+        return ColorEdition(rawValue: kind)?.name ?? "App Store top-up"
+    }
+}
+
+// StoreKit is the source of unfinished sales. Keep signed evidence for retries of
+// already-finished revocations too. These files cannot authorize a local credit.
+struct PurchaseJournal: Codable {
+    var approvals = Set<String>()
+    var pending = Set<String>()
+    var signed = [String:String]()
+
+    static func location(_ owner: UUID) -> URL {
+        URL.applicationSupportDirectory.appending(path: "Walks-v1/\(owner.uuidString)/purchases.json")
+    }
+
+    static func read(_ owner: UUID) throws -> Self {
+        let url = location(owner)
+        guard FileManager.default.fileExists(atPath: url.path) else { return Self() }
+        return try JSONDecoder().decode(Self.self, from:Data(contentsOf:url))
+    }
+
+    func save(_ owner: UUID) throws {
+        let file = Self.location(owner)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories:true)
+        try JSONEncoder().encode(self).write(to:file, options:[.atomic,.completeFileProtection])
+    }
+
+    mutating func complete(_ key: String) {
+        let id = String(key.prefix { $0 != ":" })
+        let resolved = key.hasSuffix(":refund") ? [key, id + ":sale", id + ":unverified"] : [key, id + ":unverified"]
+        for item in resolved {
+            pending.remove(item)
+            signed.removeValue(forKey:item)
+        }
+    }
+}
+
 @MainActor
 final class CityWallet {
     static let shared = CityWallet()
@@ -49,25 +94,66 @@ final class CityWallet {
     private var ledger: CoinSnapshot?
     // A late network failure must not invalidate a receipt or fresher read.
     private var lastSync = UUID()
-    private var sandbox = false
+    private(set) var sandbox = false
     private var listener: Task<Void, Never>?
     private var recovery: Task<Void, Never>?
     private var streaming: Task<Void, Never>?
     private var fallback: Task<Void, Never>?
     private var deliveries = [String: Task<Void, Error>]()
-    private var pending = Set<String>()
-    // StoreKit has no transaction to redeem until approval. Keep the warning
-    // separate from verified unfinished purchases, scoped to this session.
-    private var approvalRequests = Set<String>()
-    var hasApprovalRequest: Bool { !approvalRequests.isEmpty }
-    func awaitingApproval(for pack: CoinPack) -> Bool { approvalRequests.contains(pack.id) }
+    private var journal = PurchaseJournal()
+    private var journalOwner: UUID?
+    private var journalUnavailable = false
+    private var syncCount = 0
+    private var refreshTask: Task<Void, Never>?
+    private var refreshID = UUID()
+    private var needsRefresh = false
+    var checkingPurchases: Bool { syncCount > 0 || recovery != nil }
+    var hasApprovalRequest: Bool { !journal.approvals.isEmpty }
+    func awaitingApproval(for pack: CoinPack) -> Bool { journal.approvals.contains(pack.id) }
+
+    private func openJournal() {
+        journal = PurchaseJournal()
+        journalOwner = cloud.user
+        journalUnavailable = false
+        guard let owner = journalOwner else { return }
+        do { journal = try PurchaseJournal.read(owner) }
+        catch { journalUnavailable = true }
+    }
+
+    @discardableResult private func persistJournal() -> Bool {
+        guard !journalUnavailable, let owner = journalOwner, owner == cloud.user else { return false }
+        do { try journal.save(owner); return true }
+        catch { cloud.report("store"); return false }
+    }
+
+    func clearDeclined(_ pack: CoinPack, owner: UUID) async throws {
+        guard owner == cloud.user, !settling else { throw CancellationError() }
+        await reconcile(owner)
+        guard owner == cloud.user, !offline, !settling, !needsDelivery else { throw Self.awaitingCredit }
+        try clearRequest(pack.id, owner: owner)
+    }
+
+    private func clearRequest(_ productID: String, owner: UUID) throws {
+        guard owner == cloud.user else { throw CancellationError() }
+        guard journal.approvals.remove(productID) != nil else { return }
+        guard persistJournal() else {
+            journal.approvals.insert(productID)
+            notify()
+            throw ServiceError("Couldn’t clear the purchase reminder. Check purchases before trying again.")
+        }
+        notify()
+    }
+
     private var presentedGift: UUID?
     private var giftAcknowledged = false
     private let meters = NSHashTable<UIView>.weakObjects()
     private(set) var offline = false
     private(set) var busy = false
     var settling: Bool { busy || !deliveries.isEmpty }
-    var needsDelivery: Bool { !pending.isEmpty }
+    var needsDelivery: Bool { journalUnavailable || !journal.pending.isEmpty }
+    var canSignOut: Bool {
+        balance != nil && !offline && !settling && !checkingPurchases && !needsDelivery && !hasApprovalRequest
+    }
 
     var balance: Int? {
         guard let ledger, ledger.owner == cloud.user else { return nil }
@@ -96,8 +182,11 @@ final class CityWallet {
         stopWatching()
         ledger = nil
         lastSync = UUID()
-        pending.removeAll()
-        approvalRequests.removeAll()
+        openJournal()
+        refreshTask?.cancel()
+        refreshTask = nil
+        refreshID = UUID()
+        needsRefresh = false
         sandbox = false
         offline = false
         presentedGift = nil
@@ -123,9 +212,31 @@ final class CityWallet {
     }
 
     func reconcile(_ owner: UUID) async {
+        guard cloud.user == owner else { return }
+        syncCount += 1
+        defer { syncCount -= 1 }
+        if journalUnavailable { openJournal() }
+        var attempted = Set<String>()
         for await item in StoreKit.Transaction.unfinished {
             guard cloud.user == owner, !Task.isCancelled else { break }
+            if case .verified(let tx) = item, tx.appAccountToken == owner {
+                attempted.insert(String(tx.id) + (tx.revocationDate == nil ? ":sale" : ":refund"))
+            }
             await process(item, for: owner)
+        }
+        // Recover signed deliveries omitted by StoreKit (for example an already-finished refund).
+        // Unverified items never enter this path, and every proof is verified again on the server.
+        for (key, proof) in journal.signed where !attempted.contains(key) {
+            guard owner == cloud.user, !Task.isCancelled else { return }
+            guard deliveries[key] == nil, journal.signed[key] == proof else { continue }
+            if let receipt = try? await cloud.redeem(proof), owner == cloud.user,
+               receipt.owner == owner, ["recorded","duplicate","refunded"].contains(receipt.result) {
+                try? apply(receipt)
+                let previous = journal
+                journal.complete(key)
+                if !persistJournal() { journal = previous }
+                notify()
+            }
         }
         if cloud.user == owner && !Task.isCancelled { await refresh() }
     }
@@ -141,8 +252,10 @@ final class CityWallet {
             // Only use this ID to flag a retry. It cannot grant any credits.
             guard tx.appAccountToken == owner,
                   CoinPack.all.contains(where: { $0.id == tx.productID }) else { return }
-            approvalRequests.remove(tx.productID)
-            pending.insert(String(tx.id) + ":unverified")
+            journal.approvals.remove(tx.productID)
+            journal.pending.insert(String(tx.id) + ":unverified")
+            persistJournal()
+            cloud.report("store")
             notify()
         }
     }
@@ -164,13 +277,37 @@ final class CityWallet {
 
     func refresh() async {
         guard let owner = cloud.user else { return }
+        if let refreshTask {
+            needsRefresh = true
+            await refreshTask.value
+            return
+        }
+        let version = UUID()
+        refreshID = version
+        let task = Task<Void, Never> {
+            repeat {
+                guard owner == cloud.user, !Task.isCancelled, refreshID == version else { return }
+                needsRefresh = false
+                await readBalance(owner)
+            } while needsRefresh
+            if refreshID == version { refreshTask = nil }
+        }
+        refreshTask = task
+        await task.value
+    }
+
+    private func readBalance(_ owner: UUID) async {
         let previousSync = lastSync
         do {
             let snapshot = try await cloud.coins(giftAcknowledged && presentedGift == owner ? "seen" : "read")
             try apply(snapshot)
         } catch {
-            guard !Task.isCancelled, owner == cloud.user, previousSync == lastSync, !offline else { return }
+            guard !Task.isCancelled, owner == cloud.user, previousSync == lastSync else { return }
+            let invalidated = !NetworkPolicy.transient(error) && ledger != nil
+            guard !offline || invalidated else { return }
             offline = true
+            if invalidated { ledger = nil }
+            cloud.report("store")
             notify()
         }
     }
@@ -215,20 +352,27 @@ final class CityWallet {
                     delay = 2
                     await self?.refresh()
                 }
-                try? await Task.sleep(for: .seconds(delay))
-                delay = min(delay * 2, 30)
+                try? await Task.sleep(for: .seconds(delay + Int.random(in: 0...2)))
+                delay = min(delay * 2, 90)
             }
         }
         fallback = Task {
             while !Task.isCancelled && owner == cloud.user {
-                do { try await Task.sleep(for: .seconds(45)) } catch { return }
+                do { try await Task.sleep(for: .seconds(offline ? 90 : 45)) } catch { return }
                 if needsDelivery { await reconcile(owner) } else { await refresh() }
             }
         }
     }
 
+    struct Quote {
+        let owner: UUID
+        let product: Product
+        let balance: Int
+        let sandbox: Bool
+    }
+
     // The only product lookup in Sisi. A tap chooses exactly one SKU.
-    func load(_ pack: CoinPack, for owner: UUID) async throws -> Product {
+    func load(_ pack: CoinPack, for owner: UUID) async throws -> Quote {
         guard !busy, owner == cloud.user else { throw CancellationError() }
         guard AppStore.canMakePayments else { throw ServiceError("In-app purchases are disabled.") }
         busy = true
@@ -238,6 +382,7 @@ final class CityWallet {
         await reconcile(owner)
         guard owner == cloud.user else { throw CancellationError() }
         guard !needsDelivery && deliveries.isEmpty else { throw Self.awaitingCredit }
+        guard !awaitingApproval(for: pack) else { throw Self.awaitingCredit }
         guard let product = try await Product.products(for: [pack.id]).first,
               product.id == pack.id, product.type == .consumable, product.price > 0 else {
             throw ServiceError("This pack isn’t available in the App Store right now.")
@@ -249,26 +394,58 @@ final class CityWallet {
         guard owner == cloud.user else { throw CancellationError() }
         try apply(try await cloud.coins("quote", ["code": pack.id, "cents": pack.cents, "coins": pack.coins]))
         try await cloud.checkCoinService()
-        guard owner == cloud.user else { throw CancellationError() }
-        return product
+        guard owner == cloud.user, !Task.isCancelled else { throw CancellationError() }
+        guard let balance, !offline, !needsDelivery, deliveries.isEmpty, !awaitingApproval(for: pack) else {
+            throw ServiceError("Check your balance and earlier purchases before buying this pack.")
+        }
+        return Quote(owner: owner, product: product, balance: balance, sandbox: sandbox)
     }
 
     enum Outcome { case credited, cancelled, pending }
 
-    func buy(_ product: Product, for owner: UUID, in scene: UIWindowScene) async throws -> Outcome {
-        guard !busy, owner == cloud.user, scene.activationState == .foregroundActive else {
-            throw CancellationError()
-        }
-        guard !needsDelivery && deliveries.isEmpty else { throw Self.awaitingCredit }
+    func buy(_ quote: Quote, currentScene: () -> UIWindowScene?) async throws -> Outcome {
+        let owner = quote.owner
+        let product = quote.product
+        guard !busy, owner == cloud.user else { throw CancellationError() }
         busy = true
         defer { busy = false }
-        switch try await product.purchase(confirmIn: scene, options: [.appAccountToken(owner)]) {
-        case .userCancelled: return .cancelled
+        // Approval, a refund or a delivery can arrive while the confirmation sheet is open.
+        await reconcile(owner)
+        guard owner == cloud.user, !Task.isCancelled, let scene = currentScene(),
+              scene.activationState == .foregroundActive else { throw CancellationError() }
+        guard !needsDelivery, deliveries.isEmpty else { throw Self.awaitingCredit }
+        guard !offline, balance == quote.balance, sandbox == quote.sandbox else {
+            throw ServiceError("Review your latest balance before choosing a pack again. No payment was started.")
+        }
+        guard AppStore.canMakePayments else { throw ServiceError("In-app purchases are disabled.") }
+        guard journal.approvals.insert(product.id).inserted else { throw Self.awaitingCredit }
+        guard persistJournal() else {
+            journal.approvals.remove(product.id)
+            throw ServiceError("Couldn’t save the purchase request. No payment was started.")
+        }
+        let outcome: Product.PurchaseResult
+        do { outcome = try await product.purchase(confirmIn: scene, options: [.appAccountToken(owner)]) }
+        catch StoreKitError.userCancelled { outcome = .userCancelled }
+        catch Product.PurchaseError.purchaseNotAllowed {
+            try clearRequest(product.id, owner: owner)
+            throw ServiceError("Apple hasn’t allowed purchases on this account.")
+        }
+        catch Product.PurchaseError.productUnavailable {
+            try clearRequest(product.id, owner: owner)
+            throw ServiceError("This pack isn’t available in the App Store right now.")
+        }
+        catch {
+            // With an unknown payment result the next reconciliation must still check the sale.
+            if cloud.user == owner { cloud.report("store"); notify() }
+            throw Self.awaitingCredit
+        }
+        guard cloud.user == owner else { throw CancellationError() }
+        switch outcome {
+        case .userCancelled:
+            try clearRequest(product.id, owner: owner)
+            return .cancelled
         case .pending:
-            if owner == cloud.user {
-                approvalRequests.insert(product.id)
-                notify()
-            }
+            notify()
             return .pending
         case .success(let signed):
             if case .unverified = signed {
@@ -294,31 +471,38 @@ final class CityWallet {
               CoinPack.all.contains(where: { $0.id == tx.productID }) else {
             throw Self.awaitingCredit
         }
-        if tx.revocationDate == nil { approvalRequests.remove(tx.productID) }
+        if journalUnavailable { openJournal() }
+        guard !journalUnavailable else { throw Self.awaitingCredit }
+        if tx.revocationDate == nil { journal.approvals.remove(tx.productID) }
         // A refund for an earlier delivery must still reach the ledger.
         let key = String(tx.id) + (tx.revocationDate == nil ? ":sale" : ":refund")
         if let inFlight = deliveries[key] {
             do { return try await inFlight.value }
             catch { throw Self.awaitingCredit }
         }
+        journal.pending.insert(key)
+        journal.signed[key] = signed.jwsRepresentation
+        persistJournal()
         let delivery = Task<Void, Error> {
             guard owner == cloud.user else { throw CancellationError() }
             let receipt = try await cloud.redeem(signed.jwsRepresentation)
             guard owner == receipt.owner, owner == cloud.user,
-                  ["recorded", "duplicate"].contains(receipt.result) else { throw Self.awaitingCredit }
+                  ["recorded", "duplicate", "refunded"].contains(receipt.result) else { throw Self.awaitingCredit }
             sandbox = tx.environment == .sandbox
             try apply(receipt)
+            // Persist before finish. A crash in between repeats the same server transaction safely.
+            let previous = journal
+            journal.complete(key)
+            guard persistJournal() else { journal = previous; throw Self.awaitingCredit }
             await tx.finish()
+            if receipt.result == "refunded" { throw ServiceError("This purchase was refunded by Apple. No coins were added.") }
         }
         deliveries[key] = delivery
         defer { deliveries[key] = nil; notify() }
-        do {
-            try await delivery.value
-            pending.remove(String(tx.id) + ":unverified")
-            if tx.revocationDate != nil { pending.remove(String(tx.id) + ":sale") }
-            pending.remove(key)
-        } catch {
-            if owner == cloud.user { pending.insert(key) }
+        do { try await delivery.value }
+        catch {
+            if cloud.user == owner { cloud.report("store") }
+            if !journal.pending.contains(key), let reason = error as? ServiceError { throw reason }
             throw Self.awaitingCredit
         }
     }

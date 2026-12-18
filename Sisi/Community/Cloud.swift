@@ -14,6 +14,17 @@ struct Session: Codable {
     }
     let access_token, refresh_token: String
     let user: Identity
+    var erasure: UUID?
+    var removalAccepted: Bool?
+
+    static func newAnonymous(from data: Data) throws -> Session {
+        guard let session = try? JSONDecoder().decode(Session.self, from:data),
+              session.user.is_anonymous == true, !session.access_token.isEmpty,
+              !session.refresh_token.isEmpty, session.erasure == nil else {
+            throw ServiceError("Couldn’t start a session. Please try again.")
+        }
+        return session
+    }
 }
 
 private enum Vault {
@@ -68,12 +79,42 @@ final class Cloud {
     private var signingIn = false
     private var roomWrite: Task<Set<String>, Error>?
     private var roomVersion = UUID()
-    private var refreshing: Task<Session, Error>?
-    var user: UUID? { auth?.user.id }
+    private var refreshing: Task<Void, Error>?
+    private(set) var sessionExpired = false
+    var deletingAccount: Bool { auth?.erasure != nil }
+    var user: UUID? { deletingAccount ? nil : auth?.user.id }
+    private var finishingRemoval = false
+    private var lastSignupAttempt: Date?
+    private var transfers = [String: Task<Data, Error>]()
+    private var quotaUntil: [String:Date] = [:]
+    private var lastReport: [String: Date] = [:]
+    private var deferredReports = Set<String>()
+
+    // Only coarse categories are sent. Never send errors, credentials, URLs or user content.
+    func report(_ topic: String) {
+        guard !deletingAccount else { return }
+        guard let owner = user else { deferredReports.insert(topic); return }
+        guard Date().timeIntervalSince(lastReport[topic] ?? .distantPast) >= 300 else { return }
+        lastReport[topic] = Date()
+        Task {
+            guard owner == user else { return }
+            do { _ = try await call("functions/v1/walk-media", json: ["topic": topic]) }
+            catch { if owner == user { deferredReports.insert(topic) } }
+        }
+    }
+
+    func flushReports() {
+        guard user != nil else { return }
+        for topic in Array(deferredReports) where Date().timeIntervalSince(lastReport[topic] ?? .distantPast) >= 300 {
+            deferredReports.remove(topic)
+            report(topic)
+        }
+    }
     var isDeviceAccount: Bool { auth?.user.is_anonymous == true }
     var configured: Bool { host.hasSuffix(".supabase.co") && !key.isEmpty && !key.contains("$(") }
     static let offline = "City wall is unavailable. You can still collect colors and keep your private book."
     private var generation = UUID()
+    private(set) var visibilityRevision = UUID()
 
     private func call(_ path: String, method: String = "POST", json: [String:Any]? = nil,
                       bytes: Data? = nil, type: String = "application/json", login: Bool = false,
@@ -81,9 +122,12 @@ final class Cloud {
         guard configured, let url = URL(string: "https://\(host)/\(path)"), url.host == host else {
             throw ServiceError(Self.offline)
         }
+        if deletingAccount && !path.hasPrefix("functions/v1/remove-account") && !path.hasPrefix("auth/v1/token") {
+            throw CancellationError()
+        }
         let stamp = generation
         let token = auth?.access_token
-        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 40)
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: bytes == nil ? 16 : 60)
         req.httpMethod = method
         req.setValue(key, forHTTPHeaderField: "apikey")
         req.setValue(type, forHTTPHeaderField: "Content-Type")
@@ -98,21 +142,45 @@ final class Cloud {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 401 && !login && retry, let old = auth {
             if token == old.access_token {
-                let task = refreshing ?? Task { () throws -> Session in
-                    let raw = try await self.call("auth/v1/token?grant_type=refresh_token", json: ["refresh_token":old.refresh_token], login:true)
-                    return try JSONDecoder().decode(Session.self, from: raw)
+                if let refreshing {
+                    try await refreshing.value
+                } else {
+                    // Exactly one operation rotates and writes the refresh token. Waiters never
+                    // overwrite a later token, deletion marker or a different account.
+                    let task = Task<Void, Error> {
+                        let raw = try await self.call("auth/v1/token?grant_type=refresh_token",
+                                                      json: ["refresh_token":old.refresh_token], login:true)
+                        var fresh = try JSONDecoder().decode(Session.self, from:raw)
+                        guard stamp == self.generation, fresh.user.id == old.user.id,
+                              !fresh.access_token.isEmpty, !fresh.refresh_token.isEmpty else { throw CancellationError() }
+                        fresh.erasure = self.auth?.erasure
+                        fresh.removalAccepted = self.auth?.removalAccepted
+                        try Vault.save(fresh)
+                        self.auth = fresh
+                        self.sessionExpired = false
+                    }
+                    refreshing = task
+                    defer { if stamp == generation { refreshing = nil } }
+                    try await task.value
                 }
-                refreshing = task
-                defer { refreshing = nil }
-                let fresh = try await task.value
-                guard stamp == generation, fresh.user.id == old.user.id else { throw CancellationError() }
-                try Vault.save(fresh)
-                auth = fresh
+                guard stamp == generation else { throw CancellationError() }
             }
             return try await call(path, method: method, json: json, bytes: bytes, type: type, retry:false)
         }
         guard (200...299).contains(status) else {
             let body = (try? JSONSerialization.jsonObject(with: data)) as? [String:Any]
+            if body?["message"] as? String == "media_quota" {
+                throw MediaLimitError()
+            }
+            if (status == 413 || status == 422) && path.contains("walk-media") {
+                throw ServiceError("Use a JPEG up to 8 MB or an MP4 up to 20 seconds and 25 MB.")
+            }
+            if status == 408 || status == 429 && !login || (500...599).contains(status) {
+                throw TemporaryFailure()
+            }
+            if body?["message"] as? String == "empty_text" {
+                throw ServiceError("Enter text before saving.")
+            }
             if body?["message"] as? String == "slow_down" {
                 throw ServiceError("Please wait before sending more. Keep this page open and try again later.")
             }
@@ -124,6 +192,12 @@ final class Cloud {
                 case "anonymous_provider_disabled", "signup_disabled":
                     throw ServiceError("Sign-in is unavailable right now. Please try again later.")
                 case "refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired":
+                    // Only an explicit rejection of this account's refresh token can unlock
+                    // the expired-session exit. Transport and wallet failures never do.
+                    if path == "auth/v1/token?grant_type=refresh_token", let current = auth,
+                       json?["refresh_token"] as? String == current.refresh_token {
+                        sessionExpired = true
+                    }
                     throw ServiceError("This session has expired. You can still open your book. Contact support before signing out.")
                 case "over_request_rate_limit":
                     throw ServiceError("Too many attempts. Wait a little before trying again.")
@@ -153,35 +227,108 @@ final class Cloud {
         if let saved = try Vault.read() {
             credentials = saved
         } else {
-            let data = try await call("auth/v1/signup", json: ["data": [String: String]()], login: true)
-            guard let created = try? JSONDecoder().decode(Session.self, from: data),
-                  created.user.is_anonymous == true,
-                  !created.access_token.isEmpty, !created.refresh_token.isEmpty else {
-                throw ServiceError("Couldn’t start a session. Please try again.")
+            guard Date().timeIntervalSince(lastSignupAttempt ?? .distantPast) >= 5 else {
+                throw ServiceError("Wait a few seconds before signing in again.")
             }
+            lastSignupAttempt = Date()
+            let data = try await call("auth/v1/signup", json: ["data": [String: String]()], login: true)
+            let created = try Session.newAnonymous(from:data)
             try Vault.save(created)
             credentials = created
         }
         auth = credentials
+        sessionExpired = false
         generation = UUID()
         ColorBook.shared.open(credentials.user.id)
+        flushReports()
     }
 
-    func leave(deleting: Bool) async throws {
+    func leave(deleting: Bool, expiredSession: Bool = false) async throws {
+        guard var saved = auth else { return }
         if deleting {
-            _ = try await call("functions/v1/remove-account", json: [:])
-            try ColorBook.shared.eraseAccount()
+            // Avoid locking a user into the deletion screen when the session cannot be renewed.
+            _ = try await call("auth/v1/user", method:"GET")
+            guard let renewed = auth, renewed.user.id == saved.user.id, !CityWallet.shared.settling else {
+                throw ServiceError("Please retry after your account finishes syncing.")
+            }
+            saved = renewed
+            // Commit intent to Keychain before the first network write. A restart resumes the same receipt.
+            saved.erasure = saved.erasure ?? UUID()
+            try Vault.save(saved)
+            auth = saved
         } else {
-            _ = try? await call("auth/v1/logout?scope=local")
+            guard !deletingAccount, expiredSession == sessionExpired else { throw CancellationError() }
+            if !expiredSession {
+                _ = try await call("auth/v1/logout?scope=local")
+            }
+            try Vault.save(nil)
+            auth = nil
+            sessionExpired = false
+            ColorBook.shared.open(nil)
         }
         generation = UUID()
         roomWrite?.cancel()
         roomWrite = nil
         refreshing?.cancel()
         refreshing = nil
+        for task in transfers.values { task.cancel() }
+        transfers.removeAll()
+        quotaUntil.removeAll()
+        lastReport.removeAll()
+        deferredReports.removeAll()
+    }
+
+    func finishRemoval() async throws {
+        struct Receipt: Decodable { let state: String }
+        guard !finishingRemoval, let receipt = auth?.erasure, let owner = auth?.user.id else {
+            throw CancellationError()
+        }
+        finishingRemoval = true
+        defer { finishingRemoval = false }
+        if auth?.removalAccepted != true {
+            let path = "functions/v1/remove-account"
+            let status = try await call(path, json: ["status":receipt.uuidString], login: true)
+            var phase = try JSONDecoder().decode(Receipt.self, from:status).state
+            if phase == "unknown" {
+                let data = try await call(path, json: ["receipt":receipt.uuidString])
+                phase = try JSONDecoder().decode(Receipt.self, from:data).state
+            }
+            guard ["accepted","complete"].contains(phase), var current = auth, current.erasure == receipt else {
+                throw ServiceError("Deletion is not confirmed yet. Retry to check again.")
+            }
+            current.removalAccepted = true
+            try Vault.save(current)
+            auth = current
+        }
+        ColorBook.shared.open(owner)
+        try ColorBook.shared.eraseAccount()
         try Vault.save(nil)
         auth = nil
-        ColorBook.shared.open(nil)
+        generation = UUID()
+    }
+
+    func coinHistory(sandbox: Bool, before: CoinEntry?) async throws -> [CoinEntry] {
+        var args: [String: Any] = ["test_mode": sandbox]
+        if let before { args["before_at"] = before.created; args["before_ref"] = before.ref }
+        let data = try await call("rest/v1/rpc/sisi_history", json: args)
+        return try JSONDecoder().decode([CoinEntry].self, from: data)
+    }
+
+    func thread(_ peer: UUID, known: [UUID], before: WallLine?) async throws -> ThreadUpdate {
+        var args: [String: Any] = ["peer": peer.uuidString, "known": known.map { $0.uuidString }]
+        if let before, let created = before.created {
+            args["before_at"] = created
+            args["before_id"] = before.id.uuidString
+        }
+        let data = try await call("rest/v1/rpc/sisi_thread", json: args)
+        return try JSONDecoder().decode(ThreadUpdate.self, from: data)
+    }
+
+    func markRead(_ peer: UUID, ids: [UUID]) async throws {
+        let data = try await call("rest/v1/rpc/sisi_thread", json: [
+            "peer":peer.uuidString, "seen_ids":ids.map { $0.uuidString }
+        ])
+        guard try JSONDecoder().decode(Bool.self, from: data) else { throw TemporaryFailure() }
     }
 
     func coins(_ action: String, _ payload: [String: Any] = [:]) async throws -> CoinSnapshot {
@@ -312,32 +459,98 @@ final class Cloud {
     func apply(_ command: String, _ args: [String:Any]) async throws {
         let ok: Bool = try await rpc(command, args)
         guard ok else { throw ServiceError("This change wasn’t saved. Refresh and try again.") }
+        if ["report", "block", "unblock", "deletePost", "editPost", "follow", "like"].contains(command) {
+            visibilityRevision = UUID()
+        }
     }
 
     func upload(_ data: Data, path: String, video: Bool = false) async throws {
+        guard MediaLimits.acceptsUpload(data.count, video:video) else {
+            throw ServiceError("Use a photo up to 8 MB or a clip up to 25 MB.")
+        }
         let account = user
+        if let end = quotaUntil["upload"], end > Date() { throw MediaLimitError() }
         do {
-            _ = try await call("storage/v1/object/walks/" + path, bytes:data,
+            _ = try await call("functions/v1/walk-media?key=" + path, bytes:data,
                                type: video ? "video/mp4" : "image/jpeg")
+        } catch is MediaLimitError {
+            if user == account { quotaUntil["upload"] = Self.nextMediaDay }
+            throw MediaLimitError()
         } catch {
-            // A dropped response may hide a completed immutable upload. Never overwrite an object.
+            // Confirm an immutable retry by comparing the actual bytes, even after relaunch.
             guard user == account, !Task.isCancelled,
                   let existing = try? await photo(path), existing == data else { throw error }
         }
     }
 
-    func photo(_ path: String) async throws -> Data {
-        try await call("storage/v1/object/authenticated/walks/" + path, method: "GET")
+    func photo(_ path: String, program: Bool = false) async throws -> Data {
+        guard let owner = user else { throw CancellationError() }
+        let key = "\(owner):\(program):\(path)"
+        if let transfer = transfers[key] { return try await transfer.value }
+        let transfer = Task {
+            let url = try await stream(path, program:program)
+            let request = URLRequest(url:url, cachePolicy:.reloadIgnoringLocalCacheData, timeoutInterval:20)
+            let (data, response) = try await session.data(for:request)
+            try Task.checkCancellation()
+            guard owner == user else { throw CancellationError() }
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.url == url,
+                  !data.isEmpty, data.count <= (program ? 2_097_152 : 25_000_000) else {
+                throw ServiceError("Media unavailable. Please retry.")
+            }
+            return data
+        }
+        transfers[key] = transfer
+        defer { transfers[key] = nil }
+        do { return try await transfer.value }
+        catch {
+            if !Task.isCancelled, owner == user, !(error is MediaLimitError) { report("media") }
+            throw error
+        }
     }
 
-    func stream(_ path: String) async throws -> URL {
-        struct Signed: Decodable { let signedURL: String }
-        let data = try await call("storage/v1/object/sign/walks/" + path, json:["expiresIn":90])
-        let signed = try JSONDecoder().decode(Signed.self, from:data)
-        guard signed.signedURL.hasPrefix("/object/sign/walks/"),
-              let url = URL(string:"https://\(host)/storage/v1\(signed.signedURL)") else {
-            throw ServiceError("Video unavailable. Please retry.")
+    private static var nextMediaDay: Date {
+        let day = floor(Date().timeIntervalSince1970 / 86_400)
+        return Date(timeIntervalSince1970: (day + 1) * 86_400)
+    }
+
+    func stream(_ path: String, program: Bool = false) async throws -> URL {
+        struct Link: Decodable { let url: URL }
+        let bucket = program ? "sisi-programs" : "walks"
+        if let end = quotaUntil[bucket], end > Date() { throw MediaLimitError() }
+        let data: Data
+        let current = user
+        do {
+            data = try await call("functions/v1/walk-media", json:["kind":program ? "program" : "walk", "key":path])
+        } catch is MediaLimitError {
+            if current == user { quotaUntil[bucket] = Self.nextMediaDay }
+            throw MediaLimitError()
+        }
+        let url = try JSONDecoder().decode(Link.self, from:data).url
+        guard url.scheme == "https", url.host == host, url.user == nil, url.password == nil,
+              url.path == "/storage/v1/object/sign/\(bucket)/\(path)" else {
+            throw ServiceError("Media unavailable. Please retry.")
         }
         return url
+    }
+}
+
+struct MediaLimitError: LocalizedError {
+    var errorDescription: String? { "Today’s media limit is reached. Try again after midnight UTC." }
+}
+
+struct TemporaryFailure: LocalizedError {
+    var errorDescription: String? { "The service is busy. Please try again shortly." }
+}
+
+enum NetworkPolicy {
+    static func transient(_ error: Error) -> Bool {
+        if error is TemporaryFailure { return true }
+        guard let error = error as? URLError else { return false }
+        return [.timedOut, .cannotConnectToHost, .networkConnectionLost, .notConnectedToInternet,
+                .dnsLookupFailed, .cannotFindHost, .dataNotAllowed, .internationalRoamingOff].contains(error.code)
+    }
+
+    static func delay(base: Int, failures: Int) -> Int {
+        min(90, base * (1 << min(4, max(0, failures))))
     }
 }

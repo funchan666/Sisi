@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=2280">
+<meta name="referrer" content="no-referrer">
+<title>Sisi · 城市寻色 · 产品界面图 04</title>
+<style>
+/* This is a print layout. The unchanged screens are original panels from the preceding project board. */
+:root{--ink:#0d1823;--paper:#fbf7ed;--purple:#28204d;--pink:#ffb7cf;--yellow:#ffdb54;--mint:#91e3c2;--chat:#eaf6ff;--money:#fff7cd;--round:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace;--rust:#aa3909}
+*{box-sizing:border-box}body,h1,h2,h3,p,figure,figcaption,main{margin:0}
+body{width:2280px;background:var(--ink);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+header,section{display:grid;grid-template-columns:repeat(5,390px);column-gap:38px;padding:0 89px}
+header{height:1030px;color:var(--paper);padding-top:54px}
+.intro{grid-column:span 2;width:786px;height:937px;position:relative}
+.eyebrow,.detail,footer strong{font:700 21px/1.3 var(--mono);letter-spacing:2px}
+.eyebrow{margin-top:16px;color:#ffb34b}
+h1{font-size:69px;font-weight:800;letter-spacing:5px;line-height:1.12;margin-top:42px}
+h1 em{font:950 204px/.97 var(--round);letter-spacing:-12px;display:block;margin:0 0 20px -7px}
+.intro p{font-size:29px;font-weight:500;line-height:1.57;letter-spacing:.2px;margin:30px 0 22px;color:#e3edf1}
+.detail{color:var(--yellow);letter-spacing:.6px}
+.intro img{object-fit:cover;object-position:center;width:786px;height:344px;border-radius:29px;position:absolute;bottom:0}
+section{height:1090px;grid-template-rows:120px auto;background:var(--bg)}
+.band{grid-column:1/-1;display:flex;align-items:center;gap:25px;line-height:1}
+.band b,.cap b{font:750 20px/1 var(--mono);color:var(--rust);letter-spacing:1px}
+.band h2{font-size:43px;letter-spacing:.4px;font-weight:780}
+.band i{flex:1;height:1.5px;background:#0d182332;margin:0 8px 0 15px}
+.band p{font-size:25px;color:#42515d;font-weight:600;letter-spacing:.25px}
+.frame{width:390px;height:844px;overflow:hidden;position:relative;border-radius:40px;background:var(--paper);box-shadow:0 0 0 1px #0d18231f,0 15px 38px -16px #0d182335;color:var(--ink)}
+.archive{background-image:url('Sisi-UI-Overview-v3.png');background-size:2280px 5440px;background-position:var(--x) var(--y);background-repeat:no-repeat}
+.cap{display:flex;align-items:baseline;gap:13px;font-size:26px;line-height:1.14;font-weight:750;margin-top:26px;letter-spacing:.1px;white-space:nowrap}
+.cap b{font-size:19px}
+header .cap b{color:#ffb34b}
+figcaption p{font-size:18px;line-height:1.4;font-weight:550;color:#465763;margin-top:10px;white-space:nowrap}
+header figcaption p{color:#c5d1db}
+footer{height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 89px;color:#dfebf5;font-size:19px;letter-spacing:.3px;font-weight:500}
+footer strong{color:#ffc061;font-size:18px}
+.frame{font-size:17px;line-height:1.25}
+.frame img{display:block;object-fit:contain;flex:none}
+.frame h3{font:900 27px/1.15 var(--round);letter-spacing:-.65px}
+.cell{padding:39px 20px 32px;display:flex;flex-direction:column;gap:16px}
+.row,.bar,.button,.heroButton,.input,.pack,.panel{display:flex;align-items:center}
+.bar{min-height:44px;gap:12px}
+.bar b{font-weight:750;font-size:19px}
+.bar .button{margin-left:auto}
+.row{gap:10px}
+.row>.button,.row>.link,.row>.heroButton{flex:1}
+.button,.link{font-weight:680;font-size:16px;line-height:1.17;min-height:44px;padding:9px 10px;text-align:center}
+.button{background:#0d18231c;border-radius:12px;justify-content:center}
+.link{background:none}
+.heroButton{background:url('../Sisi/Resources/Art.xcassets/OrangePress.imageset/OrangePress.png') 50% 50%/100% 100% no-repeat;font-size:20px;min-height:56px;font-weight:800;justify-content:center}
+.back{background:var(--paper);border-radius:14px;padding:7px;width:44px;height:44px}
+.chat{background:var(--chat);gap:16px}
+.chat .input{margin-top:auto;gap:7px;height:52px}
+.input .field{padding:14px 12px;flex:1;border-radius:14px;background:var(--paper);border:1px solid #0d182340;color:#62696e}
+.input .button{height:52px;min-width:68px;background:var(--yellow);opacity:.5}
+.bubble{width:fit-content;max-width:89%;display:flex;flex-direction:column;gap:5px}
+.bubble p{padding:12px;border-radius:17px 17px 17px 0;background:var(--paper)}
+.bubble small{font-size:13px;font-weight:520;color:#455057}
+.bubble.mine{align-self:flex-end}
+.bubble.mine small{text-align:right}
+.bubble.mine p{background:var(--mint);border-radius:17px 17px 0}
+.bubble.rich{width:89%}
+.invite{display:flex;gap:10px;background:#ef4538;align-items:center;border-radius:14px;padding:14px;font-size:16px;font-weight:700}
+.invite img{width:64px;height:64px;margin-left:auto}
+.invite h3{font-size:24px;margin-top:3px}
+.marker{background:var(--yellow);text-align:center;padding:6px;font-size:14px;font-weight:700;border-radius:10px;margin-bottom:-6px}
+.chat .ios{margin-top:2px}
+.chat .room{background:var(--pink);padding:10px;font-weight:400;font-size:15px}
+.room img{width:66px;height:66px;object-fit:cover;margin:0;border-radius:9px}
+.room h3{font:900 23px Georgia,serif;letter-spacing:-.5px;margin:0 0 3px}
+.button.gold{background:var(--yellow)}
+.wallet{background:var(--money)}
+.safety,.entry{padding:14px;background:var(--paper);border-radius:16px;font-size:15px;line-height:1.29}
+.safety p{margin-top:7px}
+.safety b,.entry b{font-size:17px}
+.deck{display:flex;gap:10px;justify-content:space-between}
+.pack{flex-direction:column;flex:1;background:var(--paper);border-radius:14px;overflow:hidden;border:1px solid #28204d25}
+.pack b{font-size:21px;font-weight:900;margin-top:7px}
+.pack span{font-size:13px;margin:1px 0 7px}
+.pack strong{background:var(--purple);color:var(--paper);font-size:15px;padding:7px 0;text-align:center;width:100%}
+.costIntro h3{font-size:24px;margin-bottom:5px}
+.costIntro{font-size:16px}
+.feature{display:flex;gap:12px;align-items:center;font-size:15px}
+.feature img{width:64px;height:64px}
+.feature b{font-weight:800;font-size:18px}
+.feature em{display:block;font:700 15px/1.2 var(--mono);margin:4px 0}
+.panel{background:var(--purple);color:var(--paper);justify-content:space-between;padding:19px;border-radius:21px;gap:12px}
+.panel b{font:700 14px var(--mono)}
+.panel h3{font-size:42px;color:var(--yellow);line-height:1.1;margin:3px 0}
+.panel small{font-size:14px;font-weight:600}
+.entries{display:grid;gap:10px}
+.entry{border-radius:14px}
+.entry small{display:block;font-size:14px;margin-top:6px}
+.entry .button{margin-top:6px}
+.minus{background:var(--pink)}
+.account{background:#ffeee0;padding-top:36px}
+.account h3{font-size:23px}
+.account .panel{gap:12px;justify-content:start;padding:14px}
+.account .panel h3{font-size:24px}
+.account .panel b{font-family:inherit}
+.links{background:var(--paper);border-radius:16px;padding:10px}
+.links .link{text-align:left;font-size:17px;padding-left:4px}
+.dim{position:absolute;inset:0;background:rgba(9,14,29,.36)}
+.sheet{position:absolute;inset:auto 0 0;border-radius:28px 28px 0 0;padding:35px 20px 24px;background:var(--paper);height:415px;display:grid;grid-template-rows:auto auto auto auto;align-content:start;gap:16px}
+.sheet h3{font-size:27px}
+.sheet p{margin-top:-6px;margin-bottom:5px}
+.deleting h3{font-size:30px}
+</style>
+</head>
+<body>
+<header><div class="intro"><div class="eyebrow">SISI　 /　 iOS　 /　 UI REVIEW　 04</div><h1><em>Sisi</em>城市寻色</h1><p>从街头的一抹颜色开始，拍下三张照片，<br>做成色卡，和喜欢同一种颜色的人相遇。</p><div class="detail">28 个界面　 /　 5 个主入口　 /　 2026.12.18</div><img alt="" src="../Sisi/Resources/Art.xcassets/CityPrints.imageset/CityPrints.jpg"></div>
+<figure id="screen-1"><div class="frame archive" role="img" aria-label="启动画面" style="--x:-945px;--y:-54px"></div><figcaption><div class="cap"><b>01</b>启动画面</div><p>橙色启动底与相机鸽子</p></figcaption></figure>
+<figure id="screen-2"><div class="frame archive" role="img" aria-label="一键登录" style="--x:-1373px;--y:-54px"></div><figcaption><div class="cap"><b>02</b>一键登录</div><p>勾选协议后登录，协议可单独查阅</p></figcaption></figure>
+<figure id="screen-3"><div class="frame archive" role="img" aria-label="首次登录赠礼" style="--x:-1801px;--y:-54px"></div><figcaption><div class="cap"><b>03</b>首次登录赠礼</div><p>首次进入城市墙，领取 360 枚金币</p></figcaption></figure>
+</header>
+<section style="--bg:#efece1"><div class="band"><b>01</b><h2>五个主入口</h2><i></i><p>按底部导航排列，沿每一列查看后续页面</p></div>
+<figure id="screen-4"><div class="frame archive" role="img" aria-label="City · 城市墙" style="--x:-89px;--y:-1150px"></div><figcaption><div class="cap"><b>04</b>City · 城市墙</div><p>看今日色，浏览同色作品与关注动态</p></figcaption></figure>
+<figure id="screen-5"><div class="frame archive" role="img" aria-label="Rooms · 房间" style="--x:-517px;--y:-1150px"></div><figcaption><div class="cap"><b>05</b>Rooms · 房间</div><p>浏览视频、声音节目和收藏</p></figcaption></figure>
+<figure id="screen-6"><div class="frame archive" role="img" aria-label="Play · 探索" style="--x:-945px;--y:-1150px"></div><figcaption><div class="cap"><b>06</b>Play · 探索</div><p>选择路线，邀请朋友一起找颜色</p></figcaption></figure>
+<figure id="screen-7"><div class="frame archive" role="img" aria-label="Inbox · 收件箱" style="--x:-1373px;--y:-1150px"></div><figcaption><div class="cap"><b>07</b>Inbox · 收件箱</div><p>查看未读消息，和互关好友聊天</p></figcaption></figure>
+<figure id="screen-8"><div class="frame archive" role="img" aria-label="Me · 我的" style="--x:-1801px;--y:-1150px"></div><figcaption><div class="cap"><b>08</b>Me · 我的</div><p>查看个人资料、好友、色册和钱包</p></figcaption></figure>
+</section>
+<section style="--bg:#e0edf0"><div class="band"><b>02</b><h2>二级页面</h2><i></i><p>从上方各主入口进入，查看内容和主要操作</p></div>
+<figure id="screen-9"><div class="frame archive" role="img" aria-label="今日寻色" style="--x:-89px;--y:-2240px"></div><figcaption><div class="cap"><b>09</b>今日寻色</div><p>City / Today’s color</p></figcaption></figure>
+<figure id="screen-10"><div class="frame archive" role="img" aria-label="视频房间" style="--x:-517px;--y:-2240px"></div><figcaption><div class="cap"><b>10</b>视频房间</div><p>Rooms / Blue Hour</p></figcaption></figure>
+<figure id="screen-11"><div class="frame archive" role="img" aria-label="路线选择" style="--x:-945px;--y:-2240px"></div><figcaption><div class="cap"><b>11</b>路线选择</div><p>Play / Street bingo</p></figcaption></figure>
+<figure id="screen-12"><div class="frame cell chat" lang="en"><div class="bar"><img alt="Back" class="back" src="../Sisi/Resources/Art.xcassets/Return.imageset/Return.png"><b>Mira</b><div class="button ">More</div></div><div class="button ">Earlier messages</div><div class="bubble"><p>What color should we look for today?</p><small>4:17 PM</small></div><div class="bubble mine rich"><p>How about the market at sunset?</p><div class="invite"><div>Walk together<h3>#EF4538</h3></div><img alt="" src="../Sisi/Resources/Art.xcassets/FieldMap.imageset/FieldMap.png" width="64" height="64"></div><small>4:19 PM · Read</small></div><div class="marker">Unread messages</div><div class="bubble"><p>Perfect. I’ll meet you by the flower stall.</p><small>4:22 PM</small></div><div class="bubble"><p>Look for the red awning on the corner.</p><small>4:24 PM</small></div><div class="input"><img class="back" alt="Invite" src="../Sisi/Resources/Art.xcassets/FieldMap.imageset/FieldMap.png"><div class="field">Message</div><div class="button ">Send</div></div></div><figcaption><div class="cap"><b>12</b>好友私信</div><p>Inbox / Mira，黄色横条标出未读起点</p></figcaption></figure>
+<figure id="screen-13"><div class="frame archive" role="img" aria-label="个人色册" style="--x:-1801px;--y:-2240px"></div><figcaption><div class="cap"><b>13</b>个人色册</div><p>Me / My book</p></figcaption></figure>
+</section>
+<section style="--bg:#f4eee3"><div class="band"><b>03</b><h2>三级页面</h2><i></i><p>继续沿同一列，查看取色、播放、集色、邀请和作品详情</p></div>
+<figure id="screen-14"><div class="frame archive" role="img" aria-label="照片取色" style="--x:-89px;--y:-3330px"></div><figcaption><div class="cap"><b>14</b>照片取色</div><p>选好照片后，点按画面取色</p></figcaption></figure>
+<figure id="screen-15"><div class="frame archive" role="img" aria-label="节目回放" style="--x:-517px;--y:-3330px"></div><figcaption><div class="cap"><b>15</b>节目回放</div><p>在 Blue Hour 点 Play episode</p></figcaption></figure>
+<figure id="screen-16"><div class="frame archive" role="img" aria-label="市集集色板" style="--x:-945px;--y:-3330px"></div><figcaption><div class="cap"><b>16</b>市集集色板</div><p>选择 Market day 路线</p></figcaption></figure>
+<figure id="screen-17"><div class="frame archive" role="img" aria-label="发送邀请前选内容" style="--x:-1373px;--y:-3330px"></div><figcaption><div class="cap"><b>17</b>发送邀请前选内容</div><p>点私信输入框旁的地图插画</p></figcaption></figure>
+<figure id="screen-18"><div class="frame archive" role="img" aria-label="完整色卡" style="--x:-1801px;--y:-3330px"></div><figcaption><div class="cap"><b>18</b>完整色卡</div><p>从色册打开集齐三张照片的作品</p></figcaption></figure>
+</section>
+<section style="--bg:#e6e2f0"><div class="band"><b>04</b><h2>分享、互动与金币</h2><i></i><p>各屏下方标注操作入口，金币仅用于色彩实验室</p></div>
+<figure id="screen-19"><div class="frame archive" role="img" aria-label="发布与隐私" style="--x:-89px;--y:-4420px"></div><figcaption><div class="cap"><b>19</b>发布与隐私</div><p>色卡 / Post to City wall，默认隐藏城市</p></figcaption></figure>
+<figure id="screen-20"><div class="frame archive" role="img" aria-label="声音房间" style="--x:-517px;--y:-4420px"></div><figcaption><div class="cap"><b>20</b>声音房间</div><p>Rooms / Vinyl Club，选曲后一起听</p></figcaption></figure>
+<figure id="screen-21"><div class="frame archive" role="img" aria-label="色彩实验室" style="--x:-945px;--y:-4420px"></div><figcaption><div class="cap"><b>21</b>色彩实验室</div><p>完整色卡 / Color lab，按卡单次解锁</p></figcaption></figure>
+<figure id="screen-22"><div class="frame archive" role="img" aria-label="视频通话等待" style="--x:-1373px;--y:-4420px"></div><figcaption><div class="cap"><b>22</b>视频通话等待</div><p>私信 / More / Video call，暂未接通</p></figcaption></figure>
+<figure id="screen-23"><div class="frame archive" role="img" aria-label="金币充值" style="--x:-1801px;--y:-4420px"></div><figcaption><div class="cap"><b>23</b>金币充值</div><p>Me / City Coins，点击档位后查询实价</p></figcaption></figure>
+</section>
+<section style="--bg:#e1f1e8"><div class="band"><b>05</b><h2>消息、消费与账号保护</h2><i></i><p>第 12 屏更新了未读提示，下方补充 5 个操作场景</p></div>
+<figure id="screen-24"><div class="frame cell chat" lang="en"><div class="bar"><img alt="Back" class="back" src="../Sisi/Resources/Art.xcassets/Return.imageset/Return.png"><b>Mira</b><div class="button ">More</div></div><div class="button ">Earlier messages</div><div class="bubble"><p>Remember the record shop by the river?</p><small>2:31 PM</small></div><div class="bubble mine rich"><p>I found that song again.</p><div class="invite room"><img alt="" src="../assets/programs/Portraits/record-crates.jpg"><div><h3>Vinyl Club</h3>Closing Time · Vocal &amp; guitar</div></div><small>2:33 PM · Read</small></div><div class="bubble"><p>That guitar intro! I knew I’d heard it somewhere.</p><small>2:34 PM</small></div><div class="bubble mine"><p>Let’s take the riverside route.</p><small>2:36 PM · Read</small></div><div class="bubble"><p>I’ll bring my camera.</p><small>2:38 PM</small></div><div class="row"><div class="button ">Newer messages</div><div class="button gold">Back to latest</div></div><div class="input"><img class="back" alt="Invite" src="../Sisi/Resources/Art.xcassets/FieldMap.imageset/FieldMap.png"><div class="field">Message</div><div class="button ">Send</div></div></div><figcaption><div class="cap"><b>24</b>历史消息</div><p>私信 / Earlier messages，每页 60 条</p></figcaption></figure>
+<figure id="screen-25"><div class="frame cell wallet" lang="en"><div class="deck"><div class="pack"><b>19,200</b><span>coins</span><strong>US$29.99</strong></div><div class="pack"><b>33,500</b><span>coins</span><strong>US$49.99</strong></div><div class="pack"><b>72,000</b><span>coins</span><strong>US$99.99</strong></div></div><div class="safety"><b>Keep your balance</b><p>Signing out, switching phones or deleting the app can permanently end access to these coins. Delivered packs can’t move to another account.</p><p><strong>Missing coins? Tap Check purchases before buying again.</strong></p></div><div class="row"><div class="button ">Coin activity</div><div class="button ">Purchase help</div></div><div class="costIntro"><h3>Color lab costs</h3>Pay once per edition on a finished card. Reopen it free in My book.</div><div class="feature"><img alt="" src="../Sisi/Resources/Art.xcassets/InstantPrint.imageset/InstantPrint.png" width="64" height="64"><div><b>Neon palette</b><em>120 coins</em>Turn three finds into six neon shades to save or hunt.</div></div><div class="feature"><img alt="" src="../Sisi/Resources/Art.xcassets/FieldMap.imageset/FieldMap.png" width="64" height="64"><div><b>Three-stop trail</b><em>240 coins</em>Follow three new color clues. Collect three photos at each stop.</div></div><div class="button ">Open My book</div><div class="row"><div class="link">Terms</div><div class="link">Privacy Policy</div></div></div><figcaption><div class="cap"><b>25</b>充值页下半段</div><p>City Coins / 向下滑动，查看明细和帮助</p></figcaption></figure>
+<figure id="screen-26"><div class="frame cell wallet" lang="en"><div class="bar"><img alt="Back" class="back" src="../Sisi/Resources/Art.xcassets/Return.imageset/Return.png"><h3>Coin activity</h3></div><div class="panel"><div><b>AVAILABLE COINS</b><h3>500</h3><small>Coins never expire</small></div><img alt="" src="../Sisi/Resources/Art.xcassets/CityCoin.imageset/CityCoin.png" width="96" height="96"></div><div class="entries"><div class="entry minus"><b>Three-stop trail &nbsp;-240</b><small>5:13 PM</small></div><div class="entry minus"><b>Neon palette &nbsp;-120</b><small>5:09 PM</small></div><div class="entry"><b>App Store top-up &nbsp;+500</b><small>5:06 PM</small><div class="button ">Copy transaction number</div></div><div class="entry"><b>Welcome gift &nbsp;+360</b><small>10:02 AM</small></div></div></div><figcaption><div class="cap"><b>26</b>金币明细</div><p>Coin activity / 点按复制交易号</p></figcaption></figure>
+<figure id="screen-27"><div class="frame cell account" lang="en"><div class="panel"><img alt="" src="../Sisi/Resources/Art.xcassets/CityCoin.imageset/CityCoin.png" width="66" height="66"><div><b>City Coins</b><h3>500</h3><small>Approval requested · Check purchases</small></div></div><h3>Privacy &amp; safety</h3><div class="links"><div class="link">Blocked people</div><div class="link">Community guidelines</div><div class="link">Privacy policy</div><div class="link">Terms of use</div><div class="link">About Sisi</div><div class="link">Contact support</div></div><h3>Account</h3><div class="dim"></div><div class="sheet"><h3>Check purchases first</h3><p>Signing out ends access to this account. Confirm your balance and resolve outstanding purchases first.</p><div class="heroButton">Open City Coins</div><div class="button ">Cancel</div></div></div><figcaption><div class="cap"><b>27</b>退出前核对购买</div><p>Me / Sign out，有待处理的购买时提示</p></figcaption></figure>
+<figure id="screen-28"><div class="frame cell deleting" lang="en"><h3>Deleting account</h3><p>We couldn’t confirm all steps. Unlock your phone, check your connection and retry. The same request will resume.</p><div class="button ">Retry deletion</div><div class="button ">Copy support email</div></div><figcaption><div class="cap"><b>28</b>中断后继续删号</div><p>删除未确认时可重试，沿用原请求</p></figcaption></figure>
+</section>
+<footer><span>静态界面说明图 · 人名、作品、聊天与账目为示例。部分长页节选主要内容，实际排版以设备为准。</span><strong>SISI　 /　 EDITION 04</strong></footer>
+</body>
+</html>

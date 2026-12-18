@@ -8,14 +8,22 @@ class WalkPage: UIViewController {
     let cloud = Cloud.shared
     var dark = false
     var stock: UIColor { .sheet }
-    var fullBleed: Bool { false }
+    // Art can reach either physical edge. Controls use the narrower body column.
+    let artwork = UILayoutGuide()
+    private var artworkLeft: NSLayoutConstraint!
+    private var artworkRight: NSLayoutConstraint!
+    private let statusShade = CAGradientLayer()
+    private let dockShade = CAGradientLayer()
+    private var obscuredTop: CGFloat = 0
+    private var obscuredBottom: CGFloat = 0
     private var start: NSLayoutConstraint!
     private var end: NSLayoutConstraint!
     private var top: NSLayoutConstraint!
     private var bottom: NSLayoutConstraint!
     private var centered: NSLayoutConstraint!
     private weak var coverView: UIView?
-    private weak var coverWidth: NSLayoutConstraint?
+    private weak var backTop: NSLayoutConstraint?
+    private weak var printClearance: NSLayoutConstraint?
     var homeSection: HomeSection?
     private var scrollStart: NSLayoutConstraint!
     private var pinnedStart: NSLayoutConstraint?
@@ -30,13 +38,23 @@ class WalkPage: UIViewController {
     private(set) var working = false
 
     var ink: UIColor { dark ? .paper : .printInk }
-    override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .default }
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        dark || coverView != nil ? .lightContent : .default
+    }
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = dark ? .ink : stock
+        view.addLayoutGuide(artwork)
+        artworkLeft = artwork.leftAnchor.constraint(equalTo: view.leftAnchor)
+        artworkRight = artwork.rightAnchor.constraint(equalTo: view.rightAnchor)
         view.addSubview(scroll)
+        view.layer.addSublayer(statusShade)
+        view.registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) {
+            (page: UIView, _: UITraitCollection) in page.setNeedsLayout()
+        }
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.contentInsetAdjustmentBehavior = .never
+        scroll.automaticallyAdjustsScrollIndicatorInsets = false
         scroll.keyboardDismissMode = .interactive
         scroll.alwaysBounceVertical = true
         scroll.addSubview(body)
@@ -49,12 +67,17 @@ class WalkPage: UIViewController {
         centered = body.centerXAnchor.constraint(equalTo: safe.centerXAnchor)
         top = body.topAnchor.constraint(equalTo: content.topAnchor)
         bottom = body.bottomAnchor.constraint(equalTo: content.bottomAnchor)
-        scrollStart = scroll.topAnchor.constraint(equalTo: fullBleed ? view.topAnchor : safe.topAnchor)
+        // Scroll to both edges. Apply clearance to the first and last controls.
+        scrollStart = scroll.topAnchor.constraint(equalTo: view.topAnchor)
+        view.keyboardLayoutGuide.usesBottomSafeArea = false
         scrollEnd = scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         let wide = body.widthAnchor.constraint(equalTo: frame.widthAnchor)
         // Pin the readable column before sizing multi-line labels and artwork.
         wide.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
+            artworkLeft, artworkRight,
+            artwork.topAnchor.constraint(equalTo: view.topAnchor),
+            artwork.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollStart,
@@ -65,6 +88,7 @@ class WalkPage: UIViewController {
         ])
         if let section = homeSection {
             title = section.rawValue
+            view.layer.addSublayer(dockShade)
             installFooter(navigationStrip(section))
         }
         let dismiss = UITapGestureRecognizer(target: self, action: #selector(endTyping))
@@ -91,20 +115,23 @@ class WalkPage: UIViewController {
         ])
     }
 
-    // Both the section strip and the chat composer use the same safe column
-    // as the scrollable content. Neither overlays the final row.
+    // The tab strip floats over the page. Chat keeps a separate message viewport
+    // between its header and composer so visibility still means read.
     func installFooter(_ strip: UIView) {
         precondition(footer == nil)
         footer = strip
         view.addSubview(strip)
         strip.translatesAutoresizingMaskIntoConstraints = false
-        scrollEnd.isActive = false
+        if homeSection == nil {
+            view.keyboardLayoutGuide.usesBottomSafeArea = true
+            scrollEnd.isActive = false
+            scroll.bottomAnchor.constraint(equalTo: strip.topAnchor).isActive = true
+        }
         let end = strip.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         footerEnd = end
         NSLayoutConstraint.activate([
             strip.leadingAnchor.constraint(equalTo: body.leadingAnchor),
             strip.trailingAnchor.constraint(equalTo: body.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: strip.topAnchor),
             end
         ])
     }
@@ -159,8 +186,53 @@ class WalkPage: UIViewController {
         }
         guard viewIfLoaded?.window != nil, !scroll.isDragging, let f = active(in: body) else { return }
         view.layoutIfNeeded()
-        scroll.scrollRectToVisible(f.convert(f.bounds.insetBy(dx: 0, dy: -16), to: scroll),
-                                   animated: !UIAccessibility.isReduceMotionEnabled)
+        ensureVisible(f, padding: 16)
+    }
+
+    func ensureVisible(_ item: UIView, padding: CGFloat = 0) {
+        var rect = item.convert(item.bounds, to: scroll)
+        rect.origin.y -= obscuredTop + padding
+        rect.size.height += obscuredTop + obscuredBottom + 2 * padding
+        scroll.scrollRectToVisible(rect, animated: !UIAccessibility.isReduceMotionEnabled)
+    }
+
+    func scrollToHeading(_ heading: UIView, animated: Bool) {
+        let y = heading.convert(heading.bounds, to: scroll).minY - obscuredTop - 12
+        let limit = scroll.contentSize.height - scroll.bounds.height
+        scroll.setContentOffset(CGPoint(x: 0, y: max(0, min(limit, y))), animated: animated)
+    }
+
+    // Noninteractive contrast behind the system text and tab strip. Do not tint
+    // the image itself or the pixels used by the color picker.
+    private func updateEdgeContrast() {
+        let base = (view.backgroundColor ?? stock).resolvedColor(with: traitCollection)
+        let height = pinnedStart == nil ? view.safeAreaInsets.top : 0
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        statusShade.isHidden = height <= 0
+        if height > 0 {
+            let color: UIColor
+            switch preferredStatusBarStyle {
+            case .lightContent: color = .ink
+            case .darkContent: color = .white
+            default: color = base
+            }
+            let strong = UIAccessibility.isDarkerSystemColorsEnabled || UIAccessibility.isReduceTransparencyEnabled
+            let opacity: CGFloat = preferredStatusBarStyle == .default ? 0.95 : (strong ? 0.82 : 0.56)
+            let tint = color.withAlphaComponent(opacity).cgColor
+            statusShade.frame = CGRect(x: view.bounds.minX, y: view.bounds.minY,
+                                       width: view.bounds.width, height: height + 8)
+            statusShade.locations = [0, 0.62, 1]
+            statusShade.colors = [tint, tint, color.withAlphaComponent(0).cgColor]
+        }
+        if homeSection != nil, let footer {
+            let start = footer.frame.minY - 18
+            dockShade.frame = CGRect(x: view.bounds.minX, y: start, width: view.bounds.width,
+                                     height: max(1, scroll.frame.maxY - start))
+            dockShade.locations = [0, NSNumber(value: Double(min(1, 30 / dockShade.bounds.height))), 1]
+            dockShade.colors = [base.withAlphaComponent(0).cgColor, base.withAlphaComponent(0.88).cgColor, base.cgColor]
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -183,11 +255,11 @@ class WalkPage: UIViewController {
                 } else {
                     // Keep a continuous scroll axis with room to scroll controls clear of the fold.
                     foot = max(foot, f.height + 48)
-                    if coverWidth != nil, f.minY < y + 56, f.maxY > y { y = f.maxY }
+                    if f.minY < y + 56, f.maxY > y { y = f.maxY }
                 }
             }
             for region in view.reservedRegions(kind: .occlusion) where region.isActive {
-                let header = CGRect(x: bounds.minX, y: y, width: bounds.width, height: coverWidth == nil ? 52 : 56)
+                let header = CGRect(x: bounds.minX, y: y, width: bounds.width, height: 56)
                 if region.frame.intersects(header) { y = max(y, region.frame.maxY) }
             }
         }
@@ -196,20 +268,19 @@ class WalkPage: UIViewController {
         start.constant = bounds.minX - safe.minX + padding
         end.constant = bounds.maxX - safe.maxX - padding
         centered.constant = bounds.midX - safe.midX
+        // Extend past a cutout at the outer edge, but not across an active division.
+        artworkLeft.constant = bounds.minX > safe.minX ? bounds.minX - view.bounds.minX : 0
+        artworkRight.constant = bounds.maxX < safe.maxX ? bounds.maxX - view.bounds.maxX : 0
         pinnedStart?.constant = y - safe.minY
-        if pinnedStart == nil {
-            scrollStart.constant = fullBleed ? 0 : (y - safe.minY)
-        }
-        // Only the artwork extends into the gutters of the current pane.
-        // The back control and all text stay in the readable column.
-        coverWidth?.constant = 2 * padding
-        let inset: CGFloat = coverWidth == nil ? (homeSection == nil ? 8 : 12) : 0
-        top.constant = (fullBleed && pinnedStart == nil ? y : 0) + inset
-        bottom.constant = -foot
+        obscuredTop = pinnedStart == nil ? max(0, y - view.bounds.minY) : 0
+        top.constant = coverView == nil ? obscuredTop + (homeSection == nil ? 8 : 12) : 0
+        backTop?.constant = obscuredTop + 12
+        printClearance?.constant = obscuredTop
+        let keyboardEdge = view.keyboardLayoutGuide.layoutFrame.minY
+        let edge = min(safe.maxY, keyboardEdge)
         var lift: CGFloat = 0
         #if SISI_RESERVED_REGIONS
         if #available(iOS 27.1, *), let footer {
-            let edge = view.keyboardLayoutGuide.layoutFrame.minY
             let region = CGRect(x: bounds.minX, y: edge - footer.bounds.height, width: bounds.width,
                                 height: footer.bounds.height)
             let cuts = Array(view.reservedRegions(kind: .division)) + Array(view.reservedRegions(kind: .occlusion))
@@ -220,7 +291,14 @@ class WalkPage: UIViewController {
             }
         }
         #endif
-        footerEnd?.constant = -lift
+        footerEnd?.constant = edge - keyboardEdge - lift
+        let visibleEnd = edge - lift - (footer?.bounds.height ?? 0)
+        obscuredBottom = pinnedStart == nil ? max(0, scroll.frame.maxY - visibleEnd) : 0
+        bottom.constant = -(foot + obscuredBottom)
+        let indicators = UIEdgeInsets(top: obscuredTop, left: bounds.minX - view.bounds.minX,
+            bottom: obscuredBottom, right: view.bounds.maxX - bounds.maxX)
+        if scroll.verticalScrollIndicatorInsets != indicators { scroll.verticalScrollIndicatorInsets = indicators }
+        updateEdgeContrast()
         let available = min(640, bounds.width - padding * 2)
         rows.removeAll { $0.view == nil }
         for entry in rows {
@@ -246,7 +324,9 @@ class WalkPage: UIViewController {
 
     func clear() {
         coverView?.removeFromSuperview()
-        coverWidth = nil
+        coverView = nil
+        backTop = nil
+        printClearance = nil
         rows.removeAll()
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
     }
@@ -274,7 +354,7 @@ class WalkPage: UIViewController {
 
     // The slot reserves the cover's height in the stack. Its wider sibling
     // receives taps even outside the readable column, including on Play.
-    func addCover(_ media: UIView, showsBack: Bool) {
+    func addCover(_ media: UIView, showsBack: Bool, panorama: UIImageView? = nil) {
         let slot = UIView()
         slot.isUserInteractionEnabled = false
         body.addArrangedSubview(slot)
@@ -284,11 +364,10 @@ class WalkPage: UIViewController {
         coverView = cover
         cover.addSubview(media)
         media.translatesAutoresizingMaskIntoConstraints = false
-        let width = cover.widthAnchor.constraint(equalTo: slot.widthAnchor)
-        coverWidth = width
+        setNeedsStatusBarAppearanceUpdate()
         NSLayoutConstraint.activate([
-            width,
-            cover.centerXAnchor.constraint(equalTo: slot.centerXAnchor),
+            cover.leftAnchor.constraint(equalTo: artwork.leftAnchor),
+            cover.rightAnchor.constraint(equalTo: artwork.rightAnchor),
             cover.topAnchor.constraint(equalTo: slot.topAnchor),
             cover.bottomAnchor.constraint(equalTo: slot.bottomAnchor),
             media.leadingAnchor.constraint(equalTo: cover.leadingAnchor),
@@ -296,13 +375,23 @@ class WalkPage: UIViewController {
             media.topAnchor.constraint(equalTo: cover.topAnchor),
             media.bottomAnchor.constraint(equalTo: cover.bottomAnchor)
         ])
+        // Short windows still need room for the first actions below a wide print.
+        if let image = panorama ?? (media as? UIImageView) {
+            let limit = image.heightAnchor.constraint(lessThanOrEqualTo: view.heightAnchor, multiplier: 0.58)
+            limit.priority = UILayoutPriority(990)
+            let clearance = image.heightAnchor.constraint(greaterThanOrEqualToConstant: 0)
+            printClearance = clearance
+            NSLayoutConstraint.activate([limit, clearance])
+        }
         if showsBack {
             let back = backControl()
             back.translatesAutoresizingMaskIntoConstraints = false
             cover.addSubview(back)
+            let backEdge = back.topAnchor.constraint(equalTo: cover.topAnchor, constant: 12)
+            backTop = backEdge
             NSLayoutConstraint.activate([
                 back.leadingAnchor.constraint(equalTo: slot.leadingAnchor),
-                back.topAnchor.constraint(equalTo: cover.topAnchor, constant: 12),
+                backEdge,
                 back.bottomAnchor.constraint(lessThanOrEqualTo: cover.bottomAnchor, constant: -12)
             ])
         }
@@ -320,7 +409,8 @@ class WalkPage: UIViewController {
         navigationController?.popViewController(animated: true)
     }
 
-    func notice(_ title: String, _ detail: String, confirm: String? = nil, action: (() -> Void)? = nil) {
+    func notice(_ title: String, _ detail: String, confirm: String? = nil,
+                dismissTitle: String? = nil, action: (() -> Void)? = nil) {
         guard presentedViewController == nil, viewIfLoaded?.window != nil,
               navigationController == nil || navigationController?.topViewController === self else { return }
         view.endEditing(true)
@@ -335,7 +425,8 @@ class WalkPage: UIViewController {
                 page?.dismiss(animated: true, completion: action)
             })
         }
-        page.body.addArrangedSubview(Print.control(confirm == nil ? "Close" : "Cancel") { [weak page] in
+        let dismissal = dismissTitle ?? (confirm == nil ? "Close" : "Cancel")
+        page.body.addArrangedSubview(Print.control(dismissal) { [weak page] in
             page?.dismiss(animated: true)
         })
         page.sheetPresentationController?.detents = [.medium(), .large()]
@@ -353,8 +444,11 @@ class WalkPage: UIViewController {
         NSLayoutConstraint.activate([
             flag.centerXAnchor.constraint(equalTo: body.centerXAnchor),
             flag.widthAnchor.constraint(lessThanOrEqualTo: body.widthAnchor),
-            flag.bottomAnchor.constraint(equalTo: scroll.bottomAnchor, constant: -10)
+            flag.bottomAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10)
         ])
+        let anchor = flag.bottomAnchor.constraint(equalTo: footer?.topAnchor ?? scroll.bottomAnchor, constant: -10)
+        anchor.priority = UILayoutPriority(999)
+        anchor.isActive = true
         UIAccessibility.post(notification: .announcement, argument: status.text)
         return flag
     }

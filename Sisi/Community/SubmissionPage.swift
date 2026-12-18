@@ -32,7 +32,7 @@ final class SubmissionPage: MediaPage {
             return
         }
         body.addArrangedSubview(Print.display("\(walk.quest.name) · \(walk.quest.day)", size: 21))
-        body.addArrangedSubview(Print.text("After approval, people can see your photos, colors and date, plus any caption or clip you add.", size: 16))
+        body.addArrangedSubview(Print.text("After review, members can see your photos, colors, date and anything you add. Share only work you have permission to post. Check for faces, addresses and license plates.", size: 16))
         if !walk.city.isEmpty {
             body.addArrangedSubview(locationChoice)
             renderLocation()
@@ -80,6 +80,7 @@ final class SubmissionPage: MediaPage {
     private func videoControls() {
         preview.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if let clip {
+            preview.addArrangedSubview(Print.text("Your clip includes any recorded sound. Check for private conversations before posting.", size: 15, weight: .medium))
             preview.addArrangedSubview(Print.quickLink("Watch clip", art: "FilmRoll", on: .cornflower, compact: true) { [weak self] in self?.push(ClipPage(clip)) })
             preview.addArrangedSubview(Print.control("Remove clip") { [weak self] in
                 try? FileManager.default.removeItem(at: clip)
@@ -101,7 +102,8 @@ final class SubmissionPage: MediaPage {
             defer { try? FileManager.default.removeItem(at:url) }
             let asset = AVURLAsset(url:url)
             let duration = try await asset.load(.duration).seconds
-            guard duration > 0, duration <= 20.1,
+            let tracks = try await asset.loadTracks(withMediaType: .video)
+            guard duration.isFinite, duration > 0, duration <= 20.1, !tracks.isEmpty,
                   let export = AVAssetExportSession(asset:asset,presetName:AVAssetExportPreset1280x720) else {
                 throw ServiceError("Choose a video up to 20 seconds long.")
             }
@@ -109,6 +111,7 @@ final class SubmissionPage: MediaPage {
                 throw ServiceError("This video format can’t be shared. Choose another clip.")
             }
             let out = URL.temporaryDirectory.appending(path:UUID().uuidString + ".mp4")
+            export.fileLengthLimit = 24_999_999
             export.outputURL = out
             export.outputFileType = .mp4
             export.metadata = []
@@ -186,16 +189,20 @@ final class SubmissionPage: MediaPage {
             notice("Caption too long", "Use up to 350 characters.")
             return
         }
+        let publicCity = includeCity ? walk.city : ""
+        guard MediaLimits.validSubmission(count:walk.finds.count, publicCity:publicCity, caption:text) else {
+            notice("Check your card", "Use three photos and a city name of up to 48 characters, or hide the city.")
+            return
+        }
         phase = .uploading
         setEditable(false)
-        let publicCity = includeCity ? walk.city : ""
         actions.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let progress = Print.text("Checking submission…", size: 17, weight: .bold, color: .ink)
         let cancel = Print.control("Stop upload") { [weak self] in self?.upload?.cancel() }
         actions.addArrangedSubview(Print.inset([progress], on: .lemonade))
         actions.addArrangedSubview(cancel)
         view.layoutIfNeeded()
-        scroll.scrollRectToVisible(actions.convert(actions.bounds, to: scroll), animated: !UIAccessibility.isReduceMotionEnabled)
+        ensureVisible(actions)
         upload = Task { [weak self] in
             guard let self else { return }
             defer { self.upload = nil }
@@ -218,6 +225,7 @@ final class SubmissionPage: MediaPage {
                 showReceipt(existing: exists, owner: owner)
             } catch {
                 guard cloud.user == owner, phase != .leaving else { return }
+                if !Task.isCancelled { cloud.report("post") }
                 if phase == .committing {
                     await checkReceipt(owner: owner, ifMissing: error.localizedDescription)
                     return
@@ -272,7 +280,10 @@ final class SubmissionPage: MediaPage {
             progress.text = "Uploading \(video ? "video" : "photo") · \(index + 1) of \(files.count)"
             let url = file.url
             let data = try await Task.detached(priority: .userInitiated) {
-                try Data(contentsOf: url, options: .mappedIfSafe)
+                guard MediaLimits.allowsFile(url, maximum:video ? 25_000_000 : 8_000_000) else {
+                    throw ServiceError("Check that the photo is under 8 MB or the clip is under 25 MB.")
+                }
+                return try Data(contentsOf: url, options: .mappedIfSafe)
             }.value
             try Task.checkCancellation()
             guard owner == cloud.user else { throw CancellationError() }

@@ -22,6 +22,7 @@
 		7C3B63FB9859D0B41D50CB72 /* CallPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59980AA38078C53C5BAC2CC1 /* CallPage.swift */; };
 		8BBB958B06FDBAA99B73D9B8 /* ColorSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = C39F0EE0AC134E31160308D8 /* ColorSample.swift */; };
 		8C5E43545F40F4A2A29D040E /* Art.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3752DE6F41E88AF90C579A9B /* Art.xcassets */; };
+		943EAC720FD64C638B060C7D /* ContinuityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F8C7E8534443AB412FD2913 /* ContinuityTests.swift */; };
 		A5DEBD38B8F4C6EC6EA4E60C /* PhotoRoll.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E6AB9959F7675278B566BA3 /* PhotoRoll.swift */; };
 		B42B3B2947F2E928B4B9B955 /* CityWall.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8649AA4ED0E4A62E5B8D2ED /* CityWall.swift */; };
 		BCCAE557905B7B475E362F52 /* ClipPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2446CD5D0916AA6581305EB4 /* ClipPage.swift */; };
@@ -42,6 +43,16 @@
 		F78537847896878BED75EF21 /* MediaPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41944221175A20898CAC4E4E /* MediaPage.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		8DED8ECE8F688A10D7999135 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C8CD4CFA0FE4F4153F6227C1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3FD93A09CD1C6209607CA0BE;
+			remoteInfo = Sisi;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		9D280735AE1B4C78A1417D31 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		022DAB17E1CEF79CFBE5ABF6 /* Sisi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sisi.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -55,6 +66,7 @@
 		27D21E43E86E60E7DBEDE68E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		2E6AB9959F7675278B566BA3 /* PhotoRoll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoRoll.swift; sourceTree = "<group>"; };
 		3752DE6F41E88AF90C579A9B /* Art.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Art.xcassets; sourceTree = "<group>"; };
+		3F8C7E8534443AB412FD2913 /* ContinuityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinuityTests.swift; sourceTree = "<group>"; };
 		41944221175A20898CAC4E4E /* MediaPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPage.swift; sourceTree = "<group>"; };
 		4519FE901AD1701D8275A6CE /* ArcadePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcadePage.swift; sourceTree = "<group>"; };
 		59980AA38078C53C5BAC2CC1 /* CallPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallPage.swift; sourceTree = "<group>"; };
@@ -76,6 +88,7 @@
 		D5CFE8DA35C26EB62127F66D /* SubmissionPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmissionPage.swift; sourceTree = "<group>"; };
 		D8F8F4715503460CFECF1734 /* Stations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stations.swift; sourceTree = "<group>"; };
 		DF607639D9038DFE45821052 /* People.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = People.swift; sourceTree = "<group>"; };
+		E10D6130A8A808639C50DCA6 /* SisiTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SisiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		ECA42A8022393AA45E9F9813 /* SamplePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamplePage.swift; sourceTree = "<group>"; };
 		F7FB0B556B3576B1CC144081 /* WallModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallModels.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -114,6 +127,7 @@
 			children = (
 				53ECC1AA8CC1E91FAB671EA5 /* Config */,
 				4F1D51EFB27741B520B1923F /* Sisi */,
+				A5A3C79C6EB7A40F6F4E3C86 /* SisiTests */,
 				98854C7524AD4DD8B5DEE945 /* Frameworks */,
 				EC8D9CB8F3F7255D3E22AAA9 /* Products */,
 			);
@@ -166,6 +180,14 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		A5A3C79C6EB7A40F6F4E3C86 /* SisiTests */ = {
+			isa = PBXGroup;
+			children = (
+				3F8C7E8534443AB412FD2913 /* ContinuityTests.swift */,
+			);
+			path = SisiTests;
+			sourceTree = "<group>";
+		};
 		B53C9AAF06566F0805D26F40 /* Community */ = {
 			isa = PBXGroup;
 			children = (
@@ -184,6 +206,7 @@
 			isa = PBXGroup;
 			children = (
 				022DAB17E1CEF79CFBE5ABF6 /* Sisi.app */,
+				E10D6130A8A808639C50DCA6 /* SisiTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -243,6 +266,24 @@
 			productReference = 022DAB17E1CEF79CFBE5ABF6 /* Sisi.app */;
 			productType = "com.apple.product-type.application";
 		};
+		65A9EE7C4034380ADDA270AE /* SisiTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E4292EE36BDB23C700477C61 /* Build configuration list for PBXNativeTarget "SisiTests" */;
+			buildPhases = (
+				B9F5873400A70F893DE2F328 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9B43423DDE503260612F61B7 /* PBXTargetDependency */,
+			);
+			name = SisiTests;
+			packageProductDependencies = (
+			);
+			productName = SisiTests;
+			productReference = E10D6130A8A808639C50DCA6 /* SisiTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -258,6 +299,9 @@
 								enabled = 1;
 							};
 						};
+					};
+					65A9EE7C4034380ADDA270AE = {
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -275,6 +319,7 @@
 			projectRoot = "";
 			targets = (
 				3FD93A09CD1C6209607CA0BE /* Sisi */,
+				65A9EE7C4034380ADDA270AE /* SisiTests */,
 			);
 		};
 /* End PBXProject section */
@@ -329,9 +374,43 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B9F5873400A70F893DE2F328 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				943EAC720FD64C638B060C7D /* ContinuityTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		9B43423DDE503260612F61B7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3FD93A09CD1C6209607CA0BE /* Sisi */;
+			targetProxy = 8DED8ECE8F688A10D7999135 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		48A90C165DA9F5401599A972 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.sisi.colorwalk.tests;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sisi.app/Sisi";
+			};
+			name = Debug;
+		};
 		55727789F3BDAF7384606EF1 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -444,6 +523,24 @@
 			};
 			name = Debug;
 		};
+		D37B7AB8E5F63DAD9A6FE6CF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.sisi.colorwalk.tests;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sisi.app/Sisi";
+			};
+			name = Release;
+		};
 		F1E84A24AFAE393A94C9B673 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -511,6 +608,15 @@
 			buildConfigurations = (
 				B3D6DA08105E7FF9F066BC86 /* Debug */,
 				763F3AACE8B43415A9179998 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E4292EE36BDB23C700477C61 /* Build configuration list for PBXNativeTarget "SisiTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				48A90C165DA9F5401599A972 /* Debug */,
+				D37B7AB8E5F63DAD9A6FE6CF /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

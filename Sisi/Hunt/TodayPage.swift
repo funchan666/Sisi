@@ -1,7 +1,6 @@
 import UIKit
 
 final class TodayPage: HuntPage {
-    override var fullBleed: Bool { true }
     private var today = ""
     private let bleed = UIView()
     private var cover: UIView?

@@ -2,6 +2,38 @@ import UIKit
 import PhotosUI
 import AVFoundation
 import UniformTypeIdentifiers
+import ImageIO
+
+enum MediaLimits {
+    static func validSubmission(count: Int, publicCity: String, caption: String) -> Bool {
+        count == 3 && publicCity.unicodeScalars.count <= 48 && caption.unicodeScalars.count <= 350
+    }
+
+    static func acceptsUpload(_ size: Int, video: Bool) -> Bool {
+        size > 0 && size <= (video ? 25_000_000 : 8_000_000)
+    }
+
+    static func acceptsDimensions(_ width: Int, _ height: Int) -> Bool {
+        (1...16_384).contains(width) && (1...16_384).contains(height) && width * height <= 80_000_000
+    }
+
+    static func allowsFile(_ url: URL, maximum: Int) -> Bool {
+        guard url.isFileURL, let attributes = try? url.resourceValues(forKeys:[.fileSizeKey,.isRegularFileKey]),
+              attributes.isRegularFile == true, let size = attributes.fileSize else { return false }
+        return size > 0 && size <= maximum
+    }
+
+    static func photo(_ url: URL) -> Data? {
+        guard allowsFile(url, maximum:40_000_000),
+              let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache:false] as CFDictionary),
+              let fields = CGImageSourceCopyPropertiesAtIndex(source,0,nil) as? [CFString:Any],
+              let width = fields[kCGImagePropertyPixelWidth] as? Int,
+              let height = fields[kCGImagePropertyPixelHeight] as? Int,
+              acceptsDimensions(width,height) else { return nil }
+        // PHPicker revokes the temporary file after this callback, so own the bounded bytes.
+        return try? Data(contentsOf:url)
+    }
+}
 
 class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControllerDelegate, PHPickerViewControllerDelegate {
     private var selectedPhoto: ((Data) -> Void)?
@@ -114,13 +146,14 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
             self.selection = token
             if let photoHandler {
                 self.loadingFlag = self.activityFlag("Opening photo…")
-                self.loading = item.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, _ in
+                self.loading = item.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] url, _ in
+                    let data = url.flatMap { MediaLimits.photo($0) }
                     Task { @MainActor in
                         guard let self, self.selection == token else { return }
                         self.finishLoading()
                         guard self.readyToPick else { return }
                         if let data { photoHandler(data) }
-                        else { self.notice("Photo unavailable", "Try downloading it in Photos first.") }
+                        else { self.notice("Photo unavailable", "Choose a photo under 40 MB and 80 megapixels, or download it in Photos first.") }
                     }
                 }
             } else if let clipHandler {
@@ -138,16 +171,21 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
                             return
                         }
                         if let copy { clipHandler(copy) }
-                        else { self.notice("Clip unavailable", "Try a shorter video or download it in Photos first.") }
+                        else { self.notice("Clip unavailable", "Choose a video up to 20 seconds and 200 MB, or download it in Photos first.") }
                     }
                 }
             }
         }
     }
     nonisolated private static func copyClip(_ url: URL) -> URL? {
+        guard MediaLimits.allowsFile(url, maximum:200_000_000) else { return nil }
         let to = URL.temporaryDirectory.appending(path: UUID().uuidString).appendingPathExtension(url.pathExtension)
-        do { try FileManager.default.copyItem(at: url, to: to); return to }
-        catch { return nil }
+        // The picker only keeps the URL alive during the callback. Link when supported to avoid a large copy.
+        do { try FileManager.default.linkItem(at:url, to:to); return to }
+        catch {
+            do { try FileManager.default.copyItem(at:url, to:to); return to }
+            catch { try? FileManager.default.removeItem(at:to); return nil }
+        }
     }
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
         selectedPhoto = nil
@@ -168,7 +206,9 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
                 return
             }
             if let file, let clipHandler { clipHandler(file) }
-            else if let data = photo?.jpegData(compressionQuality: 0.98), let photoHandler { photoHandler(data) }
+            else if let photo, let photoHandler, let pixels = photo.cgImage,
+                    MediaLimits.acceptsDimensions(pixels.width, pixels.height),
+                    let data = photo.jpegData(compressionQuality: 0.98), data.count <= 40_000_000 { photoHandler(data) }
             else {
                 if let file { try? FileManager.default.removeItem(at: file) }
                 self.notice("Capture unavailable", "Try again or choose a file from Photos.")

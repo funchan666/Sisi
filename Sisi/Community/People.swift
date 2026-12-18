@@ -259,7 +259,7 @@ final class ProfilePage: MemberPage {
         load?.cancel()
         clear()
         title = id == cloud.user ? "My profile" : "Profile"
-        addCover(Print.panorama("CityPrints"), showsBack: true)
+        addCover(Print.panorama("CityPrints", fullWidth: true), showsBack: true)
         let busy = Print.text("Opening profile…", size: 15)
         body.addArrangedSubview(busy)
         load = Task { [weak self] in
@@ -447,6 +447,7 @@ final class InboxPage: MemberPage {
     private let recent = Print.column([], gap: 10)
     private let status = Print.text("Checking messages…", size: 15)
     private var conversations: [Conversation]?
+    private var inboxScope: UUID?
     private var unreadOnly = false
     weak var radio: StationPage?
     init(invite: SocialInvite? = nil) {
@@ -490,8 +491,11 @@ final class InboxPage: MemberPage {
         body.addArrangedSubview(status)
         body.setCustomSpacing(5, after: status)
         body.addArrangedSubview(recent)
-        conversations = nil
-        recent.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if inboxScope != cloud.visibilityRevision {
+            conversations = nil
+            recent.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        }
+        inboxScope = cloud.visibilityRevision
         checkInbox()
     }
 
@@ -501,6 +505,8 @@ final class InboxPage: MemberPage {
         request = nil
     }
 
+    private var inboxFailures = 0
+
     private func checkInbox() {
         request?.cancel()
         guard let owner = cloud.user else { return }
@@ -508,10 +514,10 @@ final class InboxPage: MemberPage {
         status.text = "Checking messages…"
         request = Task { [weak self] in
             while !Task.isCancelled, self != nil, Cloud.shared.user == owner {
-                if UIApplication.shared.applicationState != .background {
+                if UIApplication.shared.applicationState == .active && self?.view.window?.windowScene?.activationState == .foregroundActive {
                     await self?.readInbox(owner)
                 }
-                do { try await Task.sleep(for: .seconds(12)) } catch { return }
+                do { try await Task.sleep(for: .seconds(NetworkPolicy.delay(base:12, failures:self?.inboxFailures ?? 0))) } catch { return }
             }
         }
     }
@@ -521,12 +527,15 @@ final class InboxPage: MemberPage {
             let threads: [Conversation] = try await cloud.rpc("inbox")
             guard !Task.isCancelled, cloud.user == owner else { return }
             status.isHidden = true
+            inboxFailures = 0
             guard conversations != threads else { return }
             conversations = threads
             renderThreads()
         } catch {
             guard !Task.isCancelled, cloud.user == owner else { return }
-            if !(error is URLError) {
+            inboxFailures += 1
+            cloud.report("messages")
+            if !NetworkPolicy.transient(error) {
                 conversations = nil
                 recent.arrangedSubviews.forEach { $0.removeFromSuperview() }
             }
@@ -628,7 +637,20 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
     private var outgoing: String { composed.trimmingCharacters(in: .whitespacesAndNewlines) }
     private let history = Print.column([])
     private let newMessages = Print.column([], gap: 0)
-    private var lastReadRequest: UUID?
+    private var readTask: Task<Void, Never>?
+    private var marked = Set<UUID>()
+    private var boundaries: [WallLine] = []
+    private var browsingHistory: Bool { !boundaries.isEmpty }
+    private var openingPage = false
+    private var failures = 0
+    private var divider: UUID?
+    private lazy var older = Print.control("Earlier messages") { [weak self] in self?.turnPage(older: true) }
+    private lazy var newer = Print.control("Newer messages") { [weak self] in self?.turnPage(older: false) }
+    private lazy var jump = Print.control("Back to latest", ink: .ink, fill: .lemonade) { [weak self] in
+        self?.returnToLatest()
+    }
+    private weak var composer: UIStackView?
+    private var compact = false
     private var atLatest: Bool {
         scroll.bounds.height > 0 && scroll.contentOffset.y + scroll.bounds.height >= scroll.contentSize.height - 12
     }
@@ -689,7 +711,12 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         lengthHint.numberOfLines = 1
         lengthHint.adjustsFontSizeToFitWidth = true
         body.addArrangedSubview(status)
+        older.isHidden = true
+        newer.isHidden = true
+        jump.isHidden = true
+        body.addArrangedSubview(older)
         body.addArrangedSubview(history)
+        body.addArrangedSubview(adaptive([newer, jump], minimum: 140))
         updateSend()
         sendControl.backgroundColor = .lemonade
         sendControl.layer.cornerCurve = .continuous
@@ -713,11 +740,12 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         scroll.delegate = self
         let footer = Print.inset([newMessages, attachments, lengthHint, input], on: .clear, pad: 0, gap: 0)
         footer.directionalLayoutMargins = .init(top: 6, leading: 0, bottom: 6, trailing: 0)
+        composer = footer
         installFooter(footer)
         draft.addAction(UIAction { [weak self] _ in
             guard let self else { return }
             self.view.layoutIfNeeded()
-            self.scrollToLatest()
+            if !self.browsingHistory { self.scrollToLatest() }
         }, for: .editingDidBegin)
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardShown),
                                                name: UIResponder.keyboardDidShowNotification, object: nil)
@@ -726,7 +754,24 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
     @objc private func keyboardShown() {
         guard draft.isFirstResponder else { return }
         view.layoutIfNeeded()
-        scrollToLatest()
+        if !browsingHistory { scrollToLatest() }
+        markReadIfVisible()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let span = view.keyboardLayoutGuide.layoutFrame.minY - view.safeAreaLayoutGuide.layoutFrame.minY
+        let small = span > 0 && span < 295
+        guard let composer, small != compact else { return }
+        compact = small
+        // Keep the text field and Send pinned, and let additional controls scroll in short panes.
+        let extras = [newMessages, attachments, lengthHint] as [UIView]
+        for (index, item) in extras.enumerated() {
+            item.removeFromSuperview()
+            if small { body.addArrangedSubview(item) }
+            else { composer.insertArrangedSubview(item, at:index) }
+        }
+        composer.directionalLayoutMargins = .init(top:small ? 0 : 6, leading:0, bottom:small ? 0 : 6, trailing:0)
     }
 
     private func chatOptions() {
@@ -882,6 +927,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
     }
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        readTask?.cancel()
         updates?.cancel()
         updates = nil
     }
@@ -894,25 +940,65 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         if let stop = radio?.stopControl() { music.addArrangedSubview(stop) }
     }
 
+    private func turnPage(older back: Bool) {
+        guard !openingPage else { return }
+        if back {
+            guard let edge = thread.last, edge.created != nil else { return }
+            boundaries.append(edge)
+        } else if !boundaries.isEmpty {
+            boundaries.removeLast()
+        }
+        beginPage()
+    }
+
+    private func returnToLatest() {
+        boundaries.removeAll()
+        beginPage()
+    }
+
+    private func beginPage() {
+        readTask?.cancel()
+        clearJump()
+        openingPage = true
+        failures = 0
+        older.isEnabled = false
+        newer.isEnabled = false
+        status.text = "Loading messages…"
+        status.isHidden = false
+        startUpdates()
+    }
+
     private func startUpdates() {
         guard viewIfLoaded?.window != nil, navigationController?.topViewController === self else { return }
         updates?.cancel()
         updates = Task { [weak self] in
             while !Task.isCancelled, self != nil {
-                if UIApplication.shared.applicationState == .active { await self?.read() }
-                try? await Task.sleep(for:.seconds(6))
+                if self?.view.window?.windowScene?.activationState == .foregroundActive,
+                   self?.presentedViewController == nil {
+                    await self?.read()
+                }
+                let interval = NetworkPolicy.delay(base:self?.browsingHistory == true ? 18 : 6, failures:self?.failures ?? 0)
+                do { try await Task.sleep(for:.seconds(interval)) } catch { return }
             }
         }
     }
     private func read() async {
         guard owner == book.owner else { return }
         do {
-            let known = thread.map { $0.id.uuidString.lowercased() }
-            let update: ThreadUpdate = try await cloud.rpc("thread", ["id": id.uuidString, "known": known])
+            let update = try await cloud.thread(id, known:thread.map(\.id), before:boundaries.last)
             try Task.checkCancellation()
             guard viewIfLoaded?.window != nil, owner == book.owner,
                   UIApplication.shared.applicationState == .active else { return }
             let latest = update.merged(with: thread)
+            let changedPage = openingPage
+            openingPage = false
+            failures = 0
+            older.isEnabled = true
+            newer.isEnabled = true
+            older.isHidden = update.has_more != true
+            newer.isHidden = !browsingHistory
+            jump.isHidden = !browsingHistory
+            marked.formIntersection(latest.map(\.id))
             // A send response can be lost after the server has committed the letter.
             if !sending, !outgoing.isEmpty, delivered(key, text: outgoing, in: latest) {
                 finishDraft(key)
@@ -920,16 +1006,21 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             canMessage = update.can_send
             updateSend()
             let following = atLatest && !scroll.isTracking && !scroll.isDecelerating
-            let followLatest = !refreshedOnce || thread.isEmpty || following || sentMessage
+            let firstPage = !refreshedOnce || changedPage
+            let followLatest = firstPage || thread.isEmpty || following || sentMessage
             refreshedOnce = true
             if draftSaved {
                 status.isHidden = canMessage && !latest.isEmpty
                 status.text = canMessage ? "Start with a color or invite a friend to a room." : "Follow each other to send messages."
             }
-            if thread != latest || sentMessage {
+            if thread != latest || sentMessage || changedPage {
+                let previousDivider = divider
+                if firstPage || !latest.contains(where: { $0.id == divider }) {
+                    divider = latest.last(where: { $0.author == id && $0.seen != true })?.id
+                }
                 sentMessage = false
                 let previous = Dictionary(uniqueKeysWithValues: thread.map { ($0.id, $0) })
-                // Preserve the first visible bubble while the server's 100-message window moves.
+                // Preserve the first visible bubble as the server window moves.
                 let anchor = followLatest ? nil : history.arrangedSubviews.first {
                     $0.convert($0.bounds, to: scroll).maxY >= scroll.contentOffset.y
                 }
@@ -944,7 +1035,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
                     messageViews[id] = nil
                 }
                 for (index, line) in latest.reversed().enumerated() {
-                    if let row = messageViews[line.id], previous[line.id] == line,
+                    if let row = messageViews[line.id], previous[line.id] == line, previousDivider == divider,
                        history.arrangedSubviews.indices.contains(index), history.arrangedSubviews[index] === row { continue }
                     messageViews[line.id]?.removeFromSuperview()
                     let row = messageBubble(line)
@@ -953,7 +1044,10 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
                 }
                 thread = latest
                 view.layoutIfNeeded()
-                if followLatest { scrollToLatest() }
+                if firstPage, !browsingHistory, let divider, let unread = messageViews[divider] {
+                    let y = unread.convert(unread.bounds, to:scroll).minY - 8
+                    scroll.contentOffset.y = max(0, min(y, scroll.contentSize.height - scroll.bounds.height))
+                } else if followLatest { scrollToLatest() }
                 else if let anchorID, let current = messageViews[anchorID], let anchorTop,
                         current.superview === history, !scroll.isTracking, !scroll.isDecelerating {
                     let y = current.convert(current.bounds, to: scroll).minY - anchorTop
@@ -963,13 +1057,23 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             markReadIfVisible()
         } catch {
             guard !Task.isCancelled else { return }
+            failures += 1
+            cloud.report("messages")
             canMessage = false
             updateSend()
             status.isHidden = false
             status.text = "Conversation unavailable. Retrying…"
             // Keep visible messages through a transport failure only. A block,
             // removal or authorization change must clear the old conversation.
-            if !(error is URLError) {
+            if !NetworkPolicy.transient(error) {
+                readTask?.cancel()
+                older.isHidden = true
+                newer.isHidden = true
+                jump.isHidden = true
+                openingPage = false
+                divider = nil
+                marked.removeAll()
+                boundaries.removeAll()
                 history.arrangedSubviews.forEach { $0.removeFromSuperview() }
                 clearJump()
                 thread = []
@@ -989,7 +1093,9 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             if mine {
                 bubble.addArrangedSubview(note)
             } else {
-                let action = PrintAction(note, label: parts.note) { [weak self] in self?.report("message", id: line.id) }
+                let action = PrintAction(note, label: parts.note) { [weak self] in
+                    self?.report("message", id: line.id, author: line.author)
+                }
                 action.accessibilityHint = "Report this message"
                 bubble.addArrangedSubview(action)
             }
@@ -1014,7 +1120,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         stampLabel.textAlignment = mine ? .right : .left
         if !mine, parts.note.isEmpty, invitation != nil {
             // An invitation with no note still needs a visible report action.
-            let report = Print.control("Report") { [weak self] in self?.report("message", id: line.id) }
+            let report = Print.control("Report") { [weak self] in self?.report("message", id: line.id, author: line.author) }
             report.accessibilityLabel = "Report this invitation"
             report.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 14, weight: .semibold))
             report.setContentHuggingPriority(UILayoutPriority(760), for: .horizontal)
@@ -1029,6 +1135,13 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         bubble.widthAnchor.constraint(lessThanOrEqualTo: lineView.widthAnchor, multiplier: 0.89).isActive = true
         if invitation != nil {
             bubble.widthAnchor.constraint(equalTo: lineView.widthAnchor, multiplier: 0.89).isActive = true
+        }
+        if line.id == divider {
+            let label = Print.text("Unread messages", size:14, weight:.bold, color:.ink)
+            label.textAlignment = .center
+            let marker = Print.inset([label], on:.lemonade, pad:6)
+            marker.layer.cornerRadius = 10
+            return Print.column([marker,lineView], gap:10)
         }
         return lineView
     }
@@ -1049,25 +1162,47 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         newMessages.arrangedSubviews.forEach { $0.removeFromSuperview() }
     }
 
+    private func visibleIncoming() -> Set<UUID> {
+        guard !openingPage, failures == 0, !scroll.isTracking, !scroll.isDecelerating,
+              owner == book.owner, viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+              navigationController?.topViewController === self, presentedViewController == nil,
+              navigationController?.presentedViewController == nil, !working else { return [] }
+        var covered = [CGRect]()
+        #if SISI_RESERVED_REGIONS
+        if #available(iOS 27.1, *) {
+            for region in Array(view.reservedRegions(kind:.division)) + Array(view.reservedRegions(kind:.occlusion))
+                where region.isActive { covered.append(region.frame) }
+        }
+        #endif
+        let viewport = scroll.convert(scroll.bounds, to:view).intersection(view.safeAreaLayoutGuide.layoutFrame)
+        return Set(thread.compactMap { line -> UUID? in
+            guard line.author == id, line.seen != true, !marked.contains(line.id),
+                  let row = messageViews[line.id], row.window != nil else { return nil }
+            let bubble = line.id == divider ? ((row as? UIStackView)?.arrangedSubviews.last ?? row) : row
+            return LetterVisibility.readable(row:bubble.convert(bubble.bounds,to:view), viewport:viewport,
+                                             covered:covered) ? line.id : nil
+        })
+    }
+
     private func markReadIfVisible() {
-        guard atLatest, !scroll.isTracking, !scroll.isDecelerating,
-              owner == book.owner, viewIfLoaded?.window != nil, navigationController?.topViewController === self,
-              presentedViewController == nil, UIApplication.shared.applicationState == .active else { return }
-        clearJump()
-        guard let newest = thread.first(where: { $0.author == id && $0.seen != true }),
-              lastReadRequest != newest.id else { return }
-        lastReadRequest = newest.id
-        let peer = id
-        Task { [weak self, owner] in
-            guard owner == ColorBook.shared.owner else { return }
+        if atLatest && !browsingHistory { clearJump() }
+        readTask?.cancel()
+        let visible = visibleIncoming()
+        guard !visible.isEmpty else { return }
+        readTask = Task { [weak self] in
+            do { try await Task.sleep(for:.milliseconds(400)) } catch { return }
+            guard let self else { return }
+            let ids = visible.intersection(visibleIncoming())
+            guard !ids.isEmpty else { return }
             do {
-                try await Cloud.shared.apply("read", ["id": peer.uuidString, "key": newest.id.uuidString])
-            } catch {
-                if self?.lastReadRequest == newest.id { self?.lastReadRequest = nil }
-            }
+                try await cloud.markRead(id, ids:Array(ids))
+                if owner == book.owner { marked.formUnion(ids) }
+            } catch { if !Task.isCancelled { cloud.report("messages") } }
         }
     }
 
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { markReadIfVisible() }
+    func scrollViewDidScrollToTop(_ scrollView: UIScrollView) { markReadIfVisible() }
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { markReadIfVisible() }
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
         if !decelerate { markReadIfVisible() }
@@ -1115,8 +1250,9 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             guard self.owner == self.book.owner else { return }
             do {
                 try await self.cloud.apply("send", ["id": self.id.uuidString, "key": operation.uuidString, "text": text])
-            } catch let error as URLError {
-                guard self.owner == self.book.owner, !Task.isCancelled, error.code != .cancelled else { return }
+            } catch let error where NetworkPolicy.transient(error) {
+                self.cloud.report("messages")
+                guard self.owner == self.book.owner, !Task.isCancelled else { return }
                 guard let reply: ThreadUpdate = try? await self.cloud.rpc("thread", ["id": self.id.uuidString]),
                       self.delivered(operation, text: text, in: reply.lines) else {
                     throw ServiceError("Delivery is unconfirmed. Check the conversation before sending again.")
@@ -1125,7 +1261,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             guard self.owner == self.book.owner else { return }
             self.sentMessage = true
             self.finishDraft(operation)
-            self.startUpdates()
+            self.returnToLatest()
         }
     }
 }

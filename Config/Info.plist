@@ -10,6 +10,7 @@
     <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
+    <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>NSCameraUsageDescription</key><string>Photograph a color on your walk, make a palette, take a profile photo or film a clip for a City wall post. You choose what to submit.</string>
     <key>NSMicrophoneUsageDescription</key><string>Record sound when you film a City wall clip. You can also choose a clip from Photos.</string>
     <key>UILaunchScreen</key><dict>

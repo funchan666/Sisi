@@ -76,21 +76,36 @@ final class ExplorePage: WalkPage {
         let available = stamps.quests.filter { stamps.matches[$0.name] == nil }
         let front = StreetBoard.featured
         let note = "\(front.name)  ·  \(front.count(in: stamps)) of 9 found. See all three routes."
-        let street = Print.panorama(front.art)
+        let street = Print.panorama(front.art, fullWidth: homeSection != nil)
         let label = Print.inset([
             Print.display("Street bingo", size: 30, color: .ink, design: .serif),
             Print.text(note, size: 16, weight: .medium, color: .ink)
         ], on: front.tint, pad: 16, gap: 4)
-        let face = Print.column([street, label], gap: 0)
+        let caption = UIView()
+        caption.backgroundColor = front.tint
+        caption.addSubview(label)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        let face = Print.column([street, caption], gap: 0)
         let bingo = PrintAction(face, label: "Street bingo", detail: note) { [weak self] in
             self?.push(RoutesPage())
         }
         if homeSection != nil {
             face.layer.cornerRadius = 0
-            addCover(bingo, showsBack: false)
+            addCover(bingo, showsBack: false, panorama: street)
         } else {
             body.addArrangedSubview(bingo)
         }
+        // The illustration and its color run to the edges. Keep the title clear
+        // of a side cutout and aligned with the other actions.
+        if homeSection != nil {
+            label.directionalLayoutMargins = .init(top: 16, leading: 0, bottom: 16, trailing: 0)
+        }
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: body.leadingAnchor),
+            label.trailingAnchor.constraint(equalTo: body.trailingAnchor),
+            label.topAnchor.constraint(equalTo: caption.topAnchor),
+            label.bottomAnchor.constraint(equalTo: caption.bottomAnchor)
+        ])
 
         let today = ColorQuest.today()
         let invite = Print.text("Invite a friend to find " + today.name, size: 16, weight: .semibold,

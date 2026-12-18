@@ -20,3 +20,7 @@ verify_jwt = false
 [functions.verify-coins]
 # Verify the bearer session through Auth and validate Apple's signed transaction in the handler.
 verify_jwt = false
+
+[functions.walk-media]
+# Bearer checked with Supabase Auth. Never accept a caller-specified owner.
+verify_jwt = false

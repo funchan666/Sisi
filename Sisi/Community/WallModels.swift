@@ -30,6 +30,7 @@ struct LetterDraft: Codable {
 
 struct ThreadUpdate: Decodable {
     let can_send: Bool
+    let has_more: Bool?
     let order, read: [UUID]
     let lines: [WallLine]
 
@@ -64,5 +65,14 @@ enum LetterTime {
             return date.formatted(date: .omitted, time: .shortened)
         }
         return date.formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
+enum LetterVisibility {
+    static func readable(row: CGRect, viewport: CGRect, covered: [CGRect]) -> Bool {
+        let part = row.intersection(viewport)
+        guard !part.isNull, row.height > 0, viewport.height >= min(row.height, 44),
+              part.height >= min(row.height,viewport.height) * 0.65 else { return false }
+        return !covered.contains { $0.intersects(part) }
     }
 }

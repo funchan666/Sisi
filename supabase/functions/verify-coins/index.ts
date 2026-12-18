@@ -46,6 +46,7 @@ Deno.serve(async request => {
   const response = (status: number, data: unknown = {}) =>
     Response.json(data, { status, headers: { "Cache-Control": "no-store" } })
   if (request.method !== "POST") return response(405)
+  if (Number(request.headers.get("content-length")) > 40000) return response(413)
   const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1]
   if (!token) return response(401)
   const server = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -60,7 +61,11 @@ Deno.serve(async request => {
       action: tx.revocationDate != null ? "refund" : "credit",
       payload: { owner: user.id, id: tx.transactionId, code: tx.productId, sandbox: tx.environment === "Sandbox" }
     })
-    if (error || !data) return response(409)
+    if (error || !data) {
+      await server.rpc("sisi_signal", {topic_name: "store"})
+      return response(503)
+    }
+    if (data.result === "closed") return response(403)
     return response(200, data)
   } catch { return response(400) }
 })

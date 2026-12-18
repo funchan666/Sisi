@@ -1,47 +1,19 @@
 import UIKit
 
 /// A room has a permanent identity. Its current pictures and recordings come
-/// from one public directory, separate from all signed member media.
+/// from one private directory, separate from all signed member media.
 @MainActor
 enum ProgramMedia {
-    private static let session: URLSession = {
-        let config = URLSessionConfiguration.ephemeral
-        config.urlCache = nil
-        config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        config.httpAdditionalHeaders = ["Cache-Control": "no-store"]
-        config.waitsForConnectivity = false
-        config.timeoutIntervalForRequest = 15
-        config.timeoutIntervalForResource = 30
-        config.httpShouldSetCookies = false
-        config.urlCredentialStorage = nil
-        return URLSession(configuration: config)
-    }()
-    private static var pending: Task<[String: String], Error>?
-
-    // Concurrent tiles may share an in-flight transfer. There is no cached
-    // directory, prior release or bundled copy to serve after a failure.
-    private static func directory(in base: URL) async throws -> [String: String] {
-        if let pending { return try await pending.value }
-        let task = Task {
-            let url = base.appendingPathComponent("programs-v3.json")
-            let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse, http.url == url,
-                  http.statusCode == 200, http.mimeType == "application/json",
-                  data.count < 64 * 1024 else { throw URLError(.badServerResponse) }
-            return try JSONDecoder().decode([String: String].self, from: data)
-        }
-        pending = task
-        defer { pending = nil }
-        return try await task.value
+    // Share only in-flight requests. Never read a prior directory or a bundled copy.
+    static func url(for file: String) async throws -> URL {
+        let key = try await revision(of: file)
+        return try await Cloud.shared.stream(key, program: true)
     }
 
-    static func url(for file: String) async throws -> URL {
-        guard let host = Bundle.main.infoDictionary?["CloudHost"] as? String,
-              host.hasSuffix(".supabase.co"),
-              let base = URL(string: "https://\(host)/storage/v1/object/public/sisi-programs/"),
-              base.host == host else { throw URLError(.badURL) }
-        let entries = try await directory(in: base)
+    private static func revision(of file: String) async throws -> String {
+        let data = try await Cloud.shared.photo("programs-v3.json", program: true)
+        guard data.count < 65536 else { throw URLError(.badServerResponse) }
+        let entries = try JSONDecoder().decode([String: String].self, from: data)
         try Task.checkCancellation()
         // Remote values can only select a revision of the requested filename.
         let name = file as NSString
@@ -51,16 +23,14 @@ enum ProgramMedia {
               key.count == prefix.count + 12 + suffix.count,
               key.dropFirst(prefix.count).dropLast(suffix.count).allSatisfy({ $0.isASCII && $0.isHexDigit })
         else { throw URLError(.resourceUnavailable) }
-        return base.appendingPathComponent(key)
+        return key
     }
 
     static func photo(_ file: String, pixels: CGFloat) async throws -> UIImage {
-        let url = try await Self.url(for: file)
-        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-        let (data, response) = try await session.data(for: request)
+        let key = try await revision(of: file)
+        let data = try await Cloud.shared.photo(key, program: true)
         try Task.checkCancellation()
-        guard let http = response as? HTTPURLResponse, http.url == url, http.statusCode == 200,
-              http.mimeType == "image/jpeg", data.count <= 2 * 1024 * 1024,
+        guard data.starts(with: [0xff, 0xd8]),
               let image = await UIImage(data: data)?.byPreparingThumbnail(ofSize: CGSize(width: pixels, height: pixels))
         else { throw URLError(.cannotDecodeContentData) }
         return image
@@ -253,20 +223,28 @@ final class ProgramPhoto: UIImageView {
         let views = NSHashTable<ProgramPhoto>.weakObjects()
         views.add(self)
         let task = Task { [request] in
-            let photo = try? await ProgramMedia.photo(request.file, pixels: request.pixels)
+            var photo: UIImage?
+            var limited = false
+            do { photo = try await ProgramMedia.photo(request.file, pixels: request.pixels) }
+            catch { limited = error is MediaLimitError }
             guard !Task.isCancelled else { return }
             Self.pending[request] = nil
-            for view in views.allObjects { view.display(photo) }
+            for view in views.allObjects { view.display(photo, limited:limited) }
         }
         Self.pending[request] = (task, views)
     }
 
-    private func display(_ photo: UIImage?) {
+    private func display(_ photo: UIImage?, limited: Bool = false) {
         image = photo
         (superview as? ProgramCover)?.setNeedsLayout()
         if photo == nil {
             Self.missing.add(self)
             Self.updateRows()
+        }
+        if limited {
+            message.text = "Media limit · Resets at midnight UTC"
+            if isUserInteractionEnabled { retry.isHidden = true }
+            return
         }
         message.text = nil
         if isUserInteractionEnabled {

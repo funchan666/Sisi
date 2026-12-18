@@ -89,7 +89,10 @@ final class ClipPage: MemberPage {
             },for:.touchUpInside)
             var items: [UIView] = [like, Print.control("Discuss", ink: .paper) { [weak self] in self?.push(DiscussionPage(post.id)) }]
             if post.author != cloud.user {
-                items.append(Print.control("Report", ink: .paper) { [weak self] in self?.player.pause(); self?.report("post",id:post.id) })
+                items.append(Print.control("Report", ink: .paper) { [weak self] in
+                    self?.player.pause()
+                    self?.report("post", id: post.id, author: post.author)
+                })
             }
             controls.addArrangedSubview(adaptive(items))
         }

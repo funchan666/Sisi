@@ -167,10 +167,7 @@ final class StationPage: MemberPage {
         renderShelf()
         view.layoutIfNeeded()
         reveal(shelfItems)
-        let target = shelfButtons.convert(shelfButtons.bounds, to: scroll)
-        let limit = scroll.contentSize.height - scroll.bounds.height
-        scroll.setContentOffset(CGPoint(x: 0, y: max(0, min(limit, target.minY - 12))),
-                                animated: !UIAccessibility.isReduceMotionEnabled)
+        scrollToHeading(shelfButtons, animated: !UIAccessibility.isReduceMotionEnabled)
         UIAccessibility.post(notification: .layoutChanged, argument: shelfItems.arrangedSubviews.first)
     }
 
@@ -259,6 +256,11 @@ final class StationPage: MemberPage {
                 self.push(ClipPage(url, program: film))
             } catch {
                 guard let self, !Task.isCancelled else { return }
+                if error is MediaLimitError {
+                    self.notice("Daily media limit", error.localizedDescription)
+                    return
+                }
+                self.cloud.report("media")
                 self.notice("Film unavailable", "Check your connection and try again.", confirm: "Retry") {
                     [weak self, weak cue] in
                     if let cue { self?.openFilm(film, cue: cue) }
@@ -509,6 +511,8 @@ final class StationPage: MemberPage {
                 guard let self, !Task.isCancelled else { return }
                 self.radioRequest = nil
                 self.showTrackError()
+                if error is MediaLimitError { self.notice("Daily media limit", error.localizedDescription) }
+                else { self.cloud.report("media") }
             }
         }
     }

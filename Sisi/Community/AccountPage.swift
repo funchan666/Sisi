@@ -10,7 +10,6 @@ final class AccountPage: WalkPage {
     private static let navy = Shade(rgb: 0x102A47).color
     private static let buttonTitle = "Sign in with one tap"
     override var stock: UIColor { cloud.user == nil ? Self.paper : .peachPaper }
-    override var fullBleed: Bool { submitControl != nil || cloud.user == nil }
     override var preferredStatusBarStyle: UIStatusBarStyle {
         cloud.user == nil ? .darkContent : super.preferredStatusBarStyle
     }
@@ -99,23 +98,22 @@ final class AccountPage: WalkPage {
         scene.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         scroll.insertSubview(scene, at: 0)
         let content = scroll.contentLayoutGuide
-        let fullWidth = scene.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
-        fullWidth.priority = UILayoutPriority(760)
         let sky = scene.topAnchor.constraint(equalTo: content.topAnchor)
         sky.priority = UILayoutPriority(500)
         let focalArea = space.heightAnchor.constraint(greaterThanOrEqualTo: scene.widthAnchor, constant: -12)
         focalArea.priority = UILayoutPriority(800)
+        let aspect = scene.heightAnchor.constraint(equalTo: scene.widthAnchor, multiplier: 1402.0 / 1122.0)
+        aspect.priority = UILayoutPriority(760)
         portraitConstraints = [
-            fullWidth, sky, focalArea,
-            scene.widthAnchor.constraint(lessThanOrEqualTo: body.widthAnchor, multiplier: 1.2),
-            scene.centerXAnchor.constraint(equalTo: body.centerXAnchor),
+            sky, focalArea, aspect,
+            scene.leftAnchor.constraint(equalTo: artwork.leftAnchor),
+            scene.rightAnchor.constraint(equalTo: artwork.rightAnchor),
             scene.topAnchor.constraint(lessThanOrEqualTo: content.topAnchor),
-            scene.bottomAnchor.constraint(equalTo: space.bottomAnchor),
-            scene.heightAnchor.constraint(equalTo: scene.widthAnchor, multiplier: 1402.0 / 1122.0)
+            scene.bottomAnchor.constraint(equalTo: space.bottomAnchor)
         ]
         landscapeConstraints = [
             space.widthAnchor.constraint(equalTo: body.widthAnchor, multiplier: 0.42),
-            scene.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            scene.leadingAnchor.constraint(equalTo: artwork.leadingAnchor),
             scene.trailingAnchor.constraint(equalTo: space.trailingAnchor),
             scene.topAnchor.constraint(equalTo: content.topAnchor),
             scene.bottomAnchor.constraint(equalTo: content.bottomAnchor)
@@ -145,8 +143,8 @@ final class AccountPage: WalkPage {
         }
         consentControl = toggle
         refreshAgreement()
-        let terms = siteLink("Terms", "terms/", ink: Self.navy)
-        let privacy = siteLink("Privacy Policy", "privacy/", ink: Self.navy)
+        let terms = siteLink("Terms", .terms, ink: Self.navy)
+        let privacy = siteLink("Privacy Policy", .privacy, ink: Self.navy)
         for link in [terms, privacy] {
             link.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 14, weight: .semibold))
             if let title = link.currentTitle {
@@ -217,8 +215,7 @@ final class AccountPage: WalkPage {
         UIAccessibility.post(notification: .announcement, argument: message)
         if view.window != nil {
             view.layoutIfNeeded()
-            scroll.scrollRectToVisible(feedback.convert(feedback.bounds, to: scroll),
-                                       animated: !UIAccessibility.isReduceMotionEnabled)
+            ensureVisible(feedback)
         }
     }
 
@@ -256,6 +253,7 @@ final class AccountPage: WalkPage {
             do {
                 try await self.changeSession { try await self.cloud.signInAnonymously() }
             } catch {
+                self.cloud.report("signin")
                 self.submitting = false
                 self.actionTitle.text = Self.buttonTitle
                 self.submitControl?.accessibilityLabel = self.actionTitle.text
@@ -321,7 +319,7 @@ final class AccountPage: WalkPage {
 
     private func showAccount(_ id: UUID) {
         if homeSection == nil { header("Account") }
-        else { addCover(Print.panorama("CityPrints"), showsBack: false) }
+        else { addCover(Print.panorama("CityPrints", fullWidth: true), showsBack: false) }
         let intro = Print.sideBySide(Print.display("My profile", size: 23),
                                      art: "Walker", width: 80, leading: true)
         profileSlot.addArrangedSubview(PrintAction(intro, label: "My profile") { [weak self] in
@@ -346,11 +344,19 @@ final class AccountPage: WalkPage {
         let safety = Print.inset([
             Print.link("Blocked people", ink: .ink) { [weak self] in self?.push(BlockedPage()) },
             Print.link("Community guidelines", ink: .ink) { [weak self] in
-                self?.notice("Street etiquette", "Avoid identifiable bystanders, private addresses and license plates. No harassment, spam or stolen work. Tap More on a walk to report a post or block its author.")
+                self?.notice("Street etiquette", """
+                Share only work you have permission to post. Keep faces, voices, home addresses and license plates private unless you have permission.
+
+                No harassment, hate, threats, sexual content, exploitation, impersonation or spam.
+
+                Choose More on a walk, tap a received message, or use Report on a profile, comment, clip or invitation. Block someone to stop contact. Manage blocks in Me.
+
+                For safety concerns, email \(SitePage.support).
+                """, confirm: "Copy support email", dismissTitle: "Close") { UIPasteboard.general.string = SitePage.support }
             },
-            siteLink("Privacy policy", "privacy/", ink: .ink),
-            siteLink("Terms of use", "terms/", ink: .ink),
-            siteLink("About Sisi", "", ink: .ink),
+            siteLink("Privacy policy", .privacy, ink: .ink),
+            siteLink("Terms of use", .terms, ink: .ink),
+            siteLink("About Sisi", .home, ink: .ink),
             Print.link("Contact support", ink: .ink) { [weak self] in
                 self?.notice("Email Sisi", SitePage.support, confirm: "Copy email") {
                     UIPasteboard.general.string = SitePage.support
@@ -370,16 +376,6 @@ final class AccountPage: WalkPage {
         ], minimum: 135))
     }
 
-    private func siteLink(_ title: String, _ path: String, ink: UIColor = .printInk) -> UIButton {
-        Print.link(title, ink: ink) { [weak self] in
-            guard let base = SitePage.base else {
-                self?.notice(title, "This page is currently unavailable.")
-                return
-            }
-            self?.push(SitePage(title, base.appending(path: path)))
-        }
-    }
-
     private func reset() {
         (navigationController as? WalkNavigation)?.forgetSections()
         var next: [UIViewController] = [WalkNavigation.startPage()]
@@ -391,93 +387,240 @@ final class AccountPage: WalkPage {
 
     private func exitAccount(_ delete: Bool) {
         guard let owner = cloud.user else { return }
-        guard !CityWallet.shared.settling else {
+        let wallet = CityWallet.shared
+        guard !wallet.settling else {
             notice("Finishing up", "Wait for your coin request to finish before leaving this account.")
+            return
+        }
+        let expired = cloud.sessionExpired
+        if !delete && !expired && !wallet.canSignOut {
+            notice("Check purchases first", "Signing out ends access to this account. Confirm your balance and resolve outstanding purchases first.",
+                   confirm: "Open City Coins") { [weak self] in self?.push(CoinPage()) }
             return
         }
         let explanation: String
         if delete {
             explanation = "This permanently removes your profile, saved rooms, posts and conversations, plus this account’s book, palettes and scores on this device."
+        } else if expired {
+            explanation = "Your session expired. We can’t verify your balance. Signing out permanently ends access to this book, messages and coins. Your posts will stay online. For missing purchases or data removal, contact \(SitePage.support) before leaving."
         } else if cloud.isDeviceAccount {
             explanation = "You’ll permanently lose access to this account, including its book and messages. Your posts will stay online. To remove your data, cancel and choose Delete account."
         } else {
             explanation = "This version can’t sign back in to your previous account. A new sign-in creates a separate account. Signing out leaves your posts online."
         }
-        let wallet = CityWallet.shared
         let shownBalance = wallet.balance
+        let shownSandbox = wallet.sandbox
         let balance = shownBalance.map { " Your last known balance is \($0.formatted()) coins." } ?? ""
         let pending = wallet.needsDelivery || wallet.hasApprovalRequest
         let warning = balance + (pending
             ? " A purchase may still be waiting for approval or delivery. Check purchases in City Coins first. You’ll lose access to this account’s coins and unlocks."
             : " You’ll lose access to this account’s coins, unlocks and any purchases still awaiting delivery.")
-        notice(delete ? "Delete your account?" : "Sign out?", explanation + warning,
-               confirm: delete ? "Delete permanently" : "Sign out") { [weak self] in
+        notice(delete ? "Delete your account?" : (expired ? "Leave expired account?" : "Sign out?"), explanation + warning,
+               confirm: delete ? "Delete permanently" : "Sign out permanently") { [weak self] in
             self?.performWork(delete ? "Deleting account…" : "Signing out…") { [weak self] in
                 guard let self, self.cloud.user == owner, self.navigationController?.topViewController === self else { return }
                 guard !wallet.settling else { throw ServiceError("Please wait for your coin request to finish.") }
-                guard wallet.balance == shownBalance, (wallet.needsDelivery || wallet.hasApprovalRequest) == pending else {
+                if !delete && !expired {
+                    await wallet.reconcile(owner)
+                    guard wallet.canSignOut else {
+                        throw ServiceError("Wait for your purchases to finish checking before signing out.")
+                    }
+                }
+                guard self.cloud.user == owner, self.navigationController?.topViewController === self,
+                      self.presentedViewController == nil, !Task.isCancelled else { return }
+                guard wallet.balance == shownBalance, wallet.sandbox == shownSandbox,
+                      (wallet.needsDelivery || wallet.hasApprovalRequest) == pending else {
                     self.notice("Your wallet changed", "Review the latest balance and purchase status in City Coins before leaving this account.",
                                 confirm: "Open City Coins") { [weak self] in self?.push(CoinPage()) }
                     return
                 }
-                try await self.changeSession { try await self.cloud.leave(deleting: delete) }
+                try await self.changeSession { try await self.cloud.leave(deleting: delete, expiredSession: expired) }
             }
         }
     }
 }
 
+// Deletion is the only available flow once a confirmed request may have reached the server.
+final class ErasurePage: WalkPage {
+    private let detail = Print.text("Checking your deletion request…", size: 17)
+    private lazy var retry = Print.control("Retry deletion") { [weak self] in self?.resumeRemoval() }
+    private var processing = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        body.addArrangedSubview(Print.display("Deleting account", size: 30))
+        body.addArrangedSubview(detail)
+        body.addArrangedSubview(retry)
+        body.addArrangedSubview(Print.control("Copy support email") {
+            UIPasteboard.general.string = SitePage.support
+        })
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        resumeRemoval()
+    }
+
+    func resumeRemoval() {
+        guard !processing, cloud.deletingAccount, viewIfLoaded?.window != nil else { return }
+        processing = true
+        retry.isHidden = true
+        detail.text = "Checking your deletion request…"
+        Task {
+            defer { processing = false }
+            do {
+                try await cloud.finishRemoval()
+                CityWallet.shared.accountChanged()
+                navigationController?.setViewControllers([AccountPage()], animated: false)
+                UIAccessibility.post(notification:.announcement, argument:"Deletion requested. Your profile is no longer visible.")
+            } catch {
+                retry.isHidden = false
+                detail.text = "We couldn’t confirm all steps. Unlock your phone, check your connection and retry. The same request will resume."
+            }
+        }
+    }
+}
+
+extension WalkPage {
+    func siteLink(_ title: String, _ document: SitePage.Document, ink: UIColor = .printInk) -> UIButton {
+        Print.link(title, ink: ink) { [weak self] in
+            guard let base = SitePage.base else {
+                self?.notice(title, "This page is currently unavailable.")
+                return
+            }
+            self?.push(SitePage(document.url(on: base)))
+        }
+    }
+}
+
 final class SitePage: WalkPage, WKNavigationDelegate {
+    enum Document: String, CaseIterable {
+        case home = "", terms = "terms/", privacy = "privacy/"
+
+        var title: String {
+            switch self {
+            case .home: return "About Sisi"
+            case .terms: return "Terms of use"
+            case .privacy: return "Privacy Policy"
+            }
+        }
+
+        func url(on base: URL) -> URL {
+            self == .home ? base : base.appending(path: rawValue)
+        }
+    }
+
     static let support = "Sisihelpumore2026@gmail.com"
     static var base: URL? {
         guard let host = Bundle.main.infoDictionary?["PagesHost"] as? String, host.contains("."),
               let url = URL(string:"https://\(host)/"), url.host == host else { return nil }
         return url
     }
-    private let label: String
-    private let address: URL
-    private let web = WKWebView()
+
+    private static func document(for url: URL?) -> Document? {
+        guard let url, let origin = Self.base, url.scheme == "https", url.host == origin.host,
+              url.user == nil, url.password == nil, url.port == nil || url.port == 443,
+              url.query == nil else { return nil }
+        switch url.path(percentEncoded: true) {
+        case "", "/": return url.fragment == nil ? .home : nil
+        case "/privacy", "/privacy/": return url.fragment == nil ? .privacy : nil
+        case "/terms", "/terms/": return url.fragment == nil || url.fragment == "coins" ? .terms : nil
+        default: return nil
+        }
+    }
+
+    static func onlineRequest(for url: URL) -> URLRequest? {
+        guard document(for: url) != nil else { return nil }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        request.setValue("no-cache, no-store", forHTTPHeaderField: "Cache-Control")
+        return request
+    }
+
+    private var address: URL
+    private var web: WKWebView?
+    private enum Phase { case idle, requesting, rendering, reading }
+    private var phase = Phase.idle
+    private let heading = Print.display("", size: 27)
+    private let reader = Print.column([], gap: 0)
     private let state = Print.text("Loading…", size: 15)
-    init(_ label: String, _ address: URL) {
-        self.label = label
+    init(_ address: URL) {
         self.address = address
         super.init(nibName:nil,bundle:nil)
     }
     required init?(coder:NSCoder) { return nil }
     override func viewDidLoad() {
         super.viewDidLoad()
-        header(label)
-        web.navigationDelegate = self
+        backRow(heading)
         body.addArrangedSubview(state)
-        body.addArrangedSubview(web)
-        web.heightAnchor.constraint(equalTo:scroll.frameLayoutGuide.heightAnchor, multiplier:0.72).isActive = true
+        body.addArrangedSubview(reader)
+        let readingHeight = reader.heightAnchor.constraint(equalTo: view.safeAreaLayoutGuide.heightAnchor, multiplier: 0.72)
+        readingHeight.priority = UILayoutPriority(999)
+        readingHeight.isActive = true
         body.addArrangedSubview(Print.control("Reload") { [weak self] in self?.refresh() })
         refresh()
     }
+
+    private func discardDocument() {
+        phase = .idle
+        web?.navigationDelegate = nil
+        web?.stopLoading()
+        web?.removeFromSuperview()
+        web = nil
+        reader.isHidden = true
+    }
+
     private func refresh() {
+        discardDocument()
+        guard let request = Self.onlineRequest(for: address) else { unavailable(); return }
+        title = Self.document(for: address)?.title
+        heading.text = title
         state.text = "Loading…"
         state.isHidden = false
-        web.load(URLRequest(url:address))
+        // A fresh store per document also isolates subresources and WebKit history.
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let next = WKWebView(frame: .zero, configuration: configuration)
+        next.allowsLinkPreview = false
+        next.allowsBackForwardNavigationGestures = false
+        next.navigationDelegate = self
+        web = next
+        reader.addArrangedSubview(next)
+        reader.isHidden = false
+        reader.alpha = 0
+        phase = .requesting
+        if next.load(request) == nil { unavailable() }
     }
     private func unavailable() {
-        state.text = "Page unavailable. Check your connection and tap Reload."
+        discardDocument()
+        state.text = "Page unavailable. Check your connection and tap Reload. For help, email \(Self.support)."
         state.isHidden = false
     }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard webView === web else { return }
+        unavailable()
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard webView === web, phase == .rendering else { return }
+        phase = .reading
         state.isHidden = true
+        reader.alpha = 1
     }
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
                  decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
-        guard response.isForMainFrame else { decisionHandler(.cancel); return }
-        guard let http = response.response as? HTTPURLResponse, (200...299).contains(http.statusCode),
-              http.url?.scheme == "https", http.url?.host == address.host else {
-            unavailable()
+        guard webView === web, response.isForMainFrame else { decisionHandler(.cancel); return }
+        guard phase == .requesting, let http = response.response as? HTTPURLResponse, http.statusCode == 200,
+              http.mimeType == "text/html", let destination = Self.document(for: http.url),
+              destination == Self.document(for: address) else {
             decisionHandler(.cancel)
+            unavailable()
             return
         }
+        phase = .rendering
         decisionHandler(.allow)
     }
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard webView === web else { decisionHandler(.cancel); return }
         let url = navigationAction.request.url
         if let url, navigationAction.navigationType == .linkActivated, navigationAction.sourceFrame.isMainFrame,
            url.absoluteString == "https://reportaproblem.apple.com/" {
@@ -499,12 +642,30 @@ final class SitePage: WalkPage, WKNavigationDelegate {
             }
             return
         }
-        decisionHandler(url?.scheme == "https" && url?.host == address.host ? .allow : .cancel)
+        guard navigationAction.targetFrame?.isMainFrame == true, let url,
+              let destination = Self.document(for: url), navigationAction.request.httpMethod == "GET" else {
+            decisionHandler(.cancel)
+            if navigationAction.targetFrame?.isMainFrame == true { unavailable() }
+            return
+        }
+        switch navigationAction.navigationType {
+        case .linkActivated, .reload, .backForward:
+            // Route document links through the same online-only request as the first open.
+            decisionHandler(.cancel)
+            address = url
+            refresh()
+        case .other where phase == .requesting && destination == Self.document(for: address):
+            decisionHandler(.allow)
+        default:
+            decisionHandler(.cancel)
+            unavailable()
+        }
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        if (error as? URLError)?.code != .cancelled { unavailable() }
+        // Handing off a mail or refund link must not clear the page already being read.
+        if webView === web, phase != .reading { unavailable() }
     }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        if (error as? URLError)?.code != .cancelled { unavailable() }
+        if webView === web, phase != .reading { unavailable() }
     }
 }

@@ -196,13 +196,16 @@ enum Print {
         return col
     }
 
-    static func art(_ image: UIImage?, ratio: CGFloat, label: String? = nil, fit: Bool = false) -> UIImageView {
+    static func art(_ image: UIImage?, ratio: CGFloat, label: String? = nil, fit: Bool = false,
+                    aspectPriority: UILayoutPriority = .required) -> UIImageView {
         let view = UIImageView(image: image)
         view.contentMode = fit ? .scaleAspectFit : .scaleAspectFill
         view.clipsToBounds = true
         view.isAccessibilityElement = label != nil
         view.accessibilityLabel = label
-        view.heightAnchor.constraint(equalTo: view.widthAnchor, multiplier: ratio).isActive = true
+        let aspect = view.heightAnchor.constraint(equalTo: view.widthAnchor, multiplier: ratio)
+        aspect.priority = aspectPriority
+        aspect.isActive = true
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         return view

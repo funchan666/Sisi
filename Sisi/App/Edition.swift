@@ -98,8 +98,8 @@ extension Print {
         return block
     }
 
-    static func panorama(_ name: String) -> UIImageView {
-        art(UIImage(named: name), ratio: 332.0 / 760.0)
+    static func panorama(_ name: String, fullWidth: Bool = false) -> UIImageView {
+        art(UIImage(named: name), ratio: 332.0 / 760.0, aspectPriority: fullWidth ? .defaultHigh : .required)
     }
 
     static func spot(_ asset: String, width: CGFloat) -> UIImageView {

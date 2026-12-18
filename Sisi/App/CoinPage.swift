@@ -56,7 +56,7 @@ final class CoinMeter: UIView {
         } else if wallet.needsDelivery {
             caption.text = "Purchase awaiting verification"
         } else if wallet.hasApprovalRequest {
-            caption.text = "Approval requested · Check purchases"
+            caption.text = "Unconfirmed purchase · Check purchases"
         } else if wallet.balance == nil {
             caption.text = "Checking balance…"
         } else {
@@ -116,6 +116,13 @@ final class CoinPage: WalkPage {
         safety.layer.cornerCurve = .continuous
         safety.layer.cornerRadius = 16
         body.addArrangedSubview(safety)
+        body.addArrangedSubview(adaptive([
+            Print.control("Coin activity") { [weak self] in self?.push(CoinHistoryPage()) },
+            Print.control("Purchase help") { [weak self] in
+                self?.notice("Missing coins?", "Check purchases first. If your balance still looks wrong, email " + SitePage.support + " with the transaction number and date. Never share payment details.",
+                             confirm: "Copy support email") { UIPasteboard.general.string = SitePage.support }
+            }
+        ], minimum: 142))
         body.addArrangedSubview(Print.column([
             Print.display("Color lab costs", size: 24),
             Print.text("Pay once per edition on a finished card. Reopen it free in My book.", size: 16)
@@ -135,12 +142,10 @@ final class CoinPage: WalkPage {
                 self.navigationController?.popToViewController(book, animated: true)
             } else { self.push(BookPage()) }
         })
-        if let base = SitePage.base {
-            body.addArrangedSubview(adaptive([
-                Print.link("Terms") { [weak self] in self?.push(SitePage("Terms", base.appending(path: "terms/"))) },
-                Print.link("Privacy Policy") { [weak self] in self?.push(SitePage("Privacy Policy", base.appending(path: "privacy/"))) }
-            ]))
-        }
+        body.addArrangedSubview(adaptive([
+            siteLink("Terms", .terms),
+            siteLink("Privacy Policy", .privacy)
+        ]))
     }
 
     @objc private func updateShortfall() {
@@ -188,53 +193,62 @@ final class CoinPage: WalkPage {
             return
         }
         if wallet.awaitingApproval(for: pack) {
-            notice("Approval requested", "If Apple is still reviewing this pack, wait for the result. A new purchase is a separate charge. Continue only if the earlier request was declined or cancelled.",
-                   confirm: "Review a new purchase") { [weak self] in self?.review(pack, owner: owner) }
+            notice("Check your earlier request", "Wait if Apple is still reviewing this pack. Clear the reminder only if Apple declined or cancelled the request. This won’t start a purchase.",
+                   confirm: "Declined or cancelled") { [weak self] in
+                self?.performWork("Checking purchases…") { [weak self] in
+                    try await self?.wallet.clearDeclined(pack, owner: owner)
+                }
+            }
             return
         }
         review(pack, owner: owner)
     }
 
     // A pending transaction can arrive during either the lookup or the confirmation.
-    private func offerReturnIfFunded(previous: Int?) -> Bool {
+    private func offerReturnIfFunded() -> Bool {
         guard let edition = requestedEdition, let balance = wallet.balance, !wallet.offline,
-              balance >= edition.cost, (previous ?? 0) < edition.cost else { return false }
-        notice("Balance updated", "You already have enough for \(edition.name). No new payment was started.",
+              balance >= edition.cost else { return false }
+        notice("You have enough coins", "You already have enough for \(edition.name). No new payment was started.",
                confirm: "Back to Color lab") { [weak self] in self?.pop() }
         return true
     }
 
     private func review(_ pack: CoinPack, owner: UUID) {
+        guard !offerReturnIfFunded() else { return }
         performWork("Checking App Store price…") { [weak self] in
             guard let self else { return }
-            let previous = self.wallet.balance
-            let product = try await self.wallet.load(pack, for: owner)
+            let quote = try await self.wallet.load(pack, for: owner)
             guard self.cloud.user == owner, self.navigationController?.topViewController === self else { return }
-            guard !self.offerReturnIfFunded(previous: previous) else { return }
+            guard !self.offerReturnIfFunded() else { return }
+            let price = quote.product.displayPrice
             self.notice("\(pack.coins.formatted()) City Coins",
-                        "One-time purchase for \(product.displayPrice). Coins stay with this account. You can lose access if you sign out or switch phones.",
-                        confirm: "Buy for \(product.displayPrice)") { [weak self] in
-                guard let self, self.cloud.user == owner, !self.offerReturnIfFunded(previous: previous) else { return }
-                self.purchase(product, owner: owner, pack: pack)
+                        "One-time purchase for \(price). Your current balance is \(quote.balance.formatted()) coins. Signing out permanently ends access to these coins. You may also lose access if you switch phones.",
+                        confirm: "Buy for \(price)") { [weak self] in
+                guard let self, self.cloud.user == owner, !self.offerReturnIfFunded() else { return }
+                self.purchase(quote)
             }
         }
     }
 
-    private func purchase(_ product: Product, owner: UUID, pack: CoinPack) {
-        guard let scene = view.window?.windowScene, navigationController?.topViewController === self else { return }
+    private func purchase(_ quote: CityWallet.Quote) {
+        guard navigationController?.topViewController === self else { return }
         performWork("Confirming purchase…") { [weak self] in
             guard let self else { return }
-            let outcome = try await self.wallet.buy(product, for: owner, in: scene)
-            guard self.cloud.user == owner else { return }
+            let outcome = try await self.wallet.buy(quote) {
+                guard self.navigationController?.topViewController === self,
+                      self.presentedViewController == nil else { return nil }
+                return self.viewIfLoaded?.window?.windowScene
+            }
+            guard self.cloud.user == quote.owner else { return }
             switch outcome {
             case .credited:
                 let balance = self.wallet.balance
-                let message = "\(pack.coins.formatted()) coins arrived. Your balance is \(balance?.formatted() ?? "—")."
+                let message = "Your balance is \(balance?.formatted() ?? "—") coins."
                 if let edition = self.requestedEdition, let balance, balance >= edition.cost {
-                    self.notice("Coins added", message + " Confirm \(edition.name) in Color lab when you’re ready.",
+                    self.notice("Purchase confirmed", message + " Confirm \(edition.name) in Color lab when you’re ready.",
                                 confirm: "Back to Color lab") { [weak self] in self?.pop() }
                 } else {
-                    self.notice("Coins added", message)
+                    self.notice("Purchase confirmed", message)
                 }
             case .pending:
                 self.notice("Waiting for Apple", "Your coins will appear after approval and verification. Please don’t buy this pack again while you wait.")
@@ -254,9 +268,79 @@ final class CoinPage: WalkPage {
                     UIPasteboard.general.string = SitePage.support
                 }
             } else if self.wallet.hasApprovalRequest {
-                self.notice("Approval requested", "No new payment was confirmed. Check the request with Apple before buying this pack again.")
+                let amounts = CoinPack.all.filter { self.wallet.awaitingApproval(for: $0) }
+                    .map { $0.coins.formatted() + " coins" }.joined(separator: ", ")
+                self.notice("Unconfirmed purchase", "\(amounts)\nCheck your Apple purchase history before buying again. If Apple declined or cancelled a request, tap that pack to clear its reminder.")
             } else {
                 self.notice("Balance checked", "You have \(self.wallet.balance?.formatted() ?? "—") coins. Purchases awaiting Apple’s approval will appear after verification.")
+            }
+        }
+    }
+}
+
+final class CoinHistoryPage: WalkPage {
+    private let rows = Print.column([], gap: 10)
+    private let actions = Print.column([], gap: 6)
+    private var cursor: CoinEntry?
+    private var request: Task<Void, Never>?
+    private var environment: Bool?
+    override var stock: UIColor { .lemonPaper }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        header("Coin activity")
+        body.addArrangedSubview(CoinMeter())
+        body.addArrangedSubview(rows)
+        body.addArrangedSubview(actions)
+        NotificationCenter.default.addObserver(self, selector: #selector(reloadActivity),
+                                               name:CityWallet.changed, object:nil)
+        reloadActivity()
+    }
+
+    @objc private func reloadActivity() {
+        request?.cancel()
+        cursor = nil
+        environment = CityWallet.shared.sandbox
+        rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        fetch()
+    }
+
+    private func fetch() {
+        guard let owner = cloud.user, let environment else { return }
+        actions.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        actions.addArrangedSubview(Print.text("Loading activity…", size: 15))
+        request = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let page = try await cloud.coinHistory(sandbox:environment, before:cursor)
+                guard !Task.isCancelled, cloud.user == owner else { return }
+                actions.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                for entry in page {
+                    let value = (entry.delta > 0 ? "+" : "") + entry.delta.formatted()
+                    let title = Print.text("\(entry.label)  \(value)", size:17, weight:.bold, color:.ink)
+                    let date = Print.text(LetterTime.label(entry.created) ?? entry.created, size:14, color:.ink)
+                    var items: [UIView] = [title, date]
+                    if entry.ref.contains("apple:"), let number = entry.ref.split(separator:":").last {
+                        items.append(Print.control("Copy transaction number") { [weak self] in
+                            UIPasteboard.general.setItems([["public.utf8-plain-text": String(number)]],
+                                options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(300)])
+                            self?.notice("Number copied", "Paste it into your support email within five minutes.")
+                        })
+                    }
+                    let card = Print.inset(items, on:entry.delta < 0 ? .petal : .paper, gap:6)
+                    card.layer.cornerRadius = 14
+                    rows.addArrangedSubview(card)
+                }
+                if page.isEmpty && cursor == nil { actions.addArrangedSubview(Print.text("No activity yet.")) }
+                if let last = page.last { cursor = last }
+                if page.count == 30 {
+                    actions.addArrangedSubview(Print.control("Earlier activity") { [weak self] in self?.fetch() })
+                }
+            } catch {
+                guard !Task.isCancelled, cloud.user == owner else { return }
+                if !NetworkPolicy.transient(error) { rows.arrangedSubviews.forEach { $0.removeFromSuperview() }; cursor = nil }
+                actions.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                actions.addArrangedSubview(Print.control("Couldn’t load activity · Retry") { [weak self] in self?.fetch() })
             }
         }
     }
@@ -272,19 +356,19 @@ final class WelcomeCoinsPage: WalkPage {
     override func viewDidLoad() {
         super.viewDidLoad()
         body.spacing = 11
-        let city = Print.panorama("SunsetSteps")
-        city.layer.cornerRadius = 18
+        let city = Print.panorama("SunsetSteps", fullWidth: true)
         let cover = UIView()
         cover.addSubview(city)
         cover.addSubview(coin)
+        addCover(cover, showsBack: false, panorama: city)
         city.translatesAutoresizingMaskIntoConstraints = false
         coin.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             city.leadingAnchor.constraint(equalTo: cover.leadingAnchor),
             city.trailingAnchor.constraint(equalTo: cover.trailingAnchor),
             city.topAnchor.constraint(equalTo: cover.topAnchor),
-            coin.leadingAnchor.constraint(equalTo: cover.leadingAnchor),
-            coin.trailingAnchor.constraint(equalTo: cover.trailingAnchor),
+            coin.centerXAnchor.constraint(equalTo: body.centerXAnchor),
+            coin.widthAnchor.constraint(equalTo: body.widthAnchor),
             coin.centerYAnchor.constraint(equalTo: city.bottomAnchor),
             coin.bottomAnchor.constraint(equalTo: cover.bottomAnchor)
         ])
@@ -292,7 +376,6 @@ final class WelcomeCoinsPage: WalkPage {
         let amount = Print.display("+360 City Coins", size: 37, color: .lemonade)
         let detail = Print.text("Find today’s color in three photos. Make a card and share it with the city when you’re ready.", size: 18, weight: .medium, color: .paper)
         let guide = Print.text("Your coins are in Me. Try both Color lab editions on one finished card. Walks and chats are free.", size: 15, color: .paper)
-        body.addArrangedSubview(cover)
         for label in [title, amount, detail, guide] {
             label.textAlignment = .center
             body.addArrangedSubview(label)

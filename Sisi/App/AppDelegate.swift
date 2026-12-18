@@ -1,7 +1,19 @@
 import UIKit
+import MetricKit
 
 @main
-final class AppDelegate: UIResponder, UIApplicationDelegate {}
+final class AppDelegate: UIResponder, UIApplicationDelegate, MXMetricManagerSubscriber {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        MXMetricManager.shared.add(self)
+        return true
+    }
+
+    nonisolated func didReceive(_ payloads: [MXDiagnosticPayload]) {
+        // Never upload crash logs or stack frames. Count one failure category per batch.
+        guard payloads.contains(where: { $0.crashDiagnostics?.isEmpty == false }) else { return }
+        Task { @MainActor in Cloud.shared.report("crash") }
+    }
+}
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -18,6 +30,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        if let page = (window?.rootViewController as? WalkNavigation)?.topViewController as? ErasurePage {
+            page.resumeRemoval()
+            return
+        }
+        Cloud.shared.flushReports()
         CityWallet.shared.resume()
         (window?.rootViewController as? WalkNavigation)?.updateDay()
     }
@@ -75,6 +92,7 @@ final class WalkNavigation: UINavigationController, UIGestureRecognizerDelegate 
     }
 
     static func startPage() -> UIViewController {
+        if Cloud.shared.deletingAccount { return ErasurePage() }
         if Cloud.shared.user != nil { return HomeSection.city.page() }
         return AccountPage()
     }

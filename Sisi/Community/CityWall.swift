@@ -171,19 +171,24 @@ class MemberPage: MediaPage {
         }
     }
 
-    func report(_ kind: String, id: UUID) {
+    func report(_ kind: String, id: UUID, author: UUID? = nil) {
+        guard let owner = cloud.user else { return }
         let page = WalkPage()
         page.loadViewIfNeeded()
-        page.body.addArrangedSubview(Print.text("Report \(kind)", size:28, weight:.black))
-        for reason in ["Privacy or location", "Harassment", "Stolen work", "Spam", "Unsafe content"] {
+        page.body.addArrangedSubview(Print.display("Report \(kind)", size: 27))
+        page.body.addArrangedSubview(Print.text("Choose the main reason. You can review your report before sending.", size: 16))
+        for reason in ["Privacy or location", "Harassment or threats", "Hate or discrimination",
+                       "Child safety", "Sexual content", "Impersonation", "Stolen work", "Spam", "Other unsafe content"] {
             page.body.addArrangedSubview(Print.control(reason) { [weak self, weak page] in
                 page?.dismiss(animated:true) {
+                    guard let self, self.cloud.user == owner else { return }
                     let effect = kind == "profile" ?
                         "You’ll no longer see each other’s profiles or be able to message each other. Unblocking won’t undo this report." :
                         "This \(kind) will be hidden from you and sent for review."
-                    self?.notice("Send report?", reason + ". " + effect, confirm: "Send report") { [weak self] in
-                        self?.change("report", ["kind": kind, "id": id.uuidString, "reason": reason]) { [weak self] in
-                            self?.returnAfterModeration("Report sent", "Thank you. Your report has been submitted for review.")
+                    self.notice("Send report?", reason + ". " + effect, confirm: "Send report") { [weak self] in
+                        guard let self, self.cloud.user == owner else { return }
+                        self.change("report", ["kind": kind, "id": id.uuidString, "reason": reason]) { [weak self] in
+                            self?.returnAfterModeration("Report sent", "Your report has been sent for review.", offerBlock: author)
                         }
                     }
                 }
@@ -201,19 +206,35 @@ class MemberPage: MediaPage {
         }
     }
 
-    private func returnAfterModeration(_ title: String, _ message: String) {
+    private func returnAfterModeration(_ title: String, _ message: String, offerBlock: UUID? = nil) {
         guard let nav = navigationController, nav.topViewController === self,
-              let root = nav.viewControllers.first as? WalkPage else { return }
+              let root = nav.viewControllers.first as? WalkPage, let owner = cloud.user else { return }
+        let showReceipt = { [weak root] in
+            guard let root, root.cloud.user == owner else { return }
+            guard let author = offerBlock, author != owner else {
+                root.notice(title, message)
+                return
+            }
+            let details = " You can also block this person. You’ll stop following each other, and their posts and chats will be hidden. You can unblock them in Me."
+            root.notice(title, message + details, confirm: "Block this person", dismissTitle: "Done") { [weak root] in
+                root?.performWork("Blocking…") { [weak root] in
+                    guard let root, root.cloud.user == owner else { return }
+                    try await root.cloud.apply("block", ["id": author.uuidString])
+                    (root as? MemberPage)?.refresh()
+                    root.notice("Blocked", "You can manage blocked people in Me under Privacy & safety.")
+                }
+            }
+        }
         if root === self {
             refresh()
-            notice(title, message)
+            showReceipt()
         } else {
             nav.popToRootViewController(animated: !UIAccessibility.isReduceMotionEnabled)
             if let transition = nav.transitionCoordinator {
-                transition.animate(alongsideTransition: nil) { [weak root] context in
-                    if !context.isCancelled { root?.notice(title, message) }
+                transition.animate(alongsideTransition: nil) { context in
+                    if !context.isCancelled { showReceipt() }
                 }
-            } else { root.notice(title, message) }
+            } else { showReceipt() }
         }
     }
 
@@ -352,7 +373,7 @@ class MemberPage: MediaPage {
             }
         } else {
             option("View profile") { [weak self] in self?.push(ProfilePage(post.author)) }
-            option("Report post") { [weak self] in self?.report("post", id: post.id) }
+            option("Report post") { [weak self] in self?.report("post", id: post.id, author: post.author) }
             option("Block photographer", ink: .removalInk) { [weak self] in self?.block(post.author) }
         }
         option("Cancel") {}
@@ -395,6 +416,9 @@ final class WallPage: MemberPage {
     private var shown = Set<UUID>()
     private var resumeOffset: CGFloat?
     private var loadedPages = 0
+    private var loadedCards: [WallCard] = []
+    private var lastScope: String?
+    private var previousCards: [WallCard] = []
     private var resumePages = 1
 
     private var welcomeRequest: Task<Void, Never>?
@@ -524,6 +548,10 @@ final class WallPage: MemberPage {
         clear()
         guard cloud.user != nil else { return }
         day = ColorQuest.today().day
+        let scope = "\(book.owner):\(day):\(feed.rawValue):\(likedOnly):\(cloud.visibilityRevision)"
+        previousCards = lastScope == scope ? loadedCards : []
+        lastScope = scope
+        loadedCards = []
         if likedOnly { header("Liked walks") }
         else { socialHeader() }
         cursor = nil
@@ -586,9 +614,11 @@ final class WallPage: MemberPage {
                 for _ in 0..<pages {
                     let page = try await fetchPage()
                     try Task.checkCancellation()
+                    previousCards.removeAll()
                     loadedPages += 1
                     if page.isEmpty && shown.isEmpty { emptyFeed() }
                     for post in page where shown.insert(post.id).inserted {
+                        loadedCards.append(post)
                         let entry = card(post)
                         body.addArrangedSubview(entry)
                         body.setCustomSpacing(24, after: entry)
@@ -606,7 +636,20 @@ final class WallPage: MemberPage {
                 if more { moreButton("More walks") }
             } catch {
                 guard !Task.isCancelled else { return }
-                moreButton("Couldn’t load walks · Retry")
+                if NetworkPolicy.transient(error), !previousCards.isEmpty, loadedCards.isEmpty {
+                    loadedCards = previousCards
+                    body.addArrangedSubview(Print.text("Showing earlier walks. Reconnect to refresh.", size:15))
+                    body.addArrangedSubview(Print.control("Retry") { [weak self] in self?.refresh() })
+                    for item in loadedCards { body.addArrangedSubview(card(item)) }
+                } else if !NetworkPolicy.transient(error) {
+                    previousCards.removeAll()
+                    loadedCards.removeAll()
+                    clear()
+                    if likedOnly { header("Liked walks") } else { socialHeader() }
+                    body.addArrangedSubview(Print.control("Couldn’t load walks · Retry") { [weak self] in self?.refresh() })
+                } else {
+                    moreButton("Couldn’t load walks · Retry")
+                }
             }
         }
     }
@@ -687,8 +730,8 @@ final class DiscussionPage: MemberPage {
             guard self.cloud.user == owner else { return }
             do {
                 try await self.cloud.apply("comment", ["id": self.id.uuidString, "key": operation.uuidString, "text": text])
-            } catch let error as URLError {
-                guard self.cloud.user == owner, !Task.isCancelled, error.code != .cancelled else { return }
+            } catch let error where NetworkPolicy.transient(error) {
+                guard self.cloud.user == owner, !Task.isCancelled else { return }
                 guard let comments: [WallLine] = try? await self.cloud.rpc("comments", ["id": self.id.uuidString]),
                       comments.contains(where: { $0.id == operation && $0.author == owner && $0.body == text }) else {
                     throw ServiceError("Couldn’t confirm your comment. Retry without changing the text to avoid a second copy.")
@@ -767,7 +810,7 @@ final class DiscussionPage: MemberPage {
                         ]))
                     } else {
                         let report = Print.control("Report comment", ink: .ink) { [weak self] in
-                            self?.report("comment", id: line.id)
+                            self?.report("comment", id: line.id, author: line.author)
                         }
                         comment.addArrangedSubview(Print.trailing(report))
                     }
@@ -776,9 +819,7 @@ final class DiscussionPage: MemberPage {
                 if showComments {
                     showComments = false
                     view.layoutIfNeeded()
-                    let y = heading.convert(heading.bounds, to: scroll).minY
-                    let bottom = scroll.contentSize.height - scroll.bounds.height
-                    scroll.setContentOffset(CGPoint(x: 0, y: max(0, min(y - 12, bottom))), animated: false)
+                    scrollToHeading(heading, animated: false)
                     UIAccessibility.post(notification: .layoutChanged, argument: heading)
                 }
             } catch is CancellationError { }
