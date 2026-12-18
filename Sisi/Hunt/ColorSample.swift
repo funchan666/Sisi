@@ -39,7 +39,6 @@ struct ColorSample {
         }.value
     }
 
-    // Coordinates are relative to the visible upright photograph, top left first.
     func sample(at p: CGPoint) -> Shade? {
         let bounds = source.extent
         let x = min(bounds.width - 1, floor(p.x * bounds.width))
@@ -81,7 +80,6 @@ struct ColorSample {
 }
 
 extension ColorSample {
-    // Work on a small, color-managed sample. Return real sampled colors closest to each cluster.
     func palette() async throws -> [Shade] {
         try await Task.detached(priority: .userInitiated) {
             let side = 48

@@ -8,7 +8,6 @@ class WalkPage: UIViewController {
     let cloud = Cloud.shared
     var dark = false
     var stock: UIColor { .sheet }
-    // Art can reach either physical edge. Controls use the narrower body column.
     let artwork = UILayoutGuide()
     private var artworkLeft: NSLayoutConstraint!
     private var artworkRight: NSLayoutConstraint!
@@ -67,12 +66,10 @@ class WalkPage: UIViewController {
         centered = body.centerXAnchor.constraint(equalTo: safe.centerXAnchor)
         top = body.topAnchor.constraint(equalTo: content.topAnchor)
         bottom = body.bottomAnchor.constraint(equalTo: content.bottomAnchor)
-        // Scroll to both edges. Apply clearance to the first and last controls.
         scrollStart = scroll.topAnchor.constraint(equalTo: view.topAnchor)
         view.keyboardLayoutGuide.usesBottomSafeArea = false
         scrollEnd = scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         let wide = body.widthAnchor.constraint(equalTo: frame.widthAnchor)
-        // Pin the readable column before sizing multi-line labels and artwork.
         wide.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             artworkLeft, artworkRight,
@@ -115,8 +112,6 @@ class WalkPage: UIViewController {
         ])
     }
 
-    // The tab strip floats over the page. Chat keeps a separate message viewport
-    // between its header and composer so visibility still means read.
     func installFooter(_ strip: UIView) {
         precondition(footer == nil)
         footer = strip
@@ -162,7 +157,6 @@ class WalkPage: UIViewController {
             control.largeContentImage = image.image
             return control
         }
-        // Artwork is drawn in navy ink. Keep a light paper backing in every section.
         let dock = Print.inset([Print.row(items, gap: 1)], on: .paper, pad: 4)
         dock.layer.cornerCurve = .continuous
         dock.layer.cornerRadius = 18
@@ -202,8 +196,6 @@ class WalkPage: UIViewController {
         scroll.setContentOffset(CGPoint(x: 0, y: max(0, min(limit, y))), animated: animated)
     }
 
-    // Noninteractive contrast behind the system text and tab strip. Do not tint
-    // the image itself or the pixels used by the color picker.
     private func updateEdgeContrast() {
         let base = (view.backgroundColor ?? stock).resolvedColor(with: traitCollection)
         let height = pinnedStart == nil ? view.safeAreaInsets.top : 0
@@ -253,7 +245,6 @@ class WalkPage: UIViewController {
                         if right > left { bounds.origin.x = f.maxX }
                     }
                 } else {
-                    // Keep a continuous scroll axis with room to scroll controls clear of the fold.
                     foot = max(foot, f.height + 48)
                     if f.minY < y + 56, f.maxY > y { y = f.maxY }
                 }
@@ -268,7 +259,6 @@ class WalkPage: UIViewController {
         start.constant = bounds.minX - safe.minX + padding
         end.constant = bounds.maxX - safe.maxX - padding
         centered.constant = bounds.midX - safe.midX
-        // Extend past a cutout at the outer edge, but not across an active division.
         artworkLeft.constant = bounds.minX > safe.minX ? bounds.minX - view.bounds.minX : 0
         artworkRight.constant = bounds.maxX < safe.maxX ? bounds.maxX - view.bounds.maxX : 0
         pinnedStart?.constant = y - safe.minY
@@ -352,8 +342,6 @@ class WalkPage: UIViewController {
         body.addArrangedSubview(row)
     }
 
-    // The slot reserves the cover's height in the stack. Its wider sibling
-    // receives taps even outside the readable column, including on Play.
     func addCover(_ media: UIView, showsBack: Bool, panorama: UIImageView? = nil) {
         let slot = UIView()
         slot.isUserInteractionEnabled = false
@@ -375,7 +363,6 @@ class WalkPage: UIViewController {
             media.topAnchor.constraint(equalTo: cover.topAnchor),
             media.bottomAnchor.constraint(equalTo: cover.bottomAnchor)
         ])
-        // Short windows still need room for the first actions below a wide print.
         if let image = panorama ?? (media as? UIImageView) {
             let limit = image.heightAnchor.constraint(lessThanOrEqualTo: view.heightAnchor, multiplier: 0.58)
             limit.priority = UILayoutPriority(990)

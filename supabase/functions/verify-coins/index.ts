@@ -3,7 +3,6 @@ import { BasicConstraintsExtension, X509Certificate } from "npm:@peculiar/x509@1
 import { createClient } from "npm:@supabase/supabase-js@2"
 
 const bundle = "app.sisi.colorwalk"
-// SHA-256 of https://www.apple.com/certificateauthority/AppleRootCA-G3.cer
 const rootG3 = "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179"
 function decode(s: string) {
   return Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))

@@ -1,4 +1,3 @@
--- Enable after deploying walk-media, remove-account and sweep-media. New clients use signed online reads.
 begin;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('walks-recovery','walks-recovery',false,25000000,array['image/jpeg','video/mp4'])
@@ -7,7 +6,6 @@ do $$ begin
   if not exists(select from storage.buckets where id='walks-recovery' and not public)
     then raise exception 'archive must be private'; end if;
 end $$;
--- Service uploads have no Storage owner_id. Only the authenticated handler sets the account prefix.
 create policy "Only validated uploads" on storage.objects as restrictive for insert to authenticated,anon
 with check (bucket_id not in ('walks','walks-recovery','sisi-programs'));
 create policy "Signed reads only" on storage.objects as restrictive for select to authenticated,anon
@@ -30,7 +28,6 @@ begin
   execute src;
 end $patch$;
 
--- A bounded copy queue for approved and pending linked files only, never served to the app.
 create table sisi.archive_jobs(ticket uuid primary key default gen_random_uuid(),
   expires timestamptz not null default now()+interval '2 minutes');
 alter table sisi.archive_jobs enable row level security;
@@ -45,7 +42,6 @@ begin
     perform net.http_post(url:='https://pwkzbusigaucjgygybro.supabase.co/functions/v1/sweep-media',
       headers:=jsonb_build_object('x-sisi-archive',code),body:='{}'::jsonb,timeout_milliseconds:=50000);
   end if;
-  -- Cover a delete which races a copy, but preserve a recovery object when the original is missing.
   insert into media_cleanup(path)
     select b.name from storage.objects b where b.bucket_id='walks-recovery' and not referenced(b.name)
       and b.created_at<now()-interval '10 minutes' limit 100 on conflict do nothing;
@@ -75,7 +71,6 @@ begin
 end $$;
 revoke all on function public.sisi_client_signal(uuid,text) from public,anon,authenticated;
 grant execute on function public.sisi_client_signal(uuid,text) to service_role;
--- Monitor the total volume of signed grants separately from actual provider egress.
 create function sisi.budget_watch() returns void language plpgsql
 set search_path=pg_catalog,sisi,pg_temp as $$
 declare granted bigint; failed int;

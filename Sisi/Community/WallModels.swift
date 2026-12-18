@@ -21,8 +21,6 @@ struct WallLine: Decodable, Equatable {
     let created: String?
     var seen: Bool?
 }
-// Keep the existing two-field JSON representation, including the original
-// idempotency key when the same message is retried after a lost response.
 struct LetterDraft: Codable {
     let text: String
     let key: UUID
@@ -52,8 +50,6 @@ struct Conversation: Decodable, Equatable {
     let unread: Int
 }
 
-// PostgreSQL timestamps may include fractional seconds. Old responses
-// without a date can still be displayed without inventing a send time.
 enum LetterTime {
     static func label(_ raw: String?) -> String? {
         guard let raw else { return nil }

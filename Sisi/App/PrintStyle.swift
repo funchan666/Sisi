@@ -140,8 +140,6 @@ enum Print {
         return textButton(title, ink: ink, fill: nil, action: action)
     }
 
-    // Secondary actions share the same live title as plain links, including
-    // playback state, retry labels and counts updated after a server response.
     static func control(_ title: String, ink: UIColor = .printInk, fill: UIColor? = nil,
                         action: @escaping () -> Void) -> UIButton {
         textButton(title, ink: ink, fill: fill ?? ink.withAlphaComponent(0.11), action: action)
@@ -171,7 +169,6 @@ enum Print {
         return b
     }
 
-    // Let adaptive stacks own the column width without stretching a short action.
     static func trailing(_ action: UIButton) -> UIStackView {
         let slot = column([action], gap: 0)
         slot.alignment = .trailing

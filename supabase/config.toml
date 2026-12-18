@@ -10,17 +10,13 @@ enable_signup = true
 enable_confirmations = false
 
 [functions.remove-account]
-# Validate the user with Supabase Auth getUser(token) before looking up any paths.
 verify_jwt = false
 
 [functions.sweep-media]
-# Requires a database-issued, single-use task ticket, consumed via service_role.
 verify_jwt = false
 
 [functions.verify-coins]
-# Verify the bearer session through Auth and validate Apple's signed transaction in the handler.
 verify_jwt = false
 
 [functions.walk-media]
-# Bearer checked with Supabase Auth. Never accept a caller-specified owner.
 verify_jwt = false

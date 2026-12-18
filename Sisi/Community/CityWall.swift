@@ -41,8 +41,6 @@ private extension Cloud {
     }
 }
 
-// Open a walk at the tapped frame. Never reuse a previous frame while
-// requesting a different photograph, even if the user turns back quickly.
 private final class WalkPhotosPage: WalkPage {
     private let post: WallCard
     private var index: Int
@@ -238,8 +236,6 @@ class MemberPage: MediaPage {
         }
     }
 
-    // A walk is read left to right, then down the second column. The palette
-    // and the full-size viewer use exactly the same indices as this spread.
     private func photoSpread(_ post: WallCard, expanded: Bool) -> UIView {
         let frames = post.photos.enumerated().map { index, path -> UIView in
             let image = UIImageView()
@@ -281,7 +277,11 @@ class MemberPage: MediaPage {
         let place = post.city.isEmpty ? post.hue : post.city + " · " + post.hue
         let date = Print.text(place + " · " + post.day, size: 14, weight: .medium,
                               color: ink.withAlphaComponent(0.78))
-        let byline = PrintAction(Print.column([author, date], gap: 3), label: post.name, detail: date.text) {
+        let currentProfile = (self as? ProfilePage)?.id == post.author
+        let caption = Print.column([author, date], gap: 4)
+        if !currentProfile { caption.addArrangedSubview(Print.profileBadge()) }
+        let action = currentProfile ? "Back to profile" : "View profile"
+        let byline = PrintAction(caption, label: post.name, detail: action + ". " + (date.text ?? "")) {
             [weak self] in
             if let profile = self as? ProfilePage, profile.id == post.author {
                 profile.scroll.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
@@ -564,25 +564,28 @@ final class WallPage: MemberPage {
 
     private func emptyFeed() {
         if likedOnly {
-            body.addArrangedSubview(Print.sideBySide(Print.text("Tap Like on a walk to keep it here."), art: "Prints"))
-            body.addArrangedSubview(Print.control("Browse City wall") { [weak self] in
+            let browse = Print.control("Browse City wall", ink: .ink, fill: .petal) { [weak self] in
                 (self?.navigationController as? WalkNavigation)?.select(.city)
-            })
+            }
+            body.addArrangedSubview(emptyState("No liked walks yet",
+                "Tap Like on a walk to save it here for later.", art: "InstantPrint", action: browse))
             return
         }
         if feed == .following {
-            body.addArrangedSubview(Print.sideBySide(Print.text("No new walks here. Follow photographers to see what they find."), art: "Walker"))
-            body.addArrangedSubview(Print.control("Find photographers") { [weak self] in self?.push(PeoplePage(.find)) })
+            let find = Print.control("Find photographers", ink: .ink, fill: .cornflower) { [weak self] in
+                self?.push(PeoplePage(.find))
+            }
+            body.addArrangedSubview(emptyState("No walks here yet", "New walks from photographers you follow will appear here.",
+                                              art: "Walker", layout: .section, action: find))
             return
         }
         let walk = book.current()
-        let heading = feed == .today ? "No \(walk.quest.name) walks yet" : "The wall is open"
+        let heading = feed == .today ? "No \(walk.quest.name) walks yet" : "No walks to show yet"
         let prompt: String
         if book.failed { prompt = "Reopen My book to continue your walks." }
-        else if walk.complete { prompt = "Your card is ready. Choose what to share with the city." }
-        else { prompt = "Collect three photos in today’s color, then share your card here." }
-        let text = Print.column([Print.display(heading, size: 21), Print.text(prompt, size: 16)], gap: 5)
-        body.addArrangedSubview(Print.sideBySide(text, art: "Bird", width: 84, leading: true))
+        else if walk.complete { prompt = "Open today’s finished card to choose what you’d like to share." }
+        else { prompt = "Collect three photos in today’s color to make a card you can share." }
+        body.addArrangedSubview(emptyState(heading, prompt, art: "Bird", layout: .section))
         if feed == .latest {
             body.addArrangedSubview(Print.display("Explore a room", size: 23))
             body.addArrangedSubview(adaptive([stationTile(.blue), stationTile(.vinyl)], minimum: 133))
@@ -641,12 +644,14 @@ final class WallPage: MemberPage {
                     body.addArrangedSubview(Print.text("Showing earlier walks. Reconnect to refresh.", size:15))
                     body.addArrangedSubview(Print.control("Retry") { [weak self] in self?.refresh() })
                     for item in loadedCards { body.addArrangedSubview(card(item)) }
-                } else if !NetworkPolicy.transient(error) {
+                } else if !NetworkPolicy.transient(error) || loadedCards.isEmpty {
                     previousCards.removeAll()
                     loadedCards.removeAll()
                     clear()
                     if likedOnly { header("Liked walks") } else { socialHeader() }
-                    body.addArrangedSubview(Print.control("Couldn’t load walks · Retry") { [weak self] in self?.refresh() })
+                    let retry = Print.control("Try again", ink: .ink, fill: .cornflower) { [weak self] in self?.refresh() }
+                    body.addArrangedSubview(emptyState("Couldn’t load walks", "Check your connection and try again.",
+                        art: "FilmRoll", layout: likedOnly ? .page : .section, action: retry))
                 } else {
                     moreButton("Couldn’t load walks · Retry")
                 }
@@ -785,14 +790,18 @@ final class DiscussionPage: MemberPage {
                 body.addArrangedSubview(Print.column([entry, counter], gap: 4))
                 body.addArrangedSubview(publish)
                 if lines.isEmpty {
-                    body.addArrangedSubview(Print.text("No comments yet. Which detail caught your eye?", size: 16))
+                    body.addArrangedSubview(emptyState("Leave the first comment", "Which detail caught your eye?",
+                                                      art: "Mailbox", layout: .inline))
                 } else if lines.count == 100 {
                     body.addArrangedSubview(Print.text("Showing the latest 100 comments.", size: 15))
                 }
                 if editing { entry.becomeFirstResponder() }
                 for line in lines {
-                    let author = Print.link(line.name, ink: .ink) { [weak self] in self?.push(ProfilePage(line.author)) }
-                    author.contentHorizontalAlignment = .left
+                    let name = Print.text(line.name, size: 17, weight: .bold, color: .ink)
+                    let author = PrintAction(Print.column([name, Print.profileBadge()], gap: 4),
+                                             label: line.name, detail: "View profile") { [weak self] in
+                        self?.push(ProfilePage(line.author))
+                    }
                     let message = Print.text(line.body, color: .ink)
                     let comment = Print.inset([author, message], on: .paper, pad: 12, gap: 3)
                     comment.layer.cornerRadius = 15
@@ -827,8 +836,9 @@ final class DiscussionPage: MemberPage {
                 if !Task.isCancelled {
                     clear()
                     header("Discussion")
-                    body.addArrangedSubview(Print.text(error.localizedDescription))
-                    body.addArrangedSubview(Print.control("Retry") { [weak self] in self?.refresh() })
+                    let retry = Print.control("Try again", ink: .ink, fill: .lemonade) { [weak self] in self?.refresh() }
+                    body.addArrangedSubview(emptyState("Discussion unavailable", error.localizedDescription,
+                                                      art: "Mailbox", action: retry))
                 }
             }
         }

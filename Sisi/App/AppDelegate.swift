@@ -9,7 +9,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, MXMetricManagerSubs
     }
 
     nonisolated func didReceive(_ payloads: [MXDiagnosticPayload]) {
-        // Never upload crash logs or stack frames. Count one failure category per batch.
         guard payloads.contains(where: { $0.crashDiagnostics?.isEmpty == false }) else { return }
         Task { @MainActor in Cloud.shared.report("crash") }
     }
@@ -41,6 +40,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         guard !UIApplication.shared.connectedScenes.contains(where: { $0.activationState == .foregroundActive }) else { return }
+        Cloud.shared.discardProgramRequests()
         CityWallet.shared.stopWatching()
     }
 }

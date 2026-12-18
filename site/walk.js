@@ -1,4 +1,3 @@
-// Same local-calendar sequence as ColorQuest.
 const colors = [
   [
     "Tangerine",

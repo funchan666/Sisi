@@ -1,8 +1,6 @@
 import UIKit
 import StoreKit
 
-/// A balance label only subscribes while visible. The same account can have
-/// a meter in Me, a card and the coin shop without opening multiple sockets.
 final class CoinMeter: UIView {
     private let number: UILabel
     private let caption: UILabel
@@ -204,7 +202,6 @@ final class CoinPage: WalkPage {
         review(pack, owner: owner)
     }
 
-    // A pending transaction can arrive during either the lookup or the confirmation.
     private func offerReturnIfFunded() -> Bool {
         guard let edition = requestedEdition, let balance = wallet.balance, !wallet.offline,
               balance >= edition.cost else { return false }
@@ -331,7 +328,10 @@ final class CoinHistoryPage: WalkPage {
                     card.layer.cornerRadius = 14
                     rows.addArrangedSubview(card)
                 }
-                if page.isEmpty && cursor == nil { actions.addArrangedSubview(Print.text("No activity yet.")) }
+                if page.isEmpty && cursor == nil {
+                    actions.addArrangedSubview(emptyState("No activity yet",
+                        "Gifts, top-ups and Color lab unlocks will appear here.", art: "CityCoin"))
+                }
                 if let last = page.last { cursor = last }
                 if page.count == 30 {
                     actions.addArrangedSubview(Print.control("Earlier activity") { [weak self] in self?.fetch() })
@@ -340,7 +340,13 @@ final class CoinHistoryPage: WalkPage {
                 guard !Task.isCancelled, cloud.user == owner else { return }
                 if !NetworkPolicy.transient(error) { rows.arrangedSubviews.forEach { $0.removeFromSuperview() }; cursor = nil }
                 actions.arrangedSubviews.forEach { $0.removeFromSuperview() }
-                actions.addArrangedSubview(Print.control("Couldn’t load activity · Retry") { [weak self] in self?.fetch() })
+                if cursor == nil {
+                    let retry = Print.control("Try again", ink: .ink, fill: .lemonade) { [weak self] in self?.fetch() }
+                    actions.addArrangedSubview(emptyState("Activity unavailable",
+                        "Check your connection and try loading your coin history again.", art: "CityCoin", action: retry))
+                } else {
+                    actions.addArrangedSubview(Print.control("Couldn’t load earlier activity · Retry") { [weak self] in self?.fetch() })
+                }
             }
         }
     }

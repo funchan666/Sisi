@@ -5,7 +5,6 @@ final class AccountPage: WalkPage {
     var inboxAfterSignIn = false
     var invitationAfterSignIn: SocialInvite?
 
-    // The last strip of the street print is unprinted cream paper.
     private static let paper = Shade(rgb: 0xFDF2DF).color
     private static let navy = Shade(rgb: 0x102A47).color
     private static let buttonTitle = "Sign in with one tap"
@@ -59,8 +58,6 @@ final class AccountPage: WalkPage {
         let top = UIView()
         let middle = UIView()
         let bottom = UIView()
-        // Limit the measure of the sign-in area independently of the street
-        // illustration, which can fill a wider safe column.
         let controls = Print.column([actions], gap: 0)
         controls.alignment = .center
         let fillWidth = actions.widthAnchor.constraint(equalTo: controls.widthAnchor)
@@ -87,8 +84,6 @@ final class AccountPage: WalkPage {
     }
 
     private func placeStreet(in space: UIView) {
-        // The picture bleeds into the safe area. All text stays in WalkPage's
-        // safe column. On shorter screens crop only the open sky above the bird.
         let scene = UIImageView(image: UIImage(named: "WelcomeStreet"))
         scene.translatesAutoresizingMaskIntoConstraints = false
         scene.contentMode = .scaleAspectFill
@@ -163,8 +158,6 @@ final class AccountPage: WalkPage {
         let wrapper = Print.column([row], gap: 0)
         wrapper.alignment = .center
 
-        // PrintAction has no UIButton title. Give it the width of its custom
-        // caption so its 44 pt hit target never becomes the text layout width.
         let inset = side + caption.spacing
         let toggleWidth = toggle.widthAnchor.constraint(equalToConstant: inset + ceil(label.intrinsicContentSize.width))
         toggleWidth.priority = UILayoutPriority(999)
@@ -219,8 +212,6 @@ final class AccountPage: WalkPage {
         }
     }
 
-    // Keep an account transition on the initiating screen until the Keychain
-    // and the active book agree on the new owner.
     private func changeSession(_ change: @escaping @MainActor () async throws -> Void) async throws {
         let pop = navigationController?.interactivePopGestureRecognizer
         let restorePop = pop?.isEnabled == true
@@ -283,7 +274,6 @@ final class AccountPage: WalkPage {
                 profileSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
                 profileSlot.addArrangedSubview(button)
             } catch {
-                // The profile link and book remain available when the network is down.
             }
         }
     }
@@ -440,7 +430,6 @@ final class AccountPage: WalkPage {
     }
 }
 
-// Deletion is the only available flow once a confirmed request may have reached the server.
 final class ErasurePage: WalkPage {
     private let detail = Print.text("Checking your deletion request…", size: 17)
     private lazy var retry = Print.control("Retry deletion") { [weak self] in self?.resumeRemoval() }
@@ -576,7 +565,6 @@ final class SitePage: WalkPage, WKNavigationDelegate {
         heading.text = title
         state.text = "Loading…"
         state.isHidden = false
-        // A fresh store per document also isolates subresources and WebKit history.
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let next = WKWebView(frame: .zero, configuration: configuration)
@@ -650,7 +638,6 @@ final class SitePage: WalkPage, WKNavigationDelegate {
         }
         switch navigationAction.navigationType {
         case .linkActivated, .reload, .backForward:
-            // Route document links through the same online-only request as the first open.
             decisionHandler(.cancel)
             address = url
             refresh()
@@ -662,7 +649,6 @@ final class SitePage: WalkPage, WKNavigationDelegate {
         }
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        // Handing off a mail or refund link must not clear the page already being read.
         if webView === web, phase != .reading { unavailable() }
     }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

@@ -38,7 +38,6 @@ private struct Challenge {
     let target: Shade
 
     init(_ game: Game, seed: Shade, level: Int) {
-        // Shift toward the more distant endpoint so even white and black photos work.
         let lighter = seed.lab.x < 0.62
         let end = lighter ? 255 : 0
         func tone(_ amount: Double) -> Shade {
@@ -121,17 +120,29 @@ private final class ScoresPage: WalkPage {
         clear()
         header("My scores")
         guard let log = try? book.log() else {
-            body.addArrangedSubview(Print.text("Couldn’t open the scores for this book."))
+            let back = Print.control("Back to arcade", ink: .ink, fill: .lemonade) { [weak self] in self?.pop() }
+            body.addArrangedSubview(emptyState("Scores unavailable", "We couldn’t open your scores. You can still play.",
+                                              art: "Joystick", action: back))
             return
         }
         let plays = log.records.values.reduce(0) { $0 + $1.plays }
         let wins = log.records.values.reduce(0) { $0 + $1.perfect }
-        let text = plays == 0 ? "Your first score is one game away." : "\(wins) perfect games in \(plays) plays"
-        body.addArrangedSubview(Print.sideBySide(Print.display(text, size: 31), art: "Prize", width: 104))
+        if plays == 0 {
+            body.addArrangedSubview(emptyState("Set your first score",
+                "Choose a game below. Finish five rounds to record your best score.", art: "Prize", layout: .section))
+        } else {
+            let text = "\(wins) perfect games in \(plays) plays"
+            body.addArrangedSubview(Print.sideBySide(Print.display(text, size: 31), art: "Prize", width: 104))
+        }
         for game in Game.allCases {
-            let record = log.records[game.rawValue]
-            let stats = record.map { "\($0.plays) played   ·   \($0.perfect) perfect" } ?? "Play your first round"
-            let best = record.map { "\($0.best) / 5" } ?? "—"
+            guard let record = log.records[game.rawValue] else {
+                body.addArrangedSubview(Print.quickLink("Play " + game.name, art: game.art, on: game.tint) { [weak self] in
+                    self?.push(GamePage(game))
+                })
+                continue
+            }
+            let stats = "\(record.plays) played   ·   \(record.perfect) perfect"
+            let best = "\(record.best) / 5"
             let leading = Print.column([Print.display(game.name, size: 23, color: .ink),
                                         Print.text(stats, size: 15, color: .ink)], gap: 4)
             let number = Print.text(best, size: 22, weight: .heavy, color: .ink, mono: true)

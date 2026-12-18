@@ -45,8 +45,6 @@ enum CallTarget {
     }
 }
 
-/// Waiting is the last nonterminal state until a transport supplies a real answer.
-/// The controls hold join preferences and must not start capture or notify a peer.
 final class CallPage: MemberPage {
     private let target: CallTarget
     private let kind: CallKind

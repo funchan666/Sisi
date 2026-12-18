@@ -56,11 +56,13 @@ final class StudioPage: MediaPage {
             Print.shortcut("Photos", art: "Prints", on: .cornflower) { [weak self] in self?.library(photo: receive) }
         ]))
         body.addArrangedSubview(Print.text("Colors stay on this iPhone. Only the palette and its name are saved.", size: 15))
-        body.addArrangedSubview(Print.display("Saved palettes", size: 26))
         do {
             let sets = try book.log().palettes
             if sets.isEmpty {
-                body.addArrangedSubview(Print.text("Pick a photo above, or open a photo in My book and choose Extract palette."))
+                body.addArrangedSubview(emptyState("No saved palettes yet",
+                    "Choose a photo above or tap Extract palette on a photo in My book.", art: "SwatchFan", layout: .section))
+            } else {
+                body.addArrangedSubview(Print.display("Saved palettes", size: 26))
             }
             for item in sets.prefix(limit) {
                 let caption = Print.inset([Print.text(item.title, size: 19, weight: .bold, color: .ink)],
@@ -79,7 +81,9 @@ final class StudioPage: MediaPage {
                 })
             }
         } catch {
-            body.addArrangedSubview(Print.text("Couldn’t read your palettes. Saved files are unchanged."))
+            let retry = Print.control("Try again", ink: .ink, fill: .lilac) { [weak self] in self?.render() }
+            body.addArrangedSubview(emptyState("Palettes unavailable", "Your saved files are unchanged.",
+                                              art: "SwatchFan", layout: .section, action: retry))
         }
     }
 }

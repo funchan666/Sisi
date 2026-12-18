@@ -1,5 +1,3 @@
-// Supabase may return a session in the fragment. Keep credentials out of page history
-// and sign in only inside the app, never through the public site.
 (() => {
   const fragment = new URLSearchParams(location.hash.slice(1))
   const query = new URLSearchParams(location.search)

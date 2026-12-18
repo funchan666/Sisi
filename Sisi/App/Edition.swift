@@ -1,6 +1,5 @@
 import UIKit
 
-// Section papers change with the appearance. Real sample colors never do.
 extension UIColor {
     static let lemonade = Shade(rgb: 0xFFDB54).color
     static let spearmint = Shade(rgb: 0x91E3C2).color
@@ -24,7 +23,6 @@ extension UIColor {
     static let rosePaper = stock(0xFFE9F1, 0x301B29)
 }
 
-/// The ink and label move, while the full control remains a stable touch target.
 @MainActor
 final class PrintAction: UIButton {
     private let face: UIView
@@ -55,8 +53,6 @@ final class PrintAction: UIButton {
     }
     required init?(coder: NSCoder) { return nil }
 
-    // The pinned face supplies the content size. An empty UIButton title
-    // must not compete with its multiline label or the height of a photo.
     override var intrinsicContentSize: CGSize {
         CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric)
     }
@@ -120,7 +116,6 @@ extension Print {
         return line
     }
 
-    // Keep utility actions compact so real messages and photographs stay in view.
     static func quickLink(_ title: String, art name: String, on paper: UIColor, compact: Bool = false,
                           action: @escaping () -> Void) -> PrintAction {
         let titleLabel = text(title, size: compact ? 15 : 16, weight: .bold, color: .ink)
@@ -176,8 +171,83 @@ extension Print {
     }
 }
 
+private final class EmptyPrint: UIView {
+    var viewportHeight: NSLayoutConstraint?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        viewportHeight?.isActive = window != nil
+    }
+}
+
 extension WalkPage {
-    /// Used only for user-initiated changes inside the current page.
+    enum EmptyLayout {
+        case page, section, inline
+
+        var artHeight: CGFloat {
+            switch self {
+            case .page: return 168
+            case .section: return 90
+            case .inline: return 52
+            }
+        }
+    }
+
+    func emptyState(_ title: String, _ message: String, art: String,
+                    layout: EmptyLayout = .page, action: UIButton? = nil) -> UIView {
+        let full = layout == .page
+        let compact = layout == .inline
+        let heading = Print.display(title, size: full ? 27 : (compact ? 18 : 21), color: ink)
+        let note = Print.text(message, size: compact ? 15 : 16, color: ink.withAlphaComponent(0.8))
+        for label in [heading, note] {
+            label.textAlignment = .center
+            label.lineBreakStrategy = .pushOut
+        }
+        let copy = Print.column([heading, note], gap: compact ? 4 : 7)
+        let contents = Print.column([], gap: compact ? 8 : (full ? 18 : 12))
+        contents.alignment = .center
+        if let image = UIImage(named: art) {
+            let ratio = image.size.height / image.size.width
+            let illustration = Print.art(image, ratio: ratio, fit: true)
+            contents.addArrangedSubview(illustration)
+            let artHeight = ratio > 0.85 ? min(layout.artHeight, 120) : layout.artHeight
+            let height = illustration.heightAnchor.constraint(equalToConstant: artHeight)
+            height.priority = UILayoutPriority(760)
+            height.isActive = true
+            illustration.widthAnchor.constraint(lessThanOrEqualTo: contents.widthAnchor).isActive = true
+        }
+        contents.addArrangedSubview(copy)
+        copy.widthAnchor.constraint(equalTo: contents.widthAnchor).isActive = true
+        if let action {
+            contents.addArrangedSubview(action)
+            action.widthAnchor.constraint(lessThanOrEqualTo: contents.widthAnchor).isActive = true
+        }
+
+        let holder = EmptyPrint()
+        holder.addSubview(contents)
+        contents.translatesAutoresizingMaskIntoConstraints = false
+        let width = contents.widthAnchor.constraint(equalTo: holder.widthAnchor, constant: -16)
+        width.priority = UILayoutPriority(990)
+        let pad: CGFloat = compact ? 8 : 16
+        let natural = contents.topAnchor.constraint(equalTo: holder.topAnchor, constant: pad)
+        natural.priority = UILayoutPriority(1)
+        NSLayoutConstraint.activate([
+            contents.centerXAnchor.constraint(equalTo: holder.centerXAnchor),
+            contents.widthAnchor.constraint(lessThanOrEqualTo: holder.widthAnchor),
+            contents.widthAnchor.constraint(lessThanOrEqualToConstant: 320),
+            width, natural,
+            contents.centerYAnchor.constraint(equalTo: holder.centerYAnchor, constant: full ? -10 : 0),
+            contents.topAnchor.constraint(greaterThanOrEqualTo: holder.topAnchor, constant: pad),
+            contents.bottomAnchor.constraint(lessThanOrEqualTo: holder.bottomAnchor, constant: -pad)
+        ])
+        if full {
+            let fill = scroll.contentLayoutGuide.heightAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.heightAnchor)
+            fill.priority = UILayoutPriority(200)
+            holder.viewportHeight = fill
+        }
+        return holder
+    }
+
     func reveal(_ section: UIView) {
         guard !UIAccessibility.isReduceMotionEnabled, viewIfLoaded?.window != nil else { return }
         section.alpha = 0.55

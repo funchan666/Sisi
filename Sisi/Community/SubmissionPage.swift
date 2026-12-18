@@ -236,7 +236,6 @@ final class SubmissionPage: MediaPage {
         }
     }
 
-    // A lookup is read-only. A timeout must never lead directly to another upload.
     private func checkReceipt(owner: UUID, ifMissing message: String) async {
         guard cloud.user == owner, phase == .committing || phase == .unconfirmed else { return }
         phase = .checkingReceipt

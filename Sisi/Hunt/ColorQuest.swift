@@ -21,7 +21,6 @@ struct Shade: Codable, Equatable {
         return luminance >= 0.179 ? .black : .white
     }
 
-    // Compare in OKLab so differences in illumination don't dominate hue.
     var lab: SIMD3<Double> {
         let c = linear
         let l = cbrt(0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2])
@@ -102,14 +101,11 @@ struct Find: Codable, Identifiable {
 struct Walk: Codable, Identifiable {
     let id: UUID
     let quest: ColorQuest
-    // Absent in existing books. Only an explicit true distinguishes a free walk.
     private let free: Bool?
     var isFree: Bool { free == true }
     var finds: [Find] = []
     var city = ""
-    // A link to the most recent confirmed submission, never a cached review status.
     var lastPostID: UUID?
-    // Only the request identifier survives an interrupted acknowledgement.
     var pendingPostID: UUID?
     var complete: Bool { finds.count == 3 }
 

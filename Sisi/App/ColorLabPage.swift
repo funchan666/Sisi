@@ -154,8 +154,6 @@ private final class EditionPage: WalkPage {
         }
     }
 
-    // Each stop starts with the actual sampled hue. Alternate the saturation
-    // and lightness so even a monochrome source yields distinct targets.
     private func tint(_ find: Find, turns: CGFloat, saturation: CGFloat, light: CGFloat) -> Shade {
         var hue: CGFloat = 0
         var chroma: CGFloat = 0

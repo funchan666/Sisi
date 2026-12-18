@@ -29,16 +29,20 @@ final class CityIndexPage: WalkPage {
     private func render() {
         clear()
         header("City index")
+        if book.failed {
+            body.addArrangedSubview(bookUnavailable { [weak self] in self?.render() })
+            return
+        }
         let places = Place.list(in: book.walks)
+        if places.isEmpty {
+            let start = Print.control("Today’s walk", ink: .ink, fill: .lemonade) { [weak self] in self?.openToday() }
+            body.addArrangedSubview(emptyState("Your first city",
+                "Save a photo on a walk, then add a city name to the card in My book.", art: "Town", action: start))
+            return
+        }
         let intro = Print.column([Print.display("Where you walked", size: 31, design: .serif),
                                   Print.text("Grouped by the names you wrote on your cards.", size: 16)])
         body.addArrangedSubview(Print.sideBySide(intro, art: "Town"))
-        if places.isEmpty {
-            body.addArrangedSubview(Print.text("Save your first find, then add a city name in My book."))
-            body.addArrangedSubview(Print.button("Today’s walk", orange: true) { [weak self] in
-                self?.openToday()
-            })
-        }
         for place in places.prefix(limit) {
             let photos = place.walks.flatMap(\.finds)
             let samples = photos.prefix(3).map { find -> UIView in
@@ -91,6 +95,10 @@ final class PhotoRollPage: WalkPage {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        reloadPhotos()
+    }
+
+    private func reloadPhotos() {
         let id = items.indices.contains(position) ? items[position].find.id : nil
         items = book.walks.filter { city == nil || $0.city.lowercased() == city }
             .flatMap { walk in walk.finds.reversed().map { (walk: walk, find: $0) } }
@@ -113,8 +121,17 @@ final class PhotoRollPage: WalkPage {
 
     private func render() {
         plate.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if book.failed {
+            plate.addArrangedSubview(bookUnavailable { [weak self] in self?.reloadPhotos() })
+            return
+        }
         guard items.indices.contains(position) else {
-            plate.addArrangedSubview(Print.text("There are no photos in this collection.", color: .paper))
+            let back = Print.control(city == nil ? "Back to My book" : "Back to cities", ink: .ink, fill: .cornflower) { [weak self] in
+                self?.pop()
+            }
+            plate.addArrangedSubview(emptyState("No photos here",
+                city == nil ? "Photos you save on walks will appear here." : "This collection has no photos. Check the city names on your cards.",
+                art: "FilmRoll", action: back))
             return
         }
         let (walk, find) = items[position]

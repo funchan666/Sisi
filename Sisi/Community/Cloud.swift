@@ -9,7 +9,6 @@ struct ServiceError: LocalizedError {
 struct Session: Codable {
     struct Identity: Codable {
         let id: UUID
-        // Sessions stored before device sign-in was introduced only contain an ID.
         let is_anonymous: Bool?
     }
     let access_token, refresh_token: String
@@ -85,12 +84,18 @@ final class Cloud {
     var user: UUID? { deletingAccount ? nil : auth?.user.id }
     private var finishingRemoval = false
     private var lastSignupAttempt: Date?
-    private var transfers = [String: Task<Data, Error>]()
+    private struct Transfer {
+        let id = UUID()
+        let program: Bool
+        let task: Task<Data, Error>
+        var readers = 0
+    }
+    private var transfers = [String: Transfer]()
+    private var programLinks = [String: (url: URL, until: ContinuousClock.Instant)]()
     private var quotaUntil: [String:Date] = [:]
     private var lastReport: [String: Date] = [:]
     private var deferredReports = Set<String>()
 
-    // Only coarse categories are sent. Never send errors, credentials, URLs or user content.
     func report(_ topic: String) {
         guard !deletingAccount else { return }
         guard let owner = user else { deferredReports.insert(topic); return }
@@ -113,7 +118,13 @@ final class Cloud {
     var isDeviceAccount: Bool { auth?.user.is_anonymous == true }
     var configured: Bool { host.hasSuffix(".supabase.co") && !key.isEmpty && !key.contains("$(") }
     static let offline = "City wall is unavailable. You can still collect colors and keep your private book."
-    private var generation = UUID()
+    private var generation = UUID() {
+        didSet {
+            programLinks.removeAll()
+            for transfer in transfers.values { transfer.task.cancel() }
+            transfers.removeAll()
+        }
+    }
     private(set) var visibilityRevision = UUID()
 
     private func call(_ path: String, method: String = "POST", json: [String:Any]? = nil,
@@ -145,8 +156,6 @@ final class Cloud {
                 if let refreshing {
                     try await refreshing.value
                 } else {
-                    // Exactly one operation rotates and writes the refresh token. Waiters never
-                    // overwrite a later token, deletion marker or a different account.
                     let task = Task<Void, Error> {
                         let raw = try await self.call("auth/v1/token?grant_type=refresh_token",
                                                       json: ["refresh_token":old.refresh_token], login:true)
@@ -192,8 +201,6 @@ final class Cloud {
                 case "anonymous_provider_disabled", "signup_disabled":
                     throw ServiceError("Sign-in is unavailable right now. Please try again later.")
                 case "refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired":
-                    // Only an explicit rejection of this account's refresh token can unlock
-                    // the expired-session exit. Transport and wallet failures never do.
                     if path == "auth/v1/token?grant_type=refresh_token", let current = auth,
                        json?["refresh_token"] as? String == current.refresh_token {
                         sessionExpired = true
@@ -222,7 +229,6 @@ final class Cloud {
         guard !signingIn, auth == nil else { throw CancellationError() }
         signingIn = true
         defer { signingIn = false }
-        // A cold launch while locked must never replace an existing identity.
         let credentials: Session
         if let saved = try Vault.read() {
             credentials = saved
@@ -246,13 +252,11 @@ final class Cloud {
     func leave(deleting: Bool, expiredSession: Bool = false) async throws {
         guard var saved = auth else { return }
         if deleting {
-            // Avoid locking a user into the deletion screen when the session cannot be renewed.
             _ = try await call("auth/v1/user", method:"GET")
             guard let renewed = auth, renewed.user.id == saved.user.id, !CityWallet.shared.settling else {
                 throw ServiceError("Please retry after your account finishes syncing.")
             }
             saved = renewed
-            // Commit intent to Keychain before the first network write. A restart resumes the same receipt.
             saved.erasure = saved.erasure ?? UUID()
             try Vault.save(saved)
             auth = saved
@@ -271,8 +275,6 @@ final class Cloud {
         roomWrite = nil
         refreshing?.cancel()
         refreshing = nil
-        for task in transfers.values { task.cancel() }
-        transfers.removeAll()
         quotaUntil.removeAll()
         lastReport.removeAll()
         deferredReports.removeAll()
@@ -349,8 +351,6 @@ final class Cloud {
         return try JSONDecoder().decode(CoinSnapshot.self, from: data)
     }
 
-    // Postgres Changes only invalidates the view. The authenticated RPC always
-    // supplies the balance and unlocked cards together, including after a gap.
     func watchCoins(for owner: UUID, changed: @MainActor () async -> Void) async throws {
         guard let credentials = auth, owner == user, configured,
               let url = URL(string: "wss://\(host)/realtime/v1/websocket?apikey=\(key)&vsn=1.0.0"),
@@ -413,8 +413,6 @@ final class Cloud {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
-    // Old saves may arrive more than once. The server only imports missing keys,
-    // including when an older client still has a room the user already removed.
     func savedRooms(setting room: Station? = nil, saved: Bool = false) async throws -> Set<String> {
         let current = generation
         let previous = roomWrite
@@ -424,7 +422,6 @@ final class Cloud {
             try Task.checkCancellation()
             return try await syncRooms(room: nil, saved: false)
         }
-        // Going back to Saved before a write completes must not show the previous state.
         let version = UUID()
         roomVersion = version
         let write = Task { () throws -> Set<String> in
@@ -477,34 +474,92 @@ final class Cloud {
             if user == account { quotaUntil["upload"] = Self.nextMediaDay }
             throw MediaLimitError()
         } catch {
-            // Confirm an immutable retry by comparing the actual bytes, even after relaunch.
             guard user == account, !Task.isCancelled,
                   let existing = try? await photo(path), existing == data else { throw error }
         }
     }
 
+    func discardProgramRequests() {
+        programLinks.removeAll()
+        for (key, transfer) in transfers where transfer.program {
+            transfer.task.cancel()
+            transfers[key] = nil
+        }
+    }
+
+    private func downloadPhoto(_ url: URL) async throws -> (Data, HTTPURLResponse) {
+        try Task.checkCancellation()
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        let (data, response) = try await session.data(for: request)
+        try Task.checkCancellation()
+        guard let http = response as? HTTPURLResponse, http.url == url else {
+            throw ServiceError("Media unavailable. Please retry.")
+        }
+        return (data, http)
+    }
+
+    private func photoResponse(_ path: String, program: Bool) async throws -> (Data, HTTPURLResponse) {
+        if program {
+            if let end = quotaUntil["sisi-programs"], end > Date() { throw MediaLimitError() }
+            if let grant = programLinks[path], grant.until > .now {
+                let result = try await downloadPhoto(grant.url)
+                try Task.checkCancellation()
+                guard [400, 401, 403].contains(result.1.statusCode) else { return result }
+                programLinks[path] = nil
+            }
+        }
+        let start = ContinuousClock.now
+        let url = try await stream(path, program: program)
+        let result = try await downloadPhoto(url)
+        try Task.checkCancellation()
+        if program, result.1.statusCode == 200 {
+            programLinks = programLinks.filter { $0.value.until > .now }
+            programLinks[path] = (url, start.advanced(by: .seconds(45)))
+        }
+        return result
+    }
+
     func photo(_ path: String, program: Bool = false) async throws -> Data {
+        try Task.checkCancellation()
         guard let owner = user else { throw CancellationError() }
         let key = "\(owner):\(program):\(path)"
-        if let transfer = transfers[key] { return try await transfer.value }
+        if let transfer = transfers[key] { return try await read(transfer, key: key) }
         let transfer = Task {
-            let url = try await stream(path, program:program)
-            let request = URLRequest(url:url, cachePolicy:.reloadIgnoringLocalCacheData, timeoutInterval:20)
-            let (data, response) = try await session.data(for:request)
+            try Task.checkCancellation()
+            let (data, http) = try await photoResponse(path, program: program)
             try Task.checkCancellation()
             guard owner == user else { throw CancellationError() }
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.url == url,
-                  !data.isEmpty, data.count <= (program ? 2_097_152 : 25_000_000) else {
+            guard http.statusCode == 200, !data.isEmpty, data.count <= (program ? 2_097_152 : 25_000_000) else {
                 throw ServiceError("Media unavailable. Please retry.")
             }
             return data
         }
-        transfers[key] = transfer
-        defer { transfers[key] = nil }
-        do { return try await transfer.value }
+        let item = Transfer(program: program, task: transfer)
+        transfers[key] = item
+        defer { if transfers[key]?.id == item.id { transfers[key] = nil } }
+        do { return try await read(item, key: key) }
         catch {
-            if !Task.isCancelled, owner == user, !(error is MediaLimitError) { report("media") }
+            if !Task.isCancelled, !transfer.isCancelled, owner == user, !(error is MediaLimitError) { report("media") }
             throw error
+        }
+    }
+
+    private func read(_ transfer: Transfer, key: String) async throws -> Data {
+        guard transfer.program else { return try await transfer.task.value }
+        transfers[key]?.readers += 1
+        return try await withTaskCancellationHandler {
+            let bytes = try await transfer.task.value
+            try Task.checkCancellation()
+            return bytes
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                guard let self, self.transfers[key]?.id == transfer.id else { return }
+                self.transfers[key]?.readers -= 1
+                if self.transfers[key]?.readers == 0 {
+                    self.transfers[key] = nil
+                    transfer.task.cancel()
+                }
+            }
         }
     }
 

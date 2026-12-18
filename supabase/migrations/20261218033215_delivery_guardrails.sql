@@ -1,4 +1,3 @@
--- Sisi only. Existing identifiers, prices, wallets and user content stay in place.
 begin;
 create table sisi.erasure (
   member uuid primary key, receipt uuid unique not null, started timestamptz not null default now(),
@@ -40,7 +39,6 @@ set search_path=pg_catalog,sisi,pg_temp as $$
      and not exists(select from erasure e where e.member=auth.uid())
 $$;
 
--- Only a verified Auth principal may enqueue. A random receipt only reveals the phase.
 create function public.sisi_erase(mode text, code uuid, subject uuid default null) returns jsonb
 language plpgsql security definer set search_path=pg_catalog,sisi,pg_temp as $$
 declare job erasure;
@@ -50,7 +48,6 @@ begin
     if not exists(select from auth.users where id=subject) then raise exception 'missing_member'; end if;
     insert into erasure(member,receipt) values(subject,code)
       on conflict(member) do update set receipt=erasure.receipt returning * into job;
-    -- Atomic visibility cutoff. Cascades erase conversations, relationships and posts.
     delete from members where id=subject;
     delete from public.sisi_wallets where owner=subject;
     return jsonb_build_object('state','accepted','receipt',job.receipt);
@@ -99,7 +96,6 @@ end $$;
 revoke all on function sisi.retry_erasure() from public,anon,authenticated;
 select cron.schedule('sisi-retry-erasure','* * * * *','select sisi.retry_erasure()');
 
--- Serialize erasure against member creation. Retain the exact deployed wall/filter definitions.
 do $patch$
 declare f regprocedure; src text; old_src text;
 begin
@@ -132,7 +128,6 @@ begin
       src:=replace(src,$pattern$action in ('credit','refund')$pattern$,$pattern$action in ('credit','refund','reverse')$pattern$);
       src:=replace(src,$pattern$when 'credit','refund' then$pattern$,$pattern$when 'credit','refund','reverse' then$pattern$);
       src:=replace(src,$pattern$    if action='refund' then$pattern$,$fix$
-    -- A later signed reversal wins even if Apple retries the old refund or sale.
     if exists(select from coin_moves where ref='restore:'||k) then
       result:='duplicate';
     elsif action='reverse' then
@@ -172,7 +167,6 @@ $$;
 revoke all on function public.sisi_history(boolean,timestamptz,text) from public,anon;
 grant execute on function public.sisi_history(boolean,timestamptz,text) to authenticated;
 
--- Cursor is the immutable pair (created,id), unaffected by deletion of the boundary message.
 create function public.sisi_thread(peer uuid, known uuid[] default '{}', before_at timestamptz default null,
     before_id uuid default null, seen_ids uuid[] default null) returns jsonb
 language plpgsql security definer set search_path=pg_catalog,sisi,pg_temp as $$
@@ -206,7 +200,6 @@ end $$;
 revoke all on function public.sisi_thread(uuid,uuid[],timestamptz,uuid,uuid[]) from public,anon;
 grant execute on function public.sisi_thread(uuid,uuid[],timestamptz,uuid,uuid[]) to authenticated;
 
--- Limits count issued grants, including retries, even after the original is deleted.
 create function public.sisi_media(subject uuid, kind text, object_key text, amount bigint default 0)
 returns boolean language plpgsql security definer set search_path=pg_catalog,sisi,pg_temp as $$
 declare c bigint; ceiling bigint; max_count int; accepted bool; folder text;

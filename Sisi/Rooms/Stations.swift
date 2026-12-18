@@ -1,7 +1,5 @@
 import UIKit
 
-// Program photos belong to the rooms. Only Supabase members have a user ID,
-// a follow relationship or permission to receive a message.
 enum Station: String, CaseIterable {
     case blue = "blue-hour"
     case market = "market-light"
@@ -44,8 +42,6 @@ enum Station: String, CaseIterable {
         var silent = false
     }
 
-    // Credits and outbound destinations are part of the reviewed client.
-    // The remote directory supplies only revisioned media filenames.
     struct Credit {
         let label: String
         let url: String
@@ -216,6 +212,14 @@ enum Station: String, CaseIterable {
         case .rain: return "Voice · Night radio"
         }
     }
+    var summary: String {
+        switch self {
+        case .blue: return "Follow neon reflections and traffic trails through the city after dark."
+        case .market: return "Stroll past citrus stalls and buckets of fresh flowers."
+        case .vinyl: return "Unwind with acoustic guitar, soft vocals and lo-fi beats."
+        case .rain: return "Hear rain on the street and two voices reading the same poem."
+        }
+    }
     var topic: String {
         switch self {
         case .blue: return "What color does your street turn after sunset?"
@@ -235,8 +239,6 @@ enum Station: String, CaseIterable {
     var invitation: String { "Join me in \(name) · Sisi Rooms" }
 }
 
-// Room programs have fixed titles, credits and challenges. Only matching
-// media revisions are resolved by the public Storage directory.
 extension Station {
     var filmShelf: [Film] {
         let films = streetFilms
@@ -389,8 +391,6 @@ extension Station {
     }
 }
 
-// Invitations travel through the existing text thread. No media paths or
-// arbitrary deep links are interpreted from messages.
 enum SocialInvite {
     case room(Station, track: Station.Track? = nil)
     case color(Shade)
@@ -413,8 +413,6 @@ enum SocialInvite {
         }
     }
 
-    // The server and existing app versions expect the invitation at the very
-    // end of a letter. Keep the editable note separate until the wire boundary.
     func appending(to note: String) -> String {
         note.isEmpty ? invitation : note + "  " + invitation
     }
@@ -516,6 +514,13 @@ final class StationsPage: WalkPage {
         savedRequest?.cancel()
         clear()
         if homeSection == nil { header("Rooms") }
+        let intro = Print.text("Share city films, music and radio with friends.", size: 16, weight: .medium, color: .paper)
+        let people = Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in
+            guard let self else { return }
+            if self.cloud.user == nil { self.push(AccountPage()) }
+            else { self.push(PeoplePage(.find)) }
+        }
+        body.addArrangedSubview(adaptive([intro, Print.trailing(people)], minimum: 136))
         let choices = Section.allCases.map { section in
             Print.option(section.rawValue, selected: selected == section, darkAccent: .lemonade) { [weak self] in
                 guard let self, self.selected != section else { return }
@@ -542,7 +547,9 @@ final class StationsPage: WalkPage {
                     self.rooms(Station.allCases.filter { keys.contains($0.rawValue) })
                 } catch {
                     guard !Task.isCancelled, let self else { return }
-                    self.body.addArrangedSubview(Print.control("Retry saved rooms", ink: .paper) { [weak self] in self?.render() })
+                    let retry = Print.control("Try again", ink: .ink, fill: .lemonade) { [weak self] in self?.render() }
+                    self.body.addArrangedSubview(self.emptyState("Saved rooms unavailable",
+                        "Check your connection and try loading your saved rooms again.", art: "Headphones", action: retry))
                 }
             }
             return
@@ -559,7 +566,8 @@ final class StationsPage: WalkPage {
             count = "\(room.tracks.count) tracks"
         }
         let name = Print.display(room.name, size: featured ? 30 : 23, color: .paper, design: .serif)
-        let genre = Print.text(room.category, size: 14, weight: .bold, color: room.theme)
+        let genre = Print.text(room.category + " · " + count, size: 14, weight: .bold, color: room.theme)
+        let summary = Print.text(room.summary, size: featured ? 16 : 15, color: .paper.withAlphaComponent(0.9))
         let face: UIStackView
         if featured {
             let photo = ProgramCover(room.cover, tint: room.theme, focus: room == .blue ? 0.22 : 0.4)
@@ -568,13 +576,12 @@ final class StationsPage: WalkPage {
             photo.layer.cornerRadius = 18
             let copy = Print.column([genre, name], gap: 3)
             let caption = Print.sideBySide(copy, art: room.video ? "FilmRoll" : "Headphones", width: 50)
-            face = Print.column([photo, caption], gap: 12)
+            face = Print.column([photo, Print.column([caption, summary], gap: 6)], gap: 12)
         } else {
             let photo = ProgramPhoto(room.cover, tint: room.theme, ratio: 1, pixels: 420)
             photo.layer.cornerCurve = .continuous
             photo.layer.cornerRadius = 14
-            let meta = Print.text(count, size: 14, weight: .medium, color: .paper.withAlphaComponent(0.82))
-            let copy = Print.column([genre, name, meta], gap: 4)
+            let copy = Print.column([genre, name, summary], gap: 4)
             face = Print.row([photo, copy], gap: 15, equal: false)
             face.alignment = .center
             let width = photo.widthAnchor.constraint(equalToConstant: 84)
@@ -582,7 +589,7 @@ final class StationsPage: WalkPage {
             width.isActive = true
             photo.widthAnchor.constraint(lessThanOrEqualTo: face.widthAnchor, multiplier: 0.3).isActive = true
         }
-        let item = PrintAction(face, label: room.name, detail: room.category + ", " + count) { [weak self] in
+        let item = PrintAction(face, label: room.name, detail: room.category + ", " + count + ". " + room.summary) { [weak self] in
             self?.push(StationPage(room))
         }
         face.layer.cornerRadius = 0
@@ -591,9 +598,14 @@ final class StationsPage: WalkPage {
 
     private func rooms(_ list: [Station]) {
         if list.isEmpty {
-            let title = Print.display("Your shortlist", size: 25, color: .paper, design: .serif)
-            let hint = Print.text("Tap Save room in a session to keep it here.", size: 16, color: .paper)
-            body.addArrangedSubview(Print.sideBySide(Print.column([title, hint], gap: 6), art: "Headphones"))
+            let browse = Print.control("Browse all rooms", ink: .ink, fill: .lemonade) { [weak self] in
+                self?.selected = .all
+                self?.render()
+            }
+            let saved = selected == .saved
+            body.addArrangedSubview(emptyState(saved ? "No saved rooms yet" : "No rooms here yet",
+                saved ? "Open a room and tap Save room to keep it here." : "Browse all rooms to find something to watch or hear.",
+                art: "Headphones", action: browse))
         }
         for (index, room) in list.enumerated() {
             body.addArrangedSubview(program(room, featured: index == 0))

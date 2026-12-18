@@ -31,7 +31,6 @@ Deno.serve(async request => {
   const job = await erase("claim",ticket).catch(() => null)
   if (!job || !uuid.test(job.member)) return reply(403)
   try {
-    // The DB issues one ticket per attempt. No path or user ID comes from the HTTP body.
     for (const name of ["walks","walks-recovery"]) {
       const bucket = admin.storage.from(name)
       let remaining = 60

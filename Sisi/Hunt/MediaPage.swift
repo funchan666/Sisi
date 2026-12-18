@@ -30,7 +30,6 @@ enum MediaLimits {
               let width = fields[kCGImagePropertyPixelWidth] as? Int,
               let height = fields[kCGImagePropertyPixelHeight] as? Int,
               acceptsDimensions(width,height) else { return nil }
-        // PHPicker revokes the temporary file after this callback, so own the bounded bytes.
         return try? Data(contentsOf:url)
     }
 }
@@ -180,7 +179,6 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
     nonisolated private static func copyClip(_ url: URL) -> URL? {
         guard MediaLimits.allowsFile(url, maximum:200_000_000) else { return nil }
         let to = URL.temporaryDirectory.appending(path: UUID().uuidString).appendingPathExtension(url.pathExtension)
-        // The picker only keeps the URL alive during the callback. Link when supported to avoid a large copy.
         do { try FileManager.default.linkItem(at:url, to:to); return to }
         catch {
             do { try FileManager.default.copyItem(at:url, to:to); return to }

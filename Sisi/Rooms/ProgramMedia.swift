@@ -1,10 +1,14 @@
 import UIKit
 
-/// A room has a permanent identity. Its current pictures and recordings come
-/// from one private directory, separate from all signed member media.
 @MainActor
 enum ProgramMedia {
-    // Share only in-flight requests. Never read a prior directory or a bundled copy.
+    private static var coverHints = [
+        Station.blue.cover: "f2a461cb5a11",
+        Station.vinyl.cover: "cf4e58c81263",
+        Station.rain.cover: "8c708b469c45",
+        Station.market.cover: "b772ba8a692d"
+    ]
+
     static func url(for file: String) async throws -> URL {
         let key = try await revision(of: file)
         return try await Cloud.shared.stream(key, program: true)
@@ -15,7 +19,6 @@ enum ProgramMedia {
         guard data.count < 65536 else { throw URLError(.badServerResponse) }
         let entries = try JSONDecoder().decode([String: String].self, from: data)
         try Task.checkCancellation()
-        // Remote values can only select a revision of the requested filename.
         let name = file as NSString
         let prefix = name.deletingPathExtension + "-"
         let suffix = "." + name.pathExtension
@@ -26,9 +29,27 @@ enum ProgramMedia {
         return key
     }
 
+    private static func photoData(_ file: String) async throws -> Data {
+        try Task.checkCancellation()
+        let cloud = Cloud.shared
+        guard let owner = cloud.user else { throw CancellationError() }
+        let key: String
+        if let digest = coverHints[file] {
+            let hint = (file as NSString).deletingPathExtension + "-" + digest + ".jpg"
+            async let early = cloud.photo(hint, program: true)
+            key = try await revision(of: file)
+            guard cloud.user == owner else { throw CancellationError() }
+            if key == hint { return try await early }
+            coverHints[file] = nil
+        } else {
+            key = try await revision(of: file)
+        }
+        guard cloud.user == owner else { throw CancellationError() }
+        return try await cloud.photo(key, program: true)
+    }
+
     static func photo(_ file: String, pixels: CGFloat) async throws -> UIImage {
-        let key = try await revision(of: file)
-        let data = try await Cloud.shared.photo(key, program: true)
+        let data = try await photoData(file)
         try Task.checkCancellation()
         guard data.starts(with: [0xff, 0xd8]),
               let image = await UIImage(data: data)?.byPreparingThumbnail(ofSize: CGSize(width: pixels, height: pixels))
@@ -37,8 +58,6 @@ enum ProgramMedia {
     }
 }
 
-// Keep the subject of a portrait in frame when a room uses a wider cover.
-// Loading and retry UI always use the visible bounds of the cover.
 final class ProgramCover: UIView {
     private let photo: ProgramPhoto
     private let verticalFocus: CGFloat
@@ -70,7 +89,6 @@ final class ProgramPhoto: UIImageView {
         let file: String
         let pixels: CGFloat
     }
-    // Several invitations can show the same room in a single thread.
     private typealias Batch = (task: Task<Void, Never>, views: NSHashTable<ProgramPhoto>)
     private static var pending: [Request: Batch] = [:]
     private static let missing = NSHashTable<ProgramPhoto>.weakObjects()
@@ -86,8 +104,6 @@ final class ProgramPhoto: UIImageView {
         for row in retryRows.allObjects { row.update() }
     }
 
-    // Card images keep the tap target for opening a film or starting a walk.
-    // Offer one separate retry action only while that screen has missing art.
     private final class PhotoRetryRow: UIStackView {
         private let ink: UIColor
 
@@ -126,6 +142,7 @@ final class ProgramPhoto: UIImageView {
 
     private let request: Request
     private let message = Print.text("", size: 14, weight: .semibold, color: .ink)
+    private var loading = false
     private lazy var retry = Print.control("Reload photos", ink: .ink, fill: .paper) { [weak self] in
         guard let window = self?.window else { return }
         ProgramPhoto.retryVisible(in: window)
@@ -156,8 +173,6 @@ final class ProgramPhoto: UIImageView {
         ])
         isUserInteractionEnabled = label != nil
         if label != nil {
-            // Standalone photographs support retry. Card artwork leaves taps
-            // to its room or episode button, including while offline.
             retry.isHidden = true
             retry.translatesAutoresizingMaskIntoConstraints = false
             addSubview(retry)
@@ -171,6 +186,10 @@ final class ProgramPhoto: UIImageView {
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(reloadIfNeeded),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+        for name in [UIAccessibility.reduceMotionStatusDidChangeNotification,
+                     UIAccessibility.reduceTransparencyStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(updateLoading), name: name, object: nil)
+        }
     }
     required init?(coder: NSCoder) { return nil }
 
@@ -183,9 +202,9 @@ final class ProgramPhoto: UIImageView {
         }
     }
 
-    // Cached controllers and suspended scenes must fetch fresh images on
-    // return. Detach only this view if a sibling still needs the transfer.
     @objc private func discard() {
+        loading = false
+        updateLoading()
         image = nil
         Self.missing.remove(self)
         Self.updateRows()
@@ -206,7 +225,28 @@ final class ProgramPhoto: UIImageView {
         if window != nil, image == nil { reload() }
     }
 
+    @objc private func updateLoading() {
+        layer.removeAnimation(forKey: "programLoading")
+        guard loading else {
+            accessibilityValue = nil
+            return
+        }
+        let still = UIAccessibility.isReduceMotionEnabled || UIAccessibility.isReduceTransparencyEnabled
+        message.text = still ? "Loading…" : nil
+        accessibilityValue = "Loading photo"
+        guard !still else { return }
+        let pulse = CABasicAnimation(keyPath: "opacity")
+        pulse.fromValue = 1
+        pulse.toValue = 0.76
+        pulse.duration = 0.85
+        pulse.autoreverses = true
+        pulse.repeatCount = .infinity
+        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        layer.add(pulse, forKey: "programLoading")
+    }
+
     private func reload() {
+        guard !loading else { return }
         Self.missing.remove(self)
         Self.updateRows()
         if isUserInteractionEnabled {
@@ -215,7 +255,8 @@ final class ProgramPhoto: UIImageView {
         }
         image = nil
         (superview as? ProgramCover)?.setNeedsLayout()
-        message.text = "Loading…"
+        loading = true
+        updateLoading()
         if let batch = Self.pending[request] {
             batch.views.add(self)
             return
@@ -235,6 +276,8 @@ final class ProgramPhoto: UIImageView {
     }
 
     private func display(_ photo: UIImage?, limited: Bool = false) {
+        loading = false
+        updateLoading()
         image = photo
         (superview as? ProgramCover)?.setNeedsLayout()
         if photo == nil {

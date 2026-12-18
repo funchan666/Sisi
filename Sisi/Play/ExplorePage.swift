@@ -1,6 +1,5 @@
 import UIKit
 
-// Separate from the photograph index so an old book never needs a rewrite to play.
 struct InkSet: Codable, Identifiable {
     let id: UUID
     var title: String
@@ -95,8 +94,6 @@ final class ExplorePage: WalkPage {
         } else {
             body.addArrangedSubview(bingo)
         }
-        // The illustration and its color run to the edges. Keep the title clear
-        // of a side cutout and aligned with the other actions.
         if homeSection != nil {
             label.directionalLayoutMargins = .init(top: 16, leading: 0, bottom: 16, trailing: 0)
         }

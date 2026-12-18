@@ -1,6 +1,6 @@
 # Sisi · 城市寻色
 
-2026-12-17 更新。用户选定「城市寻色」，要求在当前项目开发新包，并指定消耗型金币内购。当前交付含英文 iPhone 客户端源码、原创美术、Supabase 后端与 Cloudflare Pages 站点。原仓库无可迁移的应用、账号、商品、媒体或签名配置。
+Sisi 包含英文 iPhone 客户端、原创美术、Supabase 后端和 Cloudflare Pages 站点。
 
 实机走查可参照[产品验收路线](PRODUCT_ACCEPTANCE.md)。清单中的预期结果尚待实际操作核实。
 
@@ -77,17 +77,19 @@ Films 每页最多 3 部，Colors 每页最多 4 张，每间房共有 12 张色
 
 ### 素材交接
 
-第二批 17 份来源原件保留在本机 `assets/programs-source/2026-12-17`，不进入版本库或 App。云端只发布处理后的节目文件和目录。没有采集 Instagram 账号或将出镜者作为可联系用户。新内容均沿用同一房间入口，没有按人群切换的展示路径，没有新增付费、评分或通话权限。
+节目来源、作者、许可类别和文件校验值见[媒体记录](media-deployment.json)。云端只发布处理后的节目文件和目录。App 在线读取节目，不随包分发下载原件。
 
-[线上目录](https://supabase.com/dashboard/project/pwkzbusigaucjgygybro/storage/files/buckets/sisi-programs) 将 [逻辑文件名](../assets/programs/programs-v3.json) 映射到带 12 位 SHA-256 前缀的版本文件名。[ProgramMedia](../Sisi/Rooms/ProgramMedia.swift) 通过 walk-media 申请短期签名地址，从 CloudHost 指定的 HTTPS 项目取当前目录，仅接受同一节目桶下与请求同名、同扩展名的版本文件。并发请求只共享进行中的目录或同尺寸图片下载。临时会话关闭 URL 缓存，每次重新请求都忽略本地缓存。开发清单的内存和磁盘缓存容量均为 0。清单格式要求的最长时间字段取最小允许值 1 秒，未启用缓存，应用不读取该字段。节目图离开窗口或应用进入后台时释放，返回后重新联网取图。图片请求失败时提示重试，房间列表和房间页可批量重试。AVPlayer 按需播放远端地址，仅使用正常播放缓冲。没有离线下载、旧目录重试、本地替代媒体或第三方备用播放地址。
+[线上目录](https://supabase.com/dashboard/project/pwkzbusigaucjgygybro/storage/files/buckets/sisi-programs) 将 [逻辑文件名](../assets/programs/programs-v3.json) 映射到带 12 位 SHA-256 前缀的版本文件名。[ProgramMedia](../Sisi/Rooms/ProgramMedia.swift) 通过 walk-media 申请短期签名地址，从 CloudHost 指定的 HTTPS 项目取当前目录，仅接受同一节目桶下与请求同名、同扩展名的版本文件。
 
-[v1](../assets/programs/programs-v1.json) 和 [v2](../assets/programs/programs-v2.json) 仅供历史版本使用。替换时保留逻辑名称，上传新版本的媒体和同名首帧，核对完整回读和分段响应后再更新目录。本版只读取 v3。若改变标题、时长、朗读者或新增节目，需要同步更新 [Station](../Sisi/Rooms/Stations.swift) 和来源记录。旧版随包封面、音轨及空配置保存在 [归档目录](../assets/brand/archive)，不随包分发。
+City 和 Rooms 的四张封面利用发布时的文件指纹与线上目录并行请求。只有本次目录确认文件名后才能展示。换图时以线上版本为准，客户端停用不匹配的指纹。下次发版同步更新 `coverHints` 可恢复并行加载。目录请求失败时，即使图片已下载也不展示。
+
+[Cloud](../Sisi/Community/Cloud.swift) 合并同一账号、同一路径的并发下载。前台最多复用 45 秒的节目图片及目录签名链接，切换账号或进入后台时清除。链接被拒绝后重新签发一次。每次展示仍需联网取目录和图片。临时会话关闭 URL 缓存，每次重新请求都忽略本地缓存。开发清单的内存和磁盘缓存容量均为 0。清单格式要求的最长时间字段取最小允许值 1 秒，未启用缓存，应用不读取该字段。节目图离开窗口或应用进入后台时释放，返回后重新联网取图。图片请求失败时提示重试，房间列表和房间页可批量重试。AVPlayer 按需播放远端地址，仅使用正常播放缓冲。没有离线下载、旧目录重试、本地替代媒体或第三方备用播放地址。
+
+[v1](../assets/programs/programs-v1.json) 和 [v2](../assets/programs/programs-v2.json) 仅供历史版本使用。替换时保留逻辑名称，上传新版本的媒体和同名首帧，核对完整回读和分段响应后再更新目录。本版只读取 v3。若改变标题、时长、朗读者或新增节目，需要同步更新 [Station](../Sisi/Rooms/Stations.swift) 和来源记录。
 
 ## 页面设计与导航
 
-[第四版产品说明图](Sisi-UI-Overview-v4.png) 共 28 屏，沿用[第三版](Sisi-UI-Overview-v3.png)的前 23 个编号。第 12 屏更新了私信未读分隔，第 24–28 屏依次展示历史消息、充值页下半段、金币明细、退出前核对购买和删号重试。[静态排版稿](Sisi-UI-Overview-v4.html)复用上一版未变化的画面与项目素材。昵称、作品、聊天和账目均为示例，长页仅展示部分内容，尚未核对设备上的换行与裁切。
-
-早期版本可查看[第二版](Sisi-UI-Overview-v2.png)、[第一版](Sisi-UI-Overview.png)和[六屏静态对照稿](SISI_UI.html)。
+[产品说明图](Sisi-UI-Overview-v4.png) 覆盖 28 个界面，含登录、五个主标签、消息、充值、金币明细和账号管理。图中的昵称、作品、聊天和账目均为示例。
 
 - **主页面**　City 保留 Sisi 品牌名。Rooms、Play、Inbox 和 Me 直接从筛选栏、路线插画、聊天入口和个人封面开始，底部导航显示当前位置。从其他页面进入同一功能时保留返回操作。收件箱使用分隔线、加粗姓名和未读数量区分对话。
 - **内容与导航**　背景和滚动区域铺到屏幕边缘。Me、个人主页、Play、房间详情和短片从顶部开始显示封面或播放器。登录插画和欢迎赠礼插画铺到各自容器的顶部。横屏下限制宽幅插画高度，文字和返回键避开系统遮挡。视频保持原比例并保留 Replay 或 Silent short 标记。选路线时直接显示 Pick a route，色卡以城市或颜色为标题。通话类型保留在返回键旁，等待状态和通话能力不变。
@@ -111,9 +113,9 @@ Films 每页最多 3 部，Colors 每页最多 4 张，每间房共有 12 张色
 ## Implementation and polish
 
 - 工程为 `Sisi.xcodeproj`，同名 target 和 scheme，源配置为 `project.yml`。Swift 5 语言模式、UIKit、iOS 17 起。使用原生导航、相机、照片选择器、图像处理和播放器以保持取色位置与实际照片一致。使用系统原生授权流程。工程未引入客户端第三方框架。
-- Claude Design、ui-taste、Impeccable 与 design-mobile-apps 用于确立街头摄影杂志的层级。封面颜色每天变，配原创挎相机的鸽子。色册让照片占主要空间，取色页和播放器使用深底。文字、色号和取色标记随背景亮度变化。Garden / GPT Image 2 原创图源、裁切引用和交互位置见 [素材记录](../assets/brand/original-asset-plan.json)。[三屏概念稿](../assets/brand/board.png) 仅供视觉参考。站点用 web-design-engineer 和 design-taste-frontend 调整标题、窄屏阅读和减弱动态效果。
-- ui-design-reference、iOS 27 Design、UIKit Max、AVKit 与 Duo 用于核对原生布局。会员投稿及房间视频采用等比显示，播放区与操作区分离，文字与操作区根据容器和非对称安全区定位。窄屏及大字号时多列操作转为纵向，滚动区随键盘调整。取色点使用相对位置。视频可暂停和前后跳转，有声内容支持静音，离开页面或失活时暂停。权限被拒可选照片，索引读取失败阻止覆盖，协议加载失败可重试。
-- 已对照 [Apple 的 iPhone Duo 指引](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo) 和本机 SDK 27.3 声明。SDK 27.1、27.2、27.3 配置启用保留区域分支，运行时按可用性避让竖向分隔及顶部遮挡，横向折叠区域增加滚动余量。主导航、聊天标题和输入栏与正文共用安全内容宽度，底栏跟随键盘和底部遮挡变化。其他 SDK 沿用安全区布局，升级 SDK 时需复核条件。未验证内外屏切换、键盘与折叠重叠、滚动及草稿连续性、系统选图和拍摄中断、横屏播放、弱网或辅助功能实际效果。
+- [品牌原稿](../assets/brand/) 用于设计与制作。App 只引用资源目录内的运行素材。
+- 会员投稿及房间视频采用等比显示，播放区与操作区分离，文字与操作区根据容器和非对称安全区定位。窄屏及大字号时多列操作转为纵向，滚动区随键盘调整。取色点使用相对位置。视频可暂停和前后跳转，有声内容支持静音，离开页面或失活时暂停。权限被拒可选照片，索引读取失败阻止覆盖，协议加载失败可重试。
+- SDK 27.1、27.2、27.3 配置启用保留区域分支，运行时按可用性避让竖向分隔及顶部遮挡，横向折叠区域增加滚动余量。主导航、聊天标题和输入栏与正文共用安全内容宽度，底栏跟随键盘和底部遮挡变化。其他 SDK 沿用安全区布局，升级 SDK 时需复核条件。未验证内外屏切换、键盘与折叠重叠、滚动及草稿连续性、系统选图和拍摄中断、横屏播放、弱网或辅助功能实际效果。
 
 ### City Coins
 
@@ -131,7 +133,7 @@ Films 每页最多 3 部，Colors 每页最多 4 张，每间房共有 12 张色
 | 49.99 | 33,500 | `cxclcyrmtkbeyamd` | 原有 | 33,500 City Coins |
 | 99.99 | 72,000 | `bfqcrxagwnzezmyy` | 原有 | 72,000 City Coins |
 
-- **购买**　列表只用随包的档位。点击一档后检查未完成交易，调用 [Product.products(for:)](https://developer.apple.com/documentation/storekit/product/products(for:)) 请求该 ID，核对类型、美国商店价格、服务端档位和 Bundle ID，显示 Apple 返回的本地价格，由用户确认，再用当前场景的系统购买界面付款。无订阅、自动续费或模拟入账。使用 Supabase 身份 UUID 作为 appAccountToken，当前交易验签路径不要求 App Store Connect 的数字 Apple ID。
+- **购买**　点击一档后检查未完成交易，调用 [Product.products(for:)](https://developer.apple.com/documentation/storekit/product/products(for:)) 请求该 ID，核对消耗型商品、美国商店价格、服务端档位和 Bundle ID。用户确认本地价格后，应用再次确认商店地区、登录账号和余额，使用当前场景的系统购买界面付款。若地区发生变化，需重新选档确认新价格。交易通过 Supabase 身份 UUID 绑定 appAccountToken。
 - **入账**　监听 [Transaction.updates](https://developer.apple.com/documentation/storekit/transaction/updates)，登录与回前台处理 [Transaction.unfinished](https://developer.apple.com/documentation/storekit/transaction/unfinished)。经 StoreKit 和服务端双重确认再 finish。取消、待批准或验签失败时不发币。网络中断可在余额下方的 Check purchases 重试未完成交易。待批准和未确认交易按账号分别写入受保护的文件。启动时核对未完成交易并重新提交有签名的待确认凭证。待批准不发币，同一商品只能在确认已拒绝或已取消并重新核对后清除提醒。普通退出前复查交易。Coin activity 按环境分页展示明细，用户可复制交易号向支持邮箱求助。消费确认后重新查询当前余额与已解锁状态，余额变化需再次确认。已交付的消耗品不能在新匿名账号恢复。服务端保存交易编号用于去重，已购买金币无有效期。沙盒购买额度和正式购买额度分列，首登赠额按账号共享。处理设备收到的签名撤销交易，未配置独立的 App Store Server Notifications V2，不能保证用户离线时及时处理退款。
 - **赠礼**　金币迁移生效后注册的账号首次初始化账本获赠 360，按账号唯一发放。City 首页展示日落街景与原创相机鸽子金币，开启减弱动态效果时保留静态图。弹窗显示后确认已读，可以直接打开今日任务或留在城市墙。网络重试不重复发币。已有用户不追溯发放，退出重建的匿名账号属于另一个身份。
 - **消费**　My book → 完成三张照片的色卡 → [Color lab](../Sisi/App/ColorLabPage.swift)。Neon palette 每张卡 120，支持保存、复制与逐色寻色。Three-stop trail 每张卡 240，三站各收集三张照片，色册中对应目标的自由寻色卡计入进度。扣费前展示成本和预计剩余，确认后按账号、环境、卡片和玩法去重。额度不足会进入充值页显示差额，补足后可返回重新确认。若从不足转为足额发生在查价期间或购买确认前，提示返回玩法，不自动发起本次支付。保留完整原卡才能重新打开。私信、通话、房间、互动、邀请与基础寻色不收费。
@@ -141,9 +143,9 @@ Films 每页最多 3 部，Colors 每页最多 4 张，每间房共有 12 张色
 
 ### Supabase
 
-在用户确认的 Thingtill Org（Pro）下新建 [Sisi](https://supabase.com/dashboard/project/pwkzbusigaucjgygybro)。控制台显示 Healthy，区域为新加坡，Micro 计算资源按小时计费，闲置也计费，预计增加约 10 美元/月，计算费用不可退还。参考 [Supabase 计算费用说明](https://supabase.com/docs/guides/platform/manage-your-usage/compute)。没有暂停、迁移或改动其他项目。
+Sisi 使用独立的 [Supabase 项目](https://supabase.com/dashboard/project/pwkzbusigaucjgygybro)。
 
-客户端的 [工程配置](../Config/Project.xcconfig) 已写入该项目主机、可公开的 publishable key 和站点主机。服务密钥仅由 Supabase 云函数从服务环境读取。此机默认 Supabase CLI 登录的是另一个组织，本次在已登录 Thingtill Org 的控制台执行。六份 SQL 迁移已按顺序在 SQL Editor 提交，控制台报告成功。它们不是可重复执行的初始化脚本，未来切换 CLI 前需先核对项目 ref 并对齐远端迁移历史。内部清单 social_backend 为 connected，未做双账号实测。
+客户端的[工程配置](../Config/Project.xcconfig) 指定项目主机、公开密钥和站点主机。服务密钥只由云函数从服务环境读取。
 
 **实际回读**
 
@@ -201,34 +203,3 @@ order by urgent desc, created asc nulls last, kind, target;
 仓库内的 [条款](../site/terms/index.html) 和 [隐私政策](../site/privacy/index.html) 补充举报与拉黑的区别、城市可见性、短片声音和服务商保护要求。[Pages 响应头](../site/_headers) 设置 `Cache-Control: no-store`。这些网站改动尚未发布。
 
 登录、Me 和 City Coins 的七个入口共用 [SitePage](../Sisi/Community/AccountPage.swift)。官网、条款、隐私页和条款内的金币段落只通过 HTTPS 在线加载。每次打开、站内跳转或重试都创建新的临时 WKWebView 数据存储，忽略本地缓存并丢弃上一页。网页不可用时提供当前网址的重试入口和邮箱。Apple 退款站和联系邮箱仅在用户点按后交给系统打开。`site/` 是独立部署的站点源码，不进入 App 资源包，客户端不保存网页备份或离线副本。
-
-### 本轮项目核对
-
-- 隐私清单补充可选城市与视频声音。现有 iOS 代码使用系统网络、钥匙串和系统哈希能力，按当前依赖在 Info.plist 声明不使用非豁免加密。新增加密组件后应重新评估[加密出口声明](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)。
-- 充值保留点击单档才查询商品。确认时再次处理待结交易，核对账号、余额、交易环境与前台页面。余额不足进入充值后，如已有足额金币，回到 Color lab 由用户决定是否消费。普通退出需要已知余额和明确的购买状态。只有会话刷新被明确拒绝时，才允许在单独警告后退出失效的账号。退出不会删除服务器数据。
-- [节目目录](../assets/programs/programs-v3.json) 的 154 个对象名都能对应到[媒体记录](media-deployment.json)中的节目、照片或截帧。关联的 116 个来源都有作者、来源页和许可类别记录。目录匹配无法证明肖像、音轨和各发行地区的权利，仍需核实。
-- 依照 [App 审核指南](https://developer.apple.com/app-store/review/guidelines/) 2.5.19、5.6 静态复核本轮改动。未新增审核专用路径或远程功能切换。首登不触发支付，充值须确认交易，聊天免费，未增加评分诱导。通话与加入房间的等待流程保持原样。未编译或运行验证。
-
-## Size
-
-三批共 116 份源素材，合计 911,384,248 字节。处理后 45 个视频 357,248,187 字节，7 条音轨 52,546,286 字节，102 张照片及截帧 15,880,737 字节。总计 425,675,210 字节，约 405.96 MiB，比源文件小 53.29%。其中第三批的 104 份媒体合计 179,362,710 字节。另有 v1 目录 1,745 字节、v2 目录 2,837 字节、v3 目录 8,289 字节。节目媒体和目录都在 App 打包范围外。已做媒体解码、抽帧、时长、帧数和音轨核对，未完整听审或在 App 内播放。
-
-`Sisi/Resources` 包含 83 个源文件，合计 9,206,836 字节，约 8.78 MiB。新增原创 CityCoin 透明 PNG 2,506,807 字节。登录页新增 1122 × 1402 的 JPEG 插画，733,335 字节，原始 PNG 保留在开发资源目录。移出四套旧封面、两条旧音轨与空播放配置后，减少 1,872,383 字节。较大项为 1024 像素图标 1,260,938 字节、封面鸽子 692,150 字节。已查看原图与裁切，图标保留不透明底。仅引用适配尺寸的运行资源。概念稿、生成原件、站点、后端和内部记录均排除在 App 资源之外。新项目无旧包可比。私人照片占用取决于用户保存量，预览内存缓存的成本上限设为 32 MiB。没有 .app 或 IPA，无法确认最终体积是否达到 50 MB 目标。
-
-## Handoff
-
-2026-12-18 对照 [Apple App 审核指南](https://developer.apple.com/app-store/review/guidelines/) 的 2.5.19、3.1.1 和 5.6 静态复核。未发现新增的隐藏入口、审核专用分支、评分诱导或聊天扣费。九档商品只有用户选中时才向 Apple 查价。语音和视频通话仍然不能接通，未改变界面或建立音视频传输。提审前需核对实际能力披露、商店隐私标签、正式签名与沙盒支付。未进行编译、测试或提审。
-
-本轮回读显示三个桶均为私有。未登录角色不能直接调用业务函数，普通登录角色不能执行清理、恢复、媒体签发及内部统计 RPC。四项计划任务已启用，清理、恢复和删号重试已有调度成功记录。首次回读时每小时的监控还未运行。计划任务状态不代表存在待处理数据，也不能证明文件复制或账号删除成功。详见[验收清单](PRODUCT_ACCEPTANCE.md)。
-
-2026-12-17 复核节目更新涉及的 2.5.19 和 5.6。节目只通过统一的房间入口展示，目录只解析媒体文件版本。播放和邀请均免费，未引入付费解锁、评分引导或针对审核的差异展示。录制内容以 Replay 或 Silent short 展示。页面沿用可滚动安全区容器、动态字体和窄屏纵排，切换页签和翻页不重建播放器。未在设备上验证。
-
-2026-12-15 对照 [Apple App 审核指南](https://developer.apple.com/app-store/review/guidelines/) 的 1.2、2.1、2.3、2.5.14、2.5.19、4.2、4.3、4.8、5.1.1、5.6。城市实拍取色和连续色册是独立主功能。拍照时请求相机，录制投稿视频时才请求麦克风，系统选择器仅读取选中项，无位置请求。通话只含等待和退出流程，无录音、录像或广告跟踪。公开发布前应接通实时能力或收起无法完成连接的操作，并结合实际发布版本复核隐私清单、商店数据披露、权限提示、社区治理、账号删除、真实截图与审核说明。
-
-2026-12-17 针对 1.2、2.5.19、5.1.1 和 5.6 复核登录、好友查询、房间收藏、私信、举报与邀请。所有用户和审核员共用基于本机已有会话的启动路径，未增加远端入口开关。首次使用需主动同意协议并登录，阅读协议无需登录。[账号删除](https://developer.apple.com/support/offering-account-deletion-in-your-app/) 入口对本机匿名账号开放。目录仅按已知文件名选取内容版本，不能下发新页面、开关、脚本或链接。原作与许可链接固定在客户端，点按后才打开。节目播放、时钟对齐和会员通话等待各有独立入口。社交路径免费且无评分引导。原先的通话等待仍存在无法接通的上架风险。
-
-2026-12-17 按 [2.5.19](https://developer.apple.com/app-store/review/guidelines/#2.5.19)、[3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase)、[5.6](https://developer.apple.com/app-store/review/guidelines/#5.6) 复核金币变更。登录后所有人从相同入口使用相同商品与权益。沙盒隔离只用于交易记账，无审核专用路由、远程解锁其他业务、强制购买或引导评分。首登礼不触发购买，付费前包含用途、价格、账号限制和确认。隐私清单已增加关联账号的购买历史，App Store 隐私披露需同步。匿名账号缺乏跨机恢复能力，正式收费前需评估丢失访问权及退款处理。Duo 沿用安全区、遮挡避让、限宽滚动容器、动态字体纵排和场景恢复，未做设备验证。
-
-临时标识 `app.sisi.colorwalk` 尚未确认，签名团队待配置。公开支持邮箱已按用户指示发布。审核人员与演示账号、商店经营主体信息及 9 档商店商品的实际配置待核实。
-
-交付检查 `audit_app_repo.py` 在清单阶段退出。脚本限定为邮箱密码与 Apple 登录，当前按用户指定只提供本机匿名登录。此轮清单已经填入 9 个商品 ID 和价格。该脚本的后续检查未执行。另行核对工程的 30 个 Swift 文件、资源目录、隐私清单和新增文件清单。本次未主动执行提交、推送或回退。`git diff --check` 不覆盖未跟踪文件，需另查新增文本。未编译、测试、运行分析器、启动模拟器或真机、验证签名、沙盒交易、音视频播放、折叠状态切换或双账号业务路径。当前版本尚未具备送审条件。

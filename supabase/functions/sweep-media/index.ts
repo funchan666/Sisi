@@ -1,6 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2"
 
-// The job is started by pg_cron. Only the server picks media keys and issues tickets.
 Deno.serve(async request => {
   if (request.method !== "POST") return new Response(null, { status: 405 })
   const archive = request.headers.get("x-sisi-archive")

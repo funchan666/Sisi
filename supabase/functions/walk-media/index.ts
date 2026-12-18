@@ -1,6 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2"
 
-// Accept the baseline/progressive JPEG and non-fragmented MP4 formats exported by Sisi.
 function jpeg(d: Uint8Array) {
   if (d[0] !== 255 || d[1] !== 216 || d.at(-2) !== 255 || d.at(-1) !== 217) return false
   const v = new DataView(d.buffer,d.byteOffset,d.byteLength)

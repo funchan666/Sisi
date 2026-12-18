@@ -1,5 +1,3 @@
--- Keep the existing wall RPC and the text that people actually wrote.
--- The compact text below is only used for comparisons against the private list.
 begin;
 
 create function sisi.moderation_key(input_text text) returns text
@@ -37,8 +35,6 @@ $$;
 revoke all on function sisi.moderation_key(text), sisi.check_community_text()
   from public, anon, authenticated;
 
--- The wall inserts a generated Walker name on first access. User input only
--- reaches members on name edits. Approval and read-receipt writes stay untouched.
 create trigger screen_member_name before update of name on sisi.members
   for each row execute function sisi.check_community_text('name');
 create trigger screen_post_text before insert or update of caption, city, hue on sisi.posts
@@ -48,8 +44,6 @@ create trigger screen_comment_text before insert or update of body on sisi.comme
 create trigger screen_letter_text before insert or update of body on sisi.letters
   for each row execute function sisi.check_community_text('body');
 
--- Operator triage only. No reporter IDs, message bodies or storage URLs.
--- Existing records have no reliable submission timestamp for portraits.
 create view sisi.review_queue with (security_invoker = true) as
   select 'report'::text as source, kind, target, null::uuid as revision,
          min(created) as created, count(*) as report_count,

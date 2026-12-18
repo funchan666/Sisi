@@ -1,6 +1,15 @@
 import UIKit
 
 extension WalkPage {
+    func bookUnavailable(reload: @escaping () -> Void) -> UIView {
+        let retry = Print.control("Try again", ink: .ink, fill: .lemonade) { [weak self] in
+            guard let self else { return }
+            self.book.open(self.cloud.user)
+            reload()
+        }
+        return emptyState("Book unavailable", WalkError.unavailable.rawValue, art: "PocketBook", action: retry)
+    }
+
     func triptych(_ walk: Walk, compact: Bool) -> UIStackView {
         var tiles: [UIView] = []
         for (i, find) in walk.finds.enumerated() {
@@ -98,20 +107,15 @@ final class BookPage: WalkPage {
         clear()
         header("My book")
         if book.failed {
-            body.addArrangedSubview(Print.text(WalkError.unavailable.rawValue))
-            body.addArrangedSubview(Print.control("Try again") { [weak self] in
-                guard let self else { return }
-                self.book.open(self.cloud.user)
-                self.render()
-            })
+            body.addArrangedSubview(bookUnavailable { [weak self] in self?.render() })
             return
         } else if book.walks.isEmpty {
-            body.addArrangedSubview(Print.panorama("AlbumDesk"))
-            body.addArrangedSubview(Print.display("Your first page", size: 34, design: .serif))
-            body.addArrangedSubview(Print.text("Pick a shade from one photo. Save three finds to make a city card."))
-            body.addArrangedSubview(Print.button("Find " + ColorQuest.today().name, orange: true) { [weak self] in
+            let start = Print.control("Find " + ColorQuest.today().name, ink: .ink, fill: .lemonade) { [weak self] in
                 self?.openToday()
-            })
+            }
+            body.addArrangedSubview(emptyState("Your first page",
+                "Pick a shade from a photo to start your book. Three finds make a city card.",
+                art: "AlbumDesk", action: start))
         } else {
             let total = book.walks.reduce(0) { $0 + $1.finds.count }
             let roll = Print.column([Print.display("Photo roll", size: 31, color: .ink, design: .serif),
@@ -140,8 +144,15 @@ final class BookPage: WalkPage {
             body.addArrangedSubview(adaptive(options, minimum: 88))
             let walks = book.walks.filter { filter == 0 || $0.complete == (filter == 2) }
             if walks.isEmpty {
-                let text = filter == 1 ? "You’ve finished every walk." : "Collect three finds on one walk to finish a card."
-                body.addArrangedSubview(Print.text(text))
+                let finished = filter == 1
+                let all = Print.control("Show all walks", ink: .ink, fill: .lilac) { [weak self] in
+                    self?.filter = 0
+                    self?.limit = 12
+                    self?.render()
+                }
+                body.addArrangedSubview(emptyState(finished ? "All walks finished" : "No finished cards yet",
+                    finished ? "Every walk in your book has three finds." : "Pick up an open walk and collect three finds to finish a card.",
+                    art: finished ? "Prize" : "Steps", layout: .section, action: all))
             }
             for walk in walks.prefix(limit) {
                 let city = walk.city.isEmpty ? walk.quest.name : walk.city
@@ -206,10 +217,15 @@ final class CardPage: HuntPage {
     private func render() {
         postRequest?.cancel()
         clear()
+        if book.failed {
+            header(initial.isFree ? "Free walk" : "Color card")
+            body.addArrangedSubview(bookUnavailable { [weak self] in self?.render() })
+            return
+        }
         let stored = book.walks.first(where: { $0.id == id })
         guard stored != nil || initial.finds.isEmpty else {
             header(initial.isFree ? "Free walk" : "Color card")
-            body.addArrangedSubview(Print.text(WalkError.missing.rawValue))
+            body.addArrangedSubview(emptyState("Card unavailable", WalkError.missing.rawValue, art: "PocketBook"))
             return
         }
         let walk = stored ?? initial

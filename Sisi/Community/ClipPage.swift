@@ -167,8 +167,6 @@ final class ClipPage: MemberPage {
 
     private func retry() {
         let owner = cloud.user
-        // A private wall link can expire while paused. Request a new signed
-        // link under the same member, or re-resolve the public room directory.
         replacing = Task { [weak self] in
             guard let self else { return }
             defer {

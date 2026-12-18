@@ -1,4 +1,3 @@
-# Local configuration and development records
 .DS_Store
 xcuserdata/
 *.xcuserstate
@@ -14,5 +13,4 @@ supabase/.branches/
 .env*
 .ai-memory/
 Plan/
-# Original program downloads stay local, outside the iOS target.
 /assets/programs-source/

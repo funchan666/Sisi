@@ -103,6 +103,10 @@ final class PassportPage: WalkPage {
     private func render() {
         clear()
         header("Color passport")
+        if book.failed {
+            body.addArrangedSubview(bookUnavailable { [weak self] in self?.render() })
+            return
+        }
         let stamps = StreetStamps(book.walks)
         let title = Print.display("\(stamps.matches.count) / \(stamps.quests.count)", size: 43)
         let note = Print.text("\(stamps.cards) finished cards\n\(stamps.cities) cities", size: 16, weight: .medium)
@@ -117,7 +121,8 @@ final class PassportPage: WalkPage {
         body.addArrangedSubview(adaptive(filter))
         let colors = stamps.quests.filter { !onlyMissing || stamps.matches[$0.name] == nil }
         if colors.isEmpty {
-            body.addArrangedSubview(Print.sideBySide(Print.display("All 21 collected!", size: 28), art: "Prize"))
+            body.addArrangedSubview(emptyState("All \(stamps.quests.count) colors collected!",
+                "Open All colors to look back at the photos that filled your passport.", art: "Prize", layout: .section))
         } else {
             body.addArrangedSubview(Print.text("Tap a shade to see your photos or start a walk.", size: 16))
             body.addArrangedSubview(stampGrid(colors, stamps: stamps))
@@ -176,9 +181,17 @@ enum StreetBoard: Int, CaseIterable {
 final class RoutesPage: WalkPage {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        render()
+    }
+
+    private func render() {
         clear()
         title = "Pick a route"
         backRow(Print.display("Pick a route", size: 33, design: .serif))
+        if book.failed {
+            body.addArrangedSubview(bookUnavailable { [weak self] in self?.render() })
+            return
+        }
         let stamps = StreetStamps(book.walks)
         for route in StreetBoard.allCases {
             let note = "\(route.count(in: stamps)) / 9    \(route.clue)"
@@ -206,6 +219,10 @@ final class BingoPage: WalkPage {
     private func render() {
         clear()
         header(route.name)
+        if book.failed {
+            body.addArrangedSubview(bookUnavailable { [weak self] in self?.render() })
+            return
+        }
         let stamps = StreetStamps(book.walks)
         let colors = route.colors
         let lookup = Dictionary(uniqueKeysWithValues: stamps.quests.map { ($0.name, $0) })
@@ -261,6 +278,10 @@ private final class StampPage: WalkPage {
     private func render() {
         clear()
         header(quest.name)
+        if book.failed {
+            body.addArrangedSubview(bookUnavailable { [weak self] in self?.render() })
+            return
+        }
         let hits = StreetStamps(book.walks).matches[quest.name] ?? []
         let walk = book.freeWalk(for: quest.target)
         body.addArrangedSubview(Print.swatch(quest.target, name: hits.isEmpty ? "Find this color" : "Collected"))
@@ -268,7 +289,8 @@ private final class StampPage: WalkPage {
         let start = walk.finds.isEmpty ? "Start free walk" : "Continue · \(walk.finds.count) of 3"
         body.addArrangedSubview(Print.button(start, orange: true) { [weak self] in self?.hunt(walk.quest.target) })
         if hits.isEmpty {
-            body.addArrangedSubview(Print.text("Start with one photo. A close match fills this square. Three finds make a card."))
+            body.addArrangedSubview(emptyState("No matches yet",
+                "One close match fills this square. Three finds on a walk make a card.", art: "MatchPair", layout: .section))
             return
         }
         body.addArrangedSubview(Print.text("Your matches", size: 25, weight: .black))

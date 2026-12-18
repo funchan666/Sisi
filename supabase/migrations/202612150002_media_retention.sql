@@ -1,4 +1,3 @@
--- Only for Sisi. Objects are deleted through the storage service, never by changing storage.objects.
 begin;
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -27,7 +26,6 @@ set search_path=pg_catalog,sisi,pg_temp as $$
     or exists(select from members where avatar=object_key or pending_avatar=object_key)
 $$;
 
--- Serialise abandoned-object detection with submission for the same owner.
 create function sisi.schedule_cleanup() returns void language plpgsql
 set search_path=pg_catalog,sisi,pg_temp as $$
 declare
@@ -58,7 +56,6 @@ begin
 end $$;
 revoke all on function sisi.schedule_cleanup(),sisi.referenced(text) from public,anon,authenticated;
 
--- Only the edge worker can consume a single-use ticket. No deletion paths come from the caller.
 create function public.sisi_cleanup_batch(ticket uuid, finish boolean default false)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,sisi,pg_temp as $$
 declare

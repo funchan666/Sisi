@@ -61,18 +61,19 @@ final class StationPage: MemberPage {
         title = room.name
         let cover = ProgramCover(room.feature.file, tint: room.theme,
                                  focus: room == .blue ? 0.32 : 0.5, label: room.feature.description)
+        addCover(cover, showsBack: true)
         let aspect = cover.heightAnchor.constraint(equalTo: cover.widthAnchor, multiplier: 0.78)
         aspect.priority = .defaultHigh
         let limit = cover.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor,
                                                   multiplier: 0.48)
         limit.priority = UILayoutPriority(990)
         NSLayoutConstraint.activate([aspect, limit, cover.heightAnchor.constraint(greaterThanOrEqualToConstant: 142)])
-        addCover(cover, showsBack: true)
         let name = Print.display(room.name, size: 34, color: .paper, design: .serif)
         let style = Print.text(room.category, size: 15, weight: .bold, color: room.theme)
         let caption = Print.column([name, style], gap: 3)
         let byline = Print.sideBySide(caption, art: room.video ? "CallVideo" : "Headphones", width: 54)
-        body.addArrangedSubview(byline)
+        let summary = Print.text(room.summary, size: 16, color: .paper.withAlphaComponent(0.9))
+        body.addArrangedSubview(Print.column([byline, summary], gap: 7))
         body.addArrangedSubview(transport)
         if let episode = room.episode {
             transport.addArrangedSubview(filmCard(episode))
@@ -176,8 +177,6 @@ final class StationPage: MemberPage {
         return start..<min(total, start + size)
     }
 
-    // Create views for this page only. Turning pages releases the previous
-    // network images without changing the room, audio track or invite state.
     private func pager(_ section: String, range: Range<Int>, total: Int) -> UIView {
         let position = "\(range.lowerBound + 1)–\(range.upperBound) of \(total)"
         let count = Print.text(position, size: 14, weight: .bold, color: .paper, mono: true)
@@ -269,8 +268,6 @@ final class StationPage: MemberPage {
         }
     }
 
-    // Curate real, approved photographs by color. Authors are never presented
-    // as listeners, hosts or participants in the room.
     override func refresh() {
         neighborRequest?.cancel()
         neighbors.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -295,30 +292,17 @@ final class StationPage: MemberPage {
                 guard let self, !Task.isCancelled, self.cloud.user == member, self.owner == self.book.owner else { return }
                 var authors = Set<UUID>()
                 for post in posts where post.status == "approved" && post.hue == hue {
-                    guard let path = post.photos.first, authors.insert(post.author).inserted else { continue }
-                    let photo = Print.art(nil, ratio: 1)
-                    photo.widthAnchor.constraint(equalToConstant: 72).isActive = true
-                    photo.backgroundColor = self.room.shade.color
-                    self.photo(path, in: photo)
-                    let label = Print.text(post.name, size: 19, weight: .heavy, color: .ink)
-                    let place = Print.text(post.city.isEmpty ? post.day : post.city, size: 15, color: .ink)
-                    let row = Print.row([photo, Print.column([label, place], gap: 3)], gap: 12, equal: false)
-                    row.alignment = .center
-                    let author = PrintAction(Print.inset([row], on: .paper, pad: 9), label: post.name,
-                                             detail: place.text) { [weak self] in
-                        self?.push(ProfilePage(post.author))
-                    }
-                    author.accessibilityHint = "Open photographer profile"
-                    self.neighbors.addArrangedSubview(author)
+                    guard post.author != member, authors.insert(post.author).inserted else { continue }
+                    self.neighbors.addArrangedSubview(self.photographerLink(post))
                     self.neighbors.addArrangedSubview(Print.control("View walk and comments", ink: self.room.theme) {
                         [weak self] in self?.push(DiscussionPage(post.id))
                     })
                     if authors.count == 3 { break }
                 }
                 if authors.isEmpty {
+                    self.neighbors.addArrangedSubview(self.emptyState("No other photographers in this color yet",
+                        "Find friends by name or code, or start a walk in this color.", art: "Camera", layout: .inline))
                     self.neighbors.addArrangedSubview(self.huntButton(self.room.shade))
-                    self.neighbors.addArrangedSubview(Print.text("No cards in this color yet. Start with three photos.",
-                                                                  size: 16, color: .paper))
                 }
             } catch {
                 guard let self, !Task.isCancelled else { return }
@@ -474,7 +458,6 @@ final class StationPage: MemberPage {
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600))
     }
 
-    // Switching tracks cancels the previous load and its clock alignment.
     private func loadTrack(together: Bool) {
         guard let player, radioRequest == nil else { return }
         let file = room.tracks[trackIndex].file
@@ -562,7 +545,6 @@ final class StationPage: MemberPage {
         else { current.pause() }
     }
 
-    // Shared playhead only. No presence, voice channel or synchronized control messages.
     private func sync() {
         guard let player else { return }
         if radioRequest != nil {

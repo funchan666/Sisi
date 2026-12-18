@@ -1,4 +1,3 @@
--- Apply only to Sisi's dedicated Supabase project. Do not expose the sisi schema via PostgREST.
 begin;
 create schema sisi;
 revoke all on schema sisi from public, anon, authenticated;
@@ -257,7 +256,6 @@ begin
     if not exists(select from letters where id=op and author=me and recipient=other and body=content) then raise exception 'retry_changed'; end if;
   when 'thread' then
     if blocked(me,other) then raise exception 'unavailable'; end if;
-    -- Keep only currently visible IDs on the client, including after moderation or reconnect.
     with recent as (
       select l.*,m.name from letters l join members m on m.id=l.author
        where ((l.author=me and l.recipient=other) or (l.recipient=me and l.author=other))
@@ -297,7 +295,6 @@ begin
 end $$;
 revoke all on function public.color_wall(text,jsonb) from public,anon;
 grant execute on function public.color_wall(text,jsonb) to authenticated;
--- Run from the private SQL console only. Review the precise version viewed by the moderator.
 create function sisi.review_card(card uuid, expected uuid, approve boolean) returns void
 language plpgsql set search_path=pg_catalog,sisi,pg_temp as $$
 begin
