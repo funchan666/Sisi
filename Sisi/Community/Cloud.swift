@@ -124,12 +124,12 @@ final class Cloud {
     static let offline = "City wall is unavailable. You can still collect colors and keep your private book."
     private var generation = UUID() {
         didSet {
+            checkedGuideImport = nil
             programLinks.removeAll()
             for transfer in transfers.values { transfer.task.cancel() }
             transfers.removeAll()
         }
     }
-    private(set) var visibilityRevision = UUID()
 
     private func call(_ path: String, method: String = "POST", json: [String:Any]? = nil,
                       bytes: Data? = nil, type: String = "application/json", login: Bool = false,
@@ -217,7 +217,6 @@ final class Cloud {
             }
             if body?["message"] as? String == "unavailable" {
                 if path == "rest/v1/rpc/sisi_thread" || (path == "rest/v1/rpc/color_wall" && json?["action"] as? String == "person") {
-                    visibilityRevision = UUID()
                     throw MemberUnavailable()
                 }
                 throw ServiceError("This content is no longer available. Refresh to see the latest changes.")
@@ -424,6 +423,34 @@ final class Cloud {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
+    private var checkedGuideImport: UUID?
+
+    enum GuideAction: String {
+        case browse, following, blocked, profile, follow, unfollow, block, unblock, report, questions, answer
+    }
+
+    func guides<T: Decodable>(_ action: GuideAction, owner: UUID, id: String? = nil,
+                              question: String? = nil, reason: String? = nil) async throws -> T {
+        let book = ColorBook.shared
+        guard user == owner, book.owner == owner.uuidString else { throw CancellationError() }
+        var payload: [String: Any] = [:]
+        if let id { payload["id"] = id }
+        if let question { payload["question"] = question }
+        if let reason { payload["reason"] = reason }
+        if checkedGuideImport != owner, let legacy = try book.legacyGuideRelations() {
+            payload["legacy"] = legacy
+        }
+        try Task.checkCancellation()
+        let data = try await call("rest/v1/rpc/sisi_guides", json: ["action": action.rawValue, "payload": payload])
+        guard user == owner, book.owner == owner.uuidString else { throw CancellationError() }
+        let reply = try JSONDecoder().decode(T.self, from: data)
+        if checkedGuideImport != owner {
+            if payload["legacy"] != nil { try book.removeLegacyGuideRelations() }
+            checkedGuideImport = owner
+        }
+        return reply
+    }
+
     func savedRooms(setting room: Station? = nil, saved: Bool = false) async throws -> Set<String> {
         let current = generation
         let previous = roomWrite
@@ -467,9 +494,6 @@ final class Cloud {
     func apply(_ command: String, _ args: [String:Any]) async throws {
         let ok: Bool = try await rpc(command, args)
         guard ok else { throw ServiceError("This change wasn’t saved. Refresh and try again.") }
-        if ["report", "block", "unblock", "deletePost", "editPost", "follow", "like"].contains(command) {
-            visibilityRevision = UUID()
-        }
     }
 
     func upload(_ data: Data, path: String, video: Bool = false) async throws {

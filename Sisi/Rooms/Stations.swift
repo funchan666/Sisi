@@ -1,6 +1,6 @@
 import UIKit
 
-enum Station: String, CaseIterable {
+enum Station: String, CaseIterable, Decodable {
     case blue = "blue-hour"
     case market = "market-light"
     case vinyl = "vinyl-club"

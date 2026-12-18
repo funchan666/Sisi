@@ -250,31 +250,38 @@ class MemberPage: MediaPage {
     }
 
     func report(_ target: ReportTarget) {
-        guard let owner = cloud.user, target.author != owner, presentedViewController == nil,
-              navigationController?.topViewController === self else { return }
+        guard let owner = cloud.user, target.author != owner else { return }
         let kind = target.kind
+        let effect = kind == "profile" ?
+            "You’ll no longer see each other’s profiles or be able to message each other. Unblocking won’t undo this report." :
+            "This \(kind) will be hidden from you and sent for review."
+        chooseReportReason(kind: kind, name: target.name, owner: owner, effect: effect) { [weak self] reason in
+            let args = ["kind": kind, "id": target.id.uuidString, "reason": reason]
+            self?.moderate("report", args, owner: owner) { [weak self] in
+                guard let self else { return }
+                let removed = self.removeReportedItem(target)
+                self.returnAfterModeration("Report sent", "Your report has been sent for review.",
+                                           offerBlock: kind == "profile" ? nil : target.author, stay: removed)
+            }
+        }
+    }
+
+    func chooseReportReason(kind: String, name: String, owner: UUID, effect: String, send: @escaping (String) -> Void) {
+        guard cloud.user == owner, presentedViewController == nil,
+              navigationController?.topViewController === self else { return }
         let page = WalkPage()
         page.loadViewIfNeeded()
         page.body.addArrangedSubview(Print.display("Report \(kind)", size: 27))
-        page.body.addArrangedSubview(Print.text(target.name, size: 19, weight: .bold))
+        page.body.addArrangedSubview(Print.text(name, size: 19, weight: .bold))
         page.body.addArrangedSubview(Print.text("Choose the main reason. You can review your report before sending.", size: 16))
         for reason in ["Privacy or location", "Harassment or threats", "Hate or discrimination",
                        "Child safety", "Sexual content", "Impersonation", "Stolen work", "Spam", "Other unsafe content"] {
             page.body.addArrangedSubview(Print.control(reason) { [weak self, weak page] in
-                page?.dismiss(animated:true) {
+                page?.dismiss(animated: true) {
                     guard let self, self.cloud.user == owner else { return }
-                    let effect = kind == "profile" ?
-                        "You’ll no longer see each other’s profiles or be able to message each other. Unblocking won’t undo this report." :
-                        "This \(kind) will be hidden from you and sent for review."
-                    self.notice("Send report?", target.name + " · " + reason + "\n\n" + effect, confirm: "Send report") { [weak self] in
-                        guard let self, self.cloud.user == owner else { return }
-                        let args = ["kind": kind, "id": target.id.uuidString, "reason": reason]
-                        self.moderate("report", args, owner: owner) { [weak self] in
-                            guard let self else { return }
-                            let removed = self.removeReportedItem(target)
-                            self.returnAfterModeration("Report sent", "Your report has been sent for review.",
-                                                       offerBlock: kind == "profile" ? nil : target.author, stay: removed)
-                        }
+                    self.notice("Send report?", name + " · " + reason + "\n\n" + effect, confirm: "Send report") { [weak self] in
+                        guard self?.cloud.user == owner else { return }
+                        send(reason)
                     }
                 }
             })
@@ -292,7 +299,7 @@ class MemberPage: MediaPage {
         }
     }
 
-    private func returnAfterModeration(_ title: String, _ message: String, offerBlock: UUID? = nil, stay: Bool = false) {
+    func returnAfterModeration(_ title: String, _ message: String, offerBlock: UUID? = nil, stay: Bool = false) {
         guard let nav = navigationController, nav.topViewController === self,
               let root = nav.viewControllers.first as? WalkPage, let owner = cloud.user else { return }
         let page = stay ? self : root
@@ -505,9 +512,6 @@ final class WallPage: MemberPage {
     private var shown = Set<UUID>()
     private var resumeOffset: CGFloat?
     private var loadedPages = 0
-    private var loadedCards: [WallCard] = []
-    private var lastScope: String?
-    private var previousCards: [WallCard] = []
     private var resumePages = 1
 
     private var welcomeRequest: Task<Void, Never>?
@@ -637,10 +641,6 @@ final class WallPage: MemberPage {
         clear()
         guard cloud.user != nil else { return }
         day = ColorQuest.today().day
-        let scope = "\(book.owner):\(day):\(feed.rawValue):\(likedOnly):\(cloud.visibilityRevision)"
-        previousCards = lastScope == scope ? loadedCards : []
-        lastScope = scope
-        loadedCards = []
         if likedOnly { header("Liked walks") }
         else { socialHeader() }
         cursor = nil
@@ -664,14 +664,18 @@ final class WallPage: MemberPage {
             let find = Print.control("Find photographers", ink: .ink, fill: .cornflower) { [weak self] in
                 self?.push(PeoplePage(.find))
             }
-            if let guides = followedGuideList() {
-                body.addArrangedSubview(guides)
-                body.addArrangedSubview(Print.text("New walks from members you follow will appear here.", size: 15))
-                body.addArrangedSubview(find)
-                return
+            let guides = followedGuideList()
+            body.addArrangedSubview(guides)
+            let hint = Print.text("New walks from photographers you follow will appear here.", size: 15)
+            body.addArrangedSubview(hint)
+            body.addArrangedSubview(find)
+            guides.whenEmpty = { [weak self, weak hint, weak find] in
+                guard let self, let find else { return }
+                hint?.removeFromSuperview()
+                find.removeFromSuperview()
+                self.body.addArrangedSubview(self.emptyState("No walks here yet",
+                    "New walks from photographers you follow will appear here.", art: "Walker", layout: .section, action: find))
             }
-            body.addArrangedSubview(emptyState("No walks here yet", "New walks from photographers you follow will appear here.",
-                                              art: "Walker", layout: .section, action: find))
             return
         }
         let walk = book.current()
@@ -714,11 +718,9 @@ final class WallPage: MemberPage {
                 for _ in 0..<pages {
                     let page = try await fetchPage()
                     try Task.checkCancellation()
-                    previousCards.removeAll()
                     loadedPages += 1
                     if page.isEmpty && shown.isEmpty { emptyFeed() }
                     for post in page where shown.insert(post.id).inserted {
-                        loadedCards.append(post)
                         let entry = card(post)
                         body.addArrangedSubview(entry)
                         body.setCustomSpacing(24, after: entry)
@@ -736,14 +738,7 @@ final class WallPage: MemberPage {
                 if more { moreButton("More walks") }
             } catch {
                 guard !Task.isCancelled else { return }
-                if NetworkPolicy.transient(error), !previousCards.isEmpty, loadedCards.isEmpty {
-                    loadedCards = previousCards
-                    body.addArrangedSubview(Print.text("Showing earlier walks. Reconnect to refresh.", size:15))
-                    body.addArrangedSubview(Print.control("Retry") { [weak self] in self?.refresh() })
-                    for item in loadedCards { body.addArrangedSubview(card(item)) }
-                } else if !NetworkPolicy.transient(error) || loadedCards.isEmpty {
-                    previousCards.removeAll()
-                    loadedCards.removeAll()
+                if !NetworkPolicy.transient(error) || shown.isEmpty {
                     clear()
                     if likedOnly { header("Liked walks") } else { socialHeader() }
                     let retry = Print.control("Try again", ink: .ink, fill: .cornflower) { [weak self] in self?.refresh() }

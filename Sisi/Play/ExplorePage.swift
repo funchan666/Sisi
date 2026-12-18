@@ -16,8 +16,8 @@ struct PlayLog: Codable {
     var palettes: [InkSet] = []
     var records: [String:Score] = [:]
     var savedRooms: Set<String>?
-    var blockedGuideIDs: Set<String>?
-    var followedGuideIDs: Set<String>?
+    fileprivate var blockedGuideIDs: Set<String>?
+    fileprivate var followedGuideIDs: Set<String>?
 }
 
 extension ColorBook {
@@ -29,6 +29,20 @@ extension ColorBook {
         guard !failed else { throw WalkError.unavailable }
         guard FileManager.default.fileExists(atPath: playFile.path) else { return PlayLog() }
         return try JSONDecoder().decode(PlayLog.self, from: Data(contentsOf: playFile))
+    }
+
+    func legacyGuideRelations() throws -> [String: [String]]? {
+        let previous = try log()
+        guard previous.blockedGuideIDs != nil || previous.followedGuideIDs != nil else { return nil }
+        return ["blocked": Array(previous.blockedGuideIDs ?? []),
+                "followed": Array(previous.followedGuideIDs ?? [])]
+    }
+
+    func removeLegacyGuideRelations() throws {
+        try updateLog {
+            $0.blockedGuideIDs = nil
+            $0.followedGuideIDs = nil
+        }
     }
 
     @discardableResult

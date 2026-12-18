@@ -100,7 +100,7 @@ final class PeoplePage: MemberPage {
     private let query = Print.field("Display name or friend code")
     private let results = Print.column([], gap: 10)
     private weak var stopButton: UIButton?
-    private weak var followedGuides: UIView?
+    private weak var followedGuides: GuidePanel?
     private var searched = ""
 
     init(_ kind: ListKind, invite: SocialInvite? = nil) {
@@ -160,7 +160,8 @@ final class PeoplePage: MemberPage {
         results.arrangedSubviews.forEach { $0.removeFromSuperview() }
         followedGuides?.removeFromSuperview()
         followedGuides = nil
-        if kind == .following, invite == nil, let section = followedGuideList() {
+        if kind == .following, invite == nil {
+            let section = followedGuideList()
             body.addArrangedSubview(section)
             followedGuides = section
         }
@@ -262,7 +263,9 @@ final class PeoplePage: MemberPage {
                 try Task.checkCancellation()
                 if cursor == nil {
                     if people.isEmpty {
-                        if followedGuides == nil { showEmptyList() }
+                        if let followedGuides {
+                            followedGuides.whenEmpty = { [weak self] in self?.showEmptyList() }
+                        } else { showEmptyList() }
                         return
                     }
                     if kind == .friends {
@@ -579,9 +582,8 @@ final class BlockedPage: MemberPage {
         header("Blocked people")
         guard let owner = cloud.user else { return }
         body.addArrangedSubview(Print.control("Refresh") { [weak self] in self?.refresh() })
-        let guideList = blockedGuides(for: owner)
-        if let guideList { body.addArrangedSubview(guideList) }
-        let hasGuides = guideList != nil
+        let guideList = blockedGuides()
+        body.addArrangedSubview(guideList)
         let loading = Print.text("Checking your list…", size: 15)
         body.addArrangedSubview(loading)
         request = Task { [weak self] in
@@ -589,9 +591,13 @@ final class BlockedPage: MemberPage {
             do {
                 let rows: [Photographer] = try await Cloud.shared.rpc("blocked")
                 guard let self, !Task.isCancelled, self.cloud.user == owner else { return }
-                if rows.isEmpty && !hasGuides {
-                    body.addArrangedSubview(emptyState("No one blocked", "People you block will appear here. You can unblock them at any time.", art: "Walker"))
-                } else if !rows.isEmpty && hasGuides {
+                if rows.isEmpty {
+                    guideList.whenEmpty = { [weak self] in
+                        guard let self else { return }
+                        self.body.addArrangedSubview(self.emptyState("No one blocked",
+                            "People you block will appear here. You can unblock them at any time.", art: "Walker"))
+                    }
+                } else {
                     body.addArrangedSubview(Print.display("Blocked members", size: 22))
                 }
                 for person in rows where person.id != owner {
@@ -634,7 +640,6 @@ final class InboxPage: MemberPage {
     private let recent = Print.column([], gap: 10)
     private let status = Print.text("Checking messages…", size: 15)
     private var conversations: [Conversation]?
-    private var inboxScope: UUID?
     private var unreadOnly = false
     weak var radio: StationPage?
     init(invite: SocialInvite? = nil) {
@@ -678,8 +683,7 @@ final class InboxPage: MemberPage {
         body.addArrangedSubview(status)
         body.setCustomSpacing(5, after: status)
         body.addArrangedSubview(recent)
-        if inboxScope != cloud.visibilityRevision { conversations = nil }
-        inboxScope = cloud.visibilityRevision
+        conversations = nil
         renderThreads()
         checkInbox()
     }
@@ -720,17 +724,12 @@ final class InboxPage: MemberPage {
             guard !Task.isCancelled, cloud.user == owner else { return }
             inboxFailures += 1
             cloud.report("messages")
-            if !NetworkPolicy.transient(error) || conversations?.isEmpty != false {
-                conversations = nil
-                recent.arrangedSubviews.forEach { $0.removeFromSuperview() }
-                status.isHidden = true
-                recent.addArrangedSubview(emptyState("Couldn’t load chats",
-                    "We’ll keep trying. Tap Refresh to check again now.", art: "Mailbox",
-                    layout: invite == nil ? .page : .section))
-                return
-            }
-            status.text = "Couldn’t refresh messages. Retrying…"
-            status.isHidden = false
+            conversations = nil
+            recent.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            status.isHidden = true
+            recent.addArrangedSubview(emptyState("Couldn’t load chats",
+                "We’ll keep trying. Tap Refresh to check again now.", art: "Mailbox",
+                layout: invite == nil ? .page : .section))
         }
     }
 
@@ -1144,6 +1143,14 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         readTask?.cancel()
         updates?.cancel()
         updates = nil
+        canMessage = false
+        firstMessageHint?.removeFromSuperview()
+        clearHistory()
+        updateSend()
+        if draftSaved {
+            status.text = "Opening conversation…"
+            status.isHidden = false
+        }
     }
     override func refresh() {
         if restoreDraft() {
@@ -1289,7 +1296,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             updateSend()
             status.isHidden = false
             status.text = "Conversation unavailable. Retrying…"
-            if !NetworkPolicy.transient(error) { clearHistory() }
+            clearHistory()
         }
     }
 
@@ -1307,6 +1314,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
 
     private func clearHistory() {
         readTask?.cancel()
+        refreshedOnce = false
         older.isHidden = true
         newer.isHidden = true
         jump.isHidden = true
