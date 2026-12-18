@@ -3,7 +3,7 @@
   "status": "connected",
   "inventory": [
     {
-      "path": "assets/programs/Episodes/blue-hour.mp4",
+      "path": "sisi-programs/blue-hour-51f8b8b7c527.mp4",
       "topic": "Blue Hour",
       "source_ids": [
         "5450600",
@@ -25,7 +25,7 @@
       "frames": 951,
       "rate": "30000/1001",
       "first_frame": {
-        "path": "assets/programs/Frames/blue-hour.jpg",
+        "path": "sisi-programs/blue-hour-aa88507ef810.jpg",
         "bytes": 50423,
         "sha256": "aa88507ef810f087edb9b56d065f94d73c8a5020c24054d45d47d14c8ac1819d",
         "pixels": [
@@ -47,7 +47,7 @@
       }
     },
     {
-      "path": "assets/programs/Episodes/market-light.mp4",
+      "path": "sisi-programs/market-light-fd87034ce8eb.mp4",
       "topic": "Market Light",
       "source_ids": [
         "8446806",
@@ -72,7 +72,7 @@
       "frames": 1052,
       "rate": "24000/1001",
       "first_frame": {
-        "path": "assets/programs/Frames/market-light.jpg",
+        "path": "sisi-programs/market-light-913b14339a79.jpg",
         "bytes": 146647,
         "sha256": "913b14339a796796eeceb2669e427de37455f871bb2cfa50990549282a03afc7",
         "pixels": [
@@ -94,7 +94,7 @@
       }
     },
     {
-      "path": "assets/programs/Radio/vinyl-club.m4a",
+      "path": "sisi-programs/vinyl-club-4571977ce6e1.m4a",
       "topic": "Vinyl Club",
       "source_ids": [
         "ease",
@@ -115,7 +115,7 @@
       }
     },
     {
-      "path": "assets/programs/Radio/rain-letters.m4a",
+      "path": "sisi-programs/rain-letters-87f101ced31a.m4a",
       "topic": "Rain Letters",
       "source_ids": [
         "voice-dj",
@@ -136,7 +136,7 @@
       }
     },
     {
-      "path": "assets/programs/Radio/rain-letters-alternate.m4a",
+      "path": "sisi-programs/rain-letters-alternate-a6eef0cd0d5f.m4a",
       "topic": "Rain Letters",
       "source_ids": [
         "voice-dmr",
@@ -157,7 +157,7 @@
       }
     },
     {
-      "path": "assets/programs/Clips/living-room.mp4",
+      "path": "sisi-programs/living-room-fcc4ad0211fc.mp4",
       "topic": "Home conversation",
       "source_ids": [
         "6586073"
@@ -176,7 +176,7 @@
       "frames": 334,
       "rate": "30/1",
       "first_frame": {
-        "path": "assets/programs/Frames/living-room.jpg",
+        "path": "sisi-programs/living-room-4a06cdbba569.jpg",
         "bytes": 67424,
         "sha256": "4a06cdbba569770db56ce8b6ca71d8b87c80bf32e3e36d28d44aa3e21a1b1e29",
         "pixels": [
@@ -198,7 +198,7 @@
       }
     },
     {
-      "path": "assets/programs/Clips/sofa-wave.mp4",
+      "path": "sisi-programs/sofa-wave-2b71a62aca50.mp4",
       "topic": "Home conversation",
       "source_ids": [
         "8688214"
@@ -217,7 +217,7 @@
       "frames": 284,
       "rate": "25/1",
       "first_frame": {
-        "path": "assets/programs/Frames/sofa-wave.jpg",
+        "path": "sisi-programs/sofa-wave-e8e76c02d6da.jpg",
         "bytes": 69848,
         "sha256": "e8e76c02d6da973a97784f7027b6914bc3b722adc2dc3f9f5b419f27c2a2d8fb",
         "pixels": [
@@ -239,7 +239,7 @@
       }
     },
     {
-      "path": "assets/programs/Clips/coffee-for-two.mp4",
+      "path": "sisi-programs/coffee-for-two-13e0e2bf120a.mp4",
       "topic": "Café conversation",
       "source_ids": [
         "6565403"
@@ -258,7 +258,7 @@
       "frames": 240,
       "rate": "24000/1001",
       "first_frame": {
-        "path": "assets/programs/Frames/coffee-for-two.jpg",
+        "path": "sisi-programs/coffee-for-two-17b0b3621772.jpg",
         "bytes": 202192,
         "sha256": "17b0b36217720fca7b3e0412ec6fa60d234013eabe2dca4426835932de88e8ad",
         "pixels": [
@@ -280,7 +280,7 @@
       }
     },
     {
-      "path": "assets/programs/Clips/at-the-turntable.mp4",
+      "path": "sisi-programs/at-the-turntable-c7042f11a658.mp4",
       "topic": "Vinyl Club",
       "source_ids": [
         "6875066"
@@ -299,7 +299,7 @@
       "frames": 844,
       "rate": "25/1",
       "first_frame": {
-        "path": "assets/programs/Frames/at-the-turntable.jpg",
+        "path": "sisi-programs/at-the-turntable-70be824a41b1.jpg",
         "bytes": 130028,
         "sha256": "70be824a41b15de6424c9c1526c13ecb612ec57373182e99f54de6b4a6f6af4e",
         "pixels": [
@@ -321,7 +321,7 @@
       }
     },
     {
-      "path": "assets/programs/Clips/after-hours-studio.mp4",
+      "path": "sisi-programs/after-hours-studio-b2654aaa1d8c.mp4",
       "topic": "Rain Letters",
       "source_ids": [
         "6892917"
@@ -340,7 +340,7 @@
       "frames": 618,
       "rate": "25/1",
       "first_frame": {
-        "path": "assets/programs/Frames/after-hours-studio.jpg",
+        "path": "sisi-programs/after-hours-studio-a5ff98662251.jpg",
         "bytes": 69867,
         "sha256": "a5ff98662251f1384b84cffda7a4edb18363c066109d793cb7de28babd832dab",
         "pixels": [
@@ -362,7 +362,7 @@
       }
     },
     {
-      "path": "assets/programs/Clips/guitar-at-home.mp4",
+      "path": "sisi-programs/guitar-at-home-1c7569364d6e.mp4",
       "topic": "Acoustic session",
       "source_ids": [
         "4705871"
@@ -381,7 +381,7 @@
       "frames": 291,
       "rate": "25/1",
       "first_frame": {
-        "path": "assets/programs/Frames/guitar-at-home.jpg",
+        "path": "sisi-programs/guitar-at-home-1a5b04a84ecc.jpg",
         "bytes": 113651,
         "sha256": "1a5b04a84ecc82dafbb15f0eeac5a90cdcf54ab4cb1368cdac113b5754a05767",
         "pixels": [
@@ -403,7 +403,7 @@
       }
     },
     {
-      "path": "assets/programs/Clips/window-guitar.mp4",
+      "path": "sisi-programs/window-guitar-95f9e49f1768.mp4",
       "topic": "Acoustic session",
       "source_ids": [
         "8265165"
@@ -422,7 +422,7 @@
       "frames": 426,
       "rate": "25/1",
       "first_frame": {
-        "path": "assets/programs/Frames/window-guitar.jpg",
+        "path": "sisi-programs/window-guitar-fc83954e0692.jpg",
         "bytes": 11610,
         "sha256": "fc83954e0692f7c3ceb4395ede5ecde907695d626fc63cac6ef0a8c2f5cba9f2",
         "pixels": [
@@ -437,7 +437,7 @@
         }
       },
       "alternate_frame": {
-        "path": "assets/programs/Frames/window-guitar-14s.jpg",
+        "path": "sisi-programs/window-guitar-14s-f19c16c0431f.jpg",
         "at_seconds": 14,
         "bytes": 63600,
         "sha256": "f19c16c0431fac8476e0fc15d2232aa82ecd7b21bd68f8b1e44faa5dfa5aad9a",
@@ -460,7 +460,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/neon-camera.jpg",
+      "path": "sisi-programs/neon-camera-f2a461cb5a11.jpg",
       "topic": "Blue Hour",
       "source_ids": [
         "7062073"
@@ -480,7 +480,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/street-camera.jpg",
+      "path": "sisi-programs/street-camera-53a91653742e.jpg",
       "topic": "Blue Hour",
       "source_ids": [
         "18999216"
@@ -500,7 +500,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/orange-stall.jpg",
+      "path": "sisi-programs/orange-stall-b772ba8a692d.jpg",
       "topic": "Market Light",
       "source_ids": [
         "34523109"
@@ -520,7 +520,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/choosing-citrus.jpg",
+      "path": "sisi-programs/choosing-citrus-2513683e745b.jpg",
       "topic": "Market Light",
       "source_ids": [
         "9475220"
@@ -540,7 +540,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/record-crates.jpg",
+      "path": "sisi-programs/record-crates-cf4e58c81263.jpg",
       "topic": "Vinyl Club",
       "source_ids": [
         "34319330"
@@ -560,7 +560,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/picking-a-record.jpg",
+      "path": "sisi-programs/picking-a-record-26253df35aab.jpg",
       "topic": "Vinyl Club",
       "source_ids": [
         "6863084"
@@ -580,7 +580,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/late-night-mic.jpg",
+      "path": "sisi-programs/late-night-mic-8c708b469c45.jpg",
       "topic": "Rain Letters",
       "source_ids": [
         "6892899"
@@ -600,7 +600,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/studio-conversation.jpg",
+      "path": "sisi-programs/studio-conversation-e7f9421908af.jpg",
       "topic": "Rain Letters",
       "source_ids": [
         "6954157"
@@ -620,7 +620,7 @@
       }
     },
     {
-      "path": "assets/programs/Episodes/night-notes.mp4",
+      "path": "sisi-programs/night-notes-5b571f88b7f2.mp4",
       "topic": "Blue Hour",
       "source_ids": [
         "dec17-city",
@@ -648,7 +648,7 @@
         "bucket": "sisi-programs"
       },
       "first_frame": {
-        "path": "assets/programs/Frames/night-notes.jpg",
+        "path": "sisi-programs/night-notes-d3f8189c74c7.jpg",
         "bytes": 24214,
         "sha256": "d3f8189c74c76e71b35366dedfa837bd06354d30e54ea722faed673a06037523",
         "pixels": [
@@ -664,7 +664,7 @@
       }
     },
     {
-      "path": "assets/programs/Episodes/market-greens.mp4",
+      "path": "sisi-programs/market-greens-7d3a03c24e8e.mp4",
       "topic": "Market Light",
       "source_ids": [
         "dec17-market"
@@ -690,7 +690,7 @@
         "bucket": "sisi-programs"
       },
       "first_frame": {
-        "path": "assets/programs/Frames/market-greens.jpg",
+        "path": "sisi-programs/market-greens-3a856f95d805.jpg",
         "bytes": 89847,
         "sha256": "3a856f95d80543553b126d0f8c1bc522eb5a9fea65303280c2698ec54e2e61d1",
         "pixels": [
@@ -706,7 +706,7 @@
       }
     },
     {
-      "path": "assets/programs/Episodes/market-beads.mp4",
+      "path": "sisi-programs/market-beads-d11a0b42bce0.mp4",
       "topic": "Market Light",
       "source_ids": [
         "dec17-maasai"
@@ -732,7 +732,7 @@
         "bucket": "sisi-programs"
       },
       "first_frame": {
-        "path": "assets/programs/Frames/market-beads.jpg",
+        "path": "sisi-programs/market-beads-b73a47f19b7d.jpg",
         "bytes": 92715,
         "sha256": "b73a47f19b7d4cdc7fa93ea1023abcfeddc83bce05f8f2df1600b0f0a66b025c",
         "pixels": [
@@ -748,7 +748,7 @@
       }
     },
     {
-      "path": "assets/programs/Episodes/evening-chorus.mp4",
+      "path": "sisi-programs/evening-chorus-b8c4a4af6771.mp4",
       "topic": "Vinyl Club",
       "source_ids": [
         "dec17-songs"
@@ -774,7 +774,7 @@
         "bucket": "sisi-programs"
       },
       "first_frame": {
-        "path": "assets/programs/Frames/evening-chorus.jpg",
+        "path": "sisi-programs/evening-chorus-b90b4fb260bd.jpg",
         "bytes": 133544,
         "sha256": "b90b4fb260bd92d0054cdef9238553a649b4b0b97b88b1d8d0e3058dd5e2bc3d",
         "pixels": [
@@ -790,7 +790,7 @@
       }
     },
     {
-      "path": "assets/programs/Radio/closing-time.m4a",
+      "path": "sisi-programs/closing-time-b96e50a9d72c.m4a",
       "topic": "Vinyl Club",
       "source_ids": [
         "dec17-closing"
@@ -810,7 +810,7 @@
       }
     },
     {
-      "path": "assets/programs/Radio/well-strings.m4a",
+      "path": "sisi-programs/well-strings-987e3b499e9c.m4a",
       "topic": "Vinyl Club",
       "source_ids": [
         "dec17-folk"
@@ -830,7 +830,7 @@
       }
     },
     {
-      "path": "assets/programs/Radio/tidal-voices.m4a",
+      "path": "sisi-programs/tidal-voices-5e1df8310824.m4a",
       "topic": "Rain Letters",
       "source_ids": [
         "dec17-sea"
@@ -850,7 +850,7 @@
       }
     },
     {
-      "path": "assets/programs/Radio/kelowna-rain.m4a",
+      "path": "sisi-programs/kelowna-rain-8f29a3512d3a.m4a",
       "topic": "Rain Letters",
       "source_ids": [
         "dec17-rain"
@@ -870,7 +870,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/orange-counter.jpg",
+      "path": "sisi-programs/orange-counter-69038d08cc29.jpg",
       "topic": "Market Light",
       "source_ids": [
         "8475173"
@@ -890,7 +890,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/stage-rose.jpg",
+      "path": "sisi-programs/stage-rose-f72fec758bc1.jpg",
       "topic": "Vinyl Club",
       "source_ids": [
         "9009531"
@@ -910,7 +910,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/rain-cup.jpg",
+      "path": "sisi-programs/rain-cup-fff3b4b16bb1.jpg",
       "topic": "Rain Letters",
       "source_ids": [
         "9506931"
@@ -930,7 +930,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/winter-citrus.jpg",
+      "path": "sisi-programs/winter-citrus-9d1ed99542d1.jpg",
       "topic": "Market Light",
       "source_ids": [
         "14862233"
@@ -950,7 +950,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/honey-guitar.jpg",
+      "path": "sisi-programs/honey-guitar-c9000ee4021f.jpg",
       "topic": "Vinyl Club",
       "source_ids": [
         "15789086"
@@ -970,7 +970,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/neon-glass.jpg",
+      "path": "sisi-programs/neon-glass-881b13aef87e.jpg",
       "topic": "Blue Hour",
       "source_ids": [
         "19235267"
@@ -990,7 +990,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/rain-arcade.jpg",
+      "path": "sisi-programs/rain-arcade-add591c6ec45.jpg",
       "topic": "Rain Letters",
       "source_ids": [
         "28773241"
@@ -1010,7 +1010,7 @@
       }
     },
     {
-      "path": "assets/programs/Portraits/blue-bokeh.jpg",
+      "path": "sisi-programs/blue-bokeh-e8e5118410bb.jpg",
       "topic": "Blue Hour",
       "source_ids": [
         "36557217"

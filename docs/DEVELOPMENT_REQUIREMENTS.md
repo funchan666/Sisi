@@ -57,12 +57,12 @@ Sisi 包含英文 iPhone 客户端、原创美术、Supabase 后端和 Cloudflar
 
 | 房间 | 成片或音轨 | 内容 |
 | --- | --- | --- |
-| Blue Hour | [夜街短片](../assets/programs/Episodes/blue-hour.mp4) · 00:32 | 蓝光下的回望和雨后街道交替出现。保留街道声音，配 HoliznaCC0 的 [Ease into Night](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/ease-into-night-lofi-relax-chill/)。 |
-| Market Light | [市集短片](../assets/programs/Episodes/market-light.mp4) · 00:44 | 四个选水果的镜头，配 [市集环境录音](https://commons.wikimedia.org/wiki/File:Market_recorded_audio.ogg) 和 [Peaceful Drift](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/peaceful-drift-lofi-nostalgic-calm/)。 |
-| Vinyl Club | [双曲连播](../assets/programs/Radio/vinyl-club.m4a) · 04:37 | HoliznaCC0 两首完整的 Lo-fi 器乐曲，曲间交叉淡化。 |
-| Rain Letters | [Drew Johnson 版](../assets/programs/Radio/rain-letters.m4a) · 01:17 和 [Deena Rhoads 版](../assets/programs/Radio/rain-letters-alternate.m4a) · 01:13 | [The Rainy Day](https://librivox.org/the-rainy-day-by-henry-wadsworth-longfellow/) 的两次英文朗读，分别混入 [窗边雨声](https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg)。朗读者与节目照片中的人物无对应关系。 |
+| Blue Hour | 夜街短片 · 00:32 | 蓝光下的回望和雨后街道交替出现。保留街道声音，配 HoliznaCC0 的 [Ease into Night](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/ease-into-night-lofi-relax-chill/)。 |
+| Market Light | 市集短片 · 00:44 | 四个选水果的镜头，配 [市集环境录音](https://commons.wikimedia.org/wiki/File:Market_recorded_audio.ogg) 和 [Peaceful Drift](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/peaceful-drift-lofi-nostalgic-calm/)。 |
+| Vinyl Club | 双曲连播 · 04:37 | HoliznaCC0 两首完整的 Lo-fi 器乐曲，曲间交叉淡化。 |
+| Rain Letters | Drew Johnson 版 · 01:17 和 Deena Rhoads 版 · 01:13 | [The Rainy Day](https://librivox.org/the-rainy-day-by-henry-wadsworth-longfellow/) 的两次英文朗读，分别混入 [窗边雨声](https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg)。朗读者与节目照片中的人物无对应关系。 |
 
-[人物照片](../assets/programs/Portraits) 中每个房间有两张主图，一张用于列表、收藏、邀请和房间等待页，另一张用于详情。四张入口封面分别是 [霓虹街拍](../assets/programs/Portraits/neon-camera.jpg)、[橘子摊](../assets/programs/Portraits/orange-stall.jpg)、[唱片店](../assets/programs/Portraits/record-crates.jpg) 和 [暖灯录音室](../assets/programs/Portraits/late-night-mic.jpg)。[最早的七段无声短片](../assets/programs/Clips) 由各房间的 Films 进入。Blue Hour 收录居家挥手，Market Light 收录咖啡馆，Vinyl Club 收录唱机和两段吉他，Rain Letters 收录录音室与暖灯客厅。初始视频的同名首帧见 [Frames](../assets/programs/Frames)。窗边吉他的开场是窗帘，第 14 秒画面另用于 Vinyl Club 的窗边光影照片。两个视频房间的短片都有配乐和环境声，未将后配声音标为现场对话。
+每个房间有两张人物主图，一张用于列表、收藏、邀请和房间等待页，另一张用于详情。四张入口封面分别是霓虹街拍、橘子摊、唱片店和暖灯录音室。最早的七段无声短片可从各房间的 Films 进入。Blue Hour 收录居家挥手，Market Light 收录咖啡馆，Vinyl Club 收录唱机和两段吉他，Rain Letters 收录录音室与暖灯客厅。初始视频的同名首帧可在[节目目录](../assets/programs/programs-v3.json)中查询。窗边吉他的开场是窗帘，第 14 秒画面另用于 Vinyl Club 的窗边光影照片。两个视频房间的短片都有配乐和环境声，未将后配声音标为现场对话。
 
 ### 第二批节目
 
@@ -70,10 +70,10 @@ Sisi 包含英文 iPhone 客户端、原创美术、Supabase 后端和 Cloudflar
 
 | 房间 | 新增节目 | 照片色题 |
 | --- | --- | --- |
-| Blue Hour | [City lights, set to music](../assets/programs/Episodes/night-notes.mp4) 2:45。旧金山夜景接入窗灯谱曲实验。开场的无声航拍配 Ease into Night。 | [Window glow](../assets/programs/Portraits/neon-glass.jpg) · [Fairy lights](../assets/programs/Portraits/blue-bokeh.jpg) |
-| Market Light | [Keng’s market garden](../assets/programs/Episodes/market-greens.mp4) 2:51 和 [Sunday in Nairobi](../assets/programs/Episodes/market-beads.mp4) 0:32，保留采访和逛市集原声。 | [Citrus peel](../assets/programs/Portraits/winter-citrus.jpg) · [Market stall](../assets/programs/Portraits/orange-counter.jpg) |
-| Vinyl Club | [Karliku 合奏](../assets/programs/Episodes/evening-chorus.mp4) 2:33、[Closing Time 弹唱](../assets/programs/Radio/closing-time.m4a) 2:21、[Frog in the Well 吉他独奏](../assets/programs/Radio/well-strings.m4a) 1:19。 | [Stage lights](../assets/programs/Portraits/stage-rose.jpg) · [Honey wood](../assets/programs/Portraits/honey-guitar.jpg) |
-| Rain Letters | [Ocean Noise 双人访谈](../assets/programs/Radio/tidal-voices.m4a) 8:10、[Rain in Kelowna 街头雨声](../assets/programs/Radio/kelowna-rain.m4a) 30:00。 | [Wet lawns](../assets/programs/Portraits/rain-arcade.jpg) · [Wool hat](../assets/programs/Portraits/rain-cup.jpg) |
+| Blue Hour | City lights, set to music 2:45。旧金山夜景接入窗灯谱曲实验。开场的无声航拍配 Ease into Night。 | Window glow · Fairy lights |
+| Market Light | Keng’s market garden 2:51 和 Sunday in Nairobi 0:32，保留采访和逛市集原声。 | Citrus peel · Market stall |
+| Vinyl Club | Karliku 合奏 2:33、Closing Time 弹唱 2:21、Frog in the Well 吉他独奏 1:19。 | Stage lights · Honey wood |
+| Rain Letters | Ocean Noise 双人访谈 8:10、Rain in Kelowna 街头雨声 30:00。 | Wet lawns · Wool hat |
 
 ### 第三批节目
 
@@ -91,7 +91,7 @@ City 和 Rooms 的四张封面利用发布时的文件指纹与线上目录并�
 
 [Cloud](../Sisi/Community/Cloud.swift) 合并同一账号、同一路径的并发下载。前台最多复用 45 秒的节目图片及目录签名链接，切换账号或进入后台时清除。链接被拒绝后重新签发一次。每次展示仍需联网取目录和图片。临时会话关闭 URL 缓存，每次重新请求都忽略本地缓存。开发清单的内存和磁盘缓存容量均为 0。清单格式要求的最长时间字段取最小允许值 1 秒，未启用缓存，应用不读取该字段。节目图离开窗口或应用进入后台时释放，返回后重新联网取图。图片请求失败时提示重试，房间列表和房间页可批量重试。AVPlayer 按需播放远端地址，仅使用正常播放缓冲。没有离线下载、旧目录重试、本地替代媒体或第三方备用播放地址。
 
-[v1](../assets/programs/programs-v1.json) 和 [v2](../assets/programs/programs-v2.json) 仅供历史版本使用。替换时保留逻辑名称，上传新版本的媒体和同名首帧，核对完整回读和分段响应后再更新目录。本版只读取 v3。若改变标题、时长、朗读者或新增节目，需要同步更新 [Station](../Sisi/Rooms/Stations.swift) 和来源记录。
+工作区只保留当前 v3 索引和媒体记录。v1 和 v2 为历史索引。替换时保留逻辑名称，上传新版本的媒体和同名首帧，核对完整回读和分段响应后再更新目录。若改变标题、时长、朗读者或新增节目，需要同步更新 [Station](../Sisi/Rooms/Stations.swift) 和来源记录。
 
 ## 页面设计与导航
 
