@@ -15,6 +15,7 @@ final class StationPage: MemberPage {
     private let shelfButtons = Print.column([], gap: 0)
     private let shelfItems = Print.column([], gap: 13)
     private let neighbors = Print.column([], gap: 10)
+    private let guides = Print.column([], gap: 0)
     private var neighborRequest: Task<Void, Never>?
     private lazy var audioButtons = adaptive([])
     private lazy var trackRows: [UIStackView] = stride(from: 0, to: room.tracks.count, by: 2).map { _ in
@@ -121,6 +122,7 @@ final class StationPage: MemberPage {
     }
 
     private func renderShelf() {
+        guides.arrangedSubviews.forEach { $0.removeFromSuperview() }
         shelfButtons.arrangedSubviews.forEach { $0.removeFromSuperview() }
         shelfItems.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let buttons = Shelf.allCases.map { item in
@@ -159,7 +161,7 @@ final class StationPage: MemberPage {
             }
         case .city:
             shelfItems.addArrangedSubview(neighbors)
-            if cloud.user != nil { shelfItems.addArrangedSubview(roomGuides(room)) }
+            shelfItems.addArrangedSubview(guides)
         }
     }
 
@@ -272,6 +274,7 @@ final class StationPage: MemberPage {
     override func refresh() {
         neighborRequest?.cancel()
         neighbors.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guides.arrangedSubviews.forEach { $0.removeFromSuperview() }
         guard shelf == .city else { return }
         let hue = ColorQuest.custom(room.shade).name
         neighbors.addArrangedSubview(Print.display(hue + " on City wall", size: 23, color: .paper))
@@ -281,6 +284,7 @@ final class StationPage: MemberPage {
             })
             return
         }
+        guides.addArrangedSubview(roomGuides(room))
         neighbors.addArrangedSubview(Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in
             self?.push(PeoplePage(.find))
         })

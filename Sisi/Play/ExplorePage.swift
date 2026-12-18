@@ -16,6 +16,8 @@ struct PlayLog: Codable {
     var palettes: [InkSet] = []
     var records: [String:Score] = [:]
     var savedRooms: Set<String>?
+    var blockedGuideIDs: Set<String>?
+    var followedGuideIDs: Set<String>?
 }
 
 extension ColorBook {

@@ -48,11 +48,13 @@ extension MemberPage {
 
 enum CallTarget {
     case member(Photographer)
+    case guide(CityGuide)
     case room(Station)
 
     var name: String {
         switch self {
         case .member(let person): return person.name
+        case .guide(let guide): return guide.name
         case .room(let room): return room.name
         }
     }
@@ -108,6 +110,10 @@ final class CallPage: MemberPage {
             portrait = UIImageView(image: UIImage(named: "Walker"))
             portrait.contentMode = .scaleAspectFit
             if let avatar = person.avatar { photo(avatar, in: portrait) }
+        case .guide(let guide):
+            title = kind.title
+            portrait = ProgramPhoto(guide.portrait, tint: guide.room.theme, label: guide.name)
+            status.text = "Sisi guide · No live connection"
         case .room(let station):
             title = kind == .video ? "Video room" : "Voice room"
             portrait = ProgramPhoto(station.cover, tint: station.theme, label: station.name)
@@ -237,7 +243,11 @@ final class CallPage: MemberPage {
             return
         }
         if deadline == nil { deadline = Date().addingTimeInterval(25) }
-        status.text = "Waiting to connect…"
+        if case .guide = target {
+            status.text = "Sisi guide · No live connection"
+        } else {
+            status.text = "Waiting to connect…"
+        }
         scheduleTimeout()
         if wantsVideo && AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
             watchCamera()
@@ -436,15 +446,9 @@ final class CallPage: MemberPage {
         commands.addArrangedSubview(Print.button("Try again", orange: true) { [weak self] in
             self?.retry()
         })
-        if case let .member(person) = target {
-            commands.addArrangedSubview(Print.control("Send a message", ink: .paper) { [weak self] in
-                guard let self, let nav = self.navigationController, self.owner == self.book.owner else { return }
-                var pages = Array(nav.viewControllers.dropLast())
-                if !(pages.last is ChatPage) { pages.append(ChatPage(person.id, person.name)) }
-                nav.setViewControllers(pages, animated: true)
-            })
-        }
-        commands.addArrangedSubview(Print.control("Close", ink: .paper) { [weak self] in self?.endCall() })
+        let closeTitle: String
+        if case .room = target { closeTitle = "Close" } else { closeTitle = "Back to profile" }
+        commands.addArrangedSubview(Print.control(closeTitle, ink: .paper) { [weak self] in self?.endCall() })
         reveal(commands)
         UIAccessibility.post(notification: .announcement, argument: status.text)
     }

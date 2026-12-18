@@ -20,6 +20,16 @@ extension Print {
 }
 
 extension WalkPage {
+    func profileActions(name: String, follow: UIButton, message: UIButton, call: @escaping (CallKind) -> Void,
+                        report: @escaping () -> Void, block: @escaping () -> Void) -> UIStackView {
+        let flag = Print.control("Report", action: report)
+        flag.accessibilityLabel = "Report " + name
+        let stop = Print.control("Block", ink: .removalInk, action: block)
+        stop.accessibilityLabel = "Block " + name
+        let safety = adaptive([flag, stop], minimum: 112)
+        return Print.column([adaptive([follow, message], minimum: 138), callButtons(call), safety], gap: 8)
+    }
+
     fileprivate func copyFriendCodeButton() -> UIButton {
         Print.control("Copy my friend code", ink: .sheet, fill: .printInk) { [weak self] in
             guard let self, let code = self.cloud.user?.friendCode else { return }
@@ -90,6 +100,7 @@ final class PeoplePage: MemberPage {
     private let query = Print.field("Display name or friend code")
     private let results = Print.column([], gap: 10)
     private weak var stopButton: UIButton?
+    private weak var followedGuides: UIView?
     private var searched = ""
 
     init(_ kind: ListKind, invite: SocialInvite? = nil) {
@@ -147,6 +158,12 @@ final class PeoplePage: MemberPage {
     override func refresh() {
         request?.cancel()
         results.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        followedGuides?.removeFromSuperview()
+        followedGuides = nil
+        if kind == .following, invite == nil, let section = followedGuideList() {
+            body.addArrangedSubview(section)
+            followedGuides = section
+        }
         if kind == .find {
             guard !searched.isEmpty else { discover(); return }
             let back = Print.control("Browse photographers") { [weak self] in
@@ -245,11 +262,11 @@ final class PeoplePage: MemberPage {
                 try Task.checkCancellation()
                 if cursor == nil {
                     if people.isEmpty {
-                        showEmptyList()
+                        if followedGuides == nil { showEmptyList() }
                         return
                     }
                     if kind == .friends {
-                        let hint = invite == nil ? "Open a profile or send a message." : "Choose a friend to review your invitation."
+                        let hint = invite == nil ? "Open a profile to message or call." : "Choose a friend to review your invitation."
                         results.addArrangedSubview(Print.text(hint, size: 15))
                     }
                 }
@@ -262,7 +279,8 @@ final class PeoplePage: MemberPage {
                 if cursor == nil {
                     let retry = Print.control("Try again", ink: .ink, fill: .lemonade) { [weak self] in self?.refresh() }
                     results.addArrangedSubview(emptyState("Couldn’t load people", "Check your connection and try again.",
-                                                         art: "Detective", action: retry))
+                                                         art: "Detective", layout: followedGuides == nil ? .page : .section,
+                                                         action: retry))
                 } else { more("Retry", after: cursor) }
             }
         }
@@ -277,8 +295,8 @@ final class PeoplePage: MemberPage {
             self?.openProfile(person.id)
         }
         let row = memberCard(profile, id: person.id, name: person.name, paper: paper)
-        if kind == .friends {
-            let action = invite == nil ? "Message" : "Review invitation"
+        if kind == .friends, invite != nil {
+            let action = "Review invitation"
             let message = Print.control(action, ink: .ink, fill: .lemonade) { [weak self] in
                 guard let self else { return }
                 let chat = ChatPage(person.id, person.name, invite: self.invite)
@@ -461,10 +479,13 @@ final class ProfilePage: MemberPage {
             }
             self.push(ChatPage(person.id, person.name, invite: self.invite))
         }
-        let calls = callButtons { [weak self] kind in
+        let actions = profileActions(name: person.name, follow: follow, message: message, call: { [weak self] kind in
             self?.startCall(kind, to: person.id)
-        }
-        let actions = Print.column([adaptive([follow, message], minimum: 146), calls], gap: 8)
+        }, report: { [weak self] in
+            self?.report(.profile(person.id, name: person.name))
+        }, block: { [weak self] in
+            self?.block(person.id, name: person.name)
+        })
         body.addArrangedSubview(actions)
         if let invite { body.addArrangedSubview(invite.heading()) }
         let hint = friends ? "You’re friends. Messages and calls are free." :
@@ -474,10 +495,6 @@ final class ProfilePage: MemberPage {
         if person.following && !friends {
             body.addArrangedSubview(Print.control("Check follow status") { [weak self] in self?.refresh() })
         }
-        body.addArrangedSubview(adaptive([
-            Print.control("Report") { [weak self] in self?.report(.profile(person.id, name: person.name)) },
-            Print.control("Block", ink: .removalInk) { [weak self] in self?.block(person.id, name: person.name) }
-        ], minimum: 96))
     }
 
     private func loadPosts(before cursor: UUID?) {
@@ -562,6 +579,9 @@ final class BlockedPage: MemberPage {
         header("Blocked people")
         guard let owner = cloud.user else { return }
         body.addArrangedSubview(Print.control("Refresh") { [weak self] in self?.refresh() })
+        let guideList = blockedGuides(for: owner)
+        if let guideList { body.addArrangedSubview(guideList) }
+        let hasGuides = guideList != nil
         let loading = Print.text("Checking your list…", size: 15)
         body.addArrangedSubview(loading)
         request = Task { [weak self] in
@@ -569,8 +589,10 @@ final class BlockedPage: MemberPage {
             do {
                 let rows: [Photographer] = try await Cloud.shared.rpc("blocked")
                 guard let self, !Task.isCancelled, self.cloud.user == owner else { return }
-                if rows.isEmpty {
+                if rows.isEmpty && !hasGuides {
                     body.addArrangedSubview(emptyState("No one blocked", "People you block will appear here. You can unblock them at any time.", art: "Walker"))
+                } else if !rows.isEmpty && hasGuides {
+                    body.addArrangedSubview(Print.display("Blocked members", size: 22))
                 }
                 for person in rows where person.id != owner {
                     let identity = Print.column([Print.text(person.name, size: 18, weight: .bold),
@@ -635,7 +657,7 @@ final class InboxPage: MemberPage {
                 self?.notice("Invitation copied", invite.invitation)
             })
         }
-        let friends = Print.quickLink(invite == nil ? "New chat" : "Choose friend", art: "Mailbox", on: .lemonade) { [weak self] in
+        let friends = Print.quickLink(invite == nil ? "Friends" : "Choose friend", art: "Mailbox", on: .lemonade) { [weak self] in
             guard let self else { return }
             let people = PeoplePage(.friends, invite: self.invite)
             people.radio = self.radio
@@ -887,7 +909,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         }
         let options = Print.control("More") { [weak self] in self?.chatOptions() }
         options.setContentHuggingPriority(UILayoutPriority(765), for: .horizontal)
-        options.accessibilityLabel = "Call, invite, report or block"
+        options.accessibilityLabel = "Invite, report or block"
         let bar = Print.row([back, profile, options], gap: 10, equal: false)
         bar.alignment = .center
         installHeader(bar)
@@ -970,12 +992,6 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         let menu = WalkPage()
         menu.loadViewIfNeeded()
         menu.body.addArrangedSubview(Print.display(name, size: 24))
-        menu.body.addArrangedSubview(menu.callButtons { [weak self, weak menu] kind in
-            menu?.dismiss(animated: true) { [weak self] in
-                guard let self else { return }
-                self.startCall(kind, to: self.id)
-            }
-        })
         menu.body.addArrangedSubview(Print.quickLink("Invite to a room or walk", art: "FieldMap", on: .lemonade) {
             [weak self, weak menu] in
             menu?.dismiss(animated: true) { [weak self] in self?.chooseInvite() }
