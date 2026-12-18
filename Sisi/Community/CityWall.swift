@@ -669,19 +669,18 @@ final class WallPage: MemberPage {
             return
         }
         let walk = book.current()
-        let heading = feed == .today ? "No \(walk.quest.name) walks yet" : "No walks to show yet"
         let prompt: String
         if book.failed { prompt = "Reopen My book to continue your walks." }
         else if walk.complete { prompt = "Open today’s finished card to choose what you’d like to share." }
         else { prompt = "Collect three photos in today’s color to make a card you can share." }
         if feed == .latest {
             body.addArrangedSubview(Print.text(prompt, size: 15))
-            body.addArrangedSubview(guidePreview([.blue, .market]))
+            body.addArrangedSubview(guidePreview([.blue, .market], excluding: [Station.blue.cover, Station.vinyl.cover]))
             body.addArrangedSubview(Print.display("Explore a room", size: 23))
             body.addArrangedSubview(adaptive([stationTile(.blue), stationTile(.vinyl)], minimum: 133))
             body.addArrangedSubview(ProgramPhoto.retryRow(ink: ink))
         } else {
-            body.addArrangedSubview(emptyState(heading, prompt, art: "Bird", layout: .section))
+            body.addArrangedSubview(emptyState("No \(walk.quest.name) walks yet", prompt, art: "Bird", layout: .section))
         }
     }
 

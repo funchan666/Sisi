@@ -87,8 +87,13 @@ private struct CityGuide {
 }
 
 extension WalkPage {
-    func guidePreview(_ rooms: [Station]) -> UIView {
-        let picks = rooms.compactMap { CityGuide.inRoom($0).first }
+    func guidePreview(_ rooms: [Station], excluding covers: [String] = []) -> UIView {
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
+        let picks = rooms.enumerated().compactMap { index, room -> CityGuide? in
+            let group = CityGuide.inRoom(room).filter { !covers.contains($0.portrait) }
+            guard !group.isEmpty else { return nil }
+            return group[(day + index) % group.count]
+        }
         return guideSection(picks, opening: rooms.first ?? .blue)
     }
 
@@ -103,7 +108,7 @@ extension WalkPage {
         browse.accessibilityLabel = "Browse all \(CityGuide.all.count) fictional city guides"
         let heading = adaptive([Print.display("City guides", size: 23, color: ink), Print.trailing(browse)],
                                minimum: 130, equal: false)
-        let note = Print.text("Fictional Sisi photographers with color walks to try.", size: 15, color: ink)
+        let note = Print.text("Try a photo walk with a fictional Sisi guide.", size: 15, color: ink)
         return Print.column([heading, note, guideGrid(guides)], gap: 9)
     }
 
@@ -211,7 +216,10 @@ private final class GuideProfilePage: WalkPage {
         brief.layer.cornerCurve = .continuous
         brief.clipsToBounds = true
         body.addArrangedSubview(brief)
-        body.addArrangedSubview(Print.button("Try " + guide.name + "’s walk") { [weak self] in self?.hunt(shade) })
+        let clue = guide.name + "’s walk · " + guide.clues
+        body.addArrangedSubview(Print.button("Try " + guide.name + "’s walk") { [weak self] in
+            self?.hunt(shade, clue: clue)
+        })
         body.addArrangedSubview(inviteToWalk(shade))
         body.addArrangedSubview(Print.text("Portrait by " + guide.credit + "\nColor photo by " + prompt.author, size: 14))
     }

@@ -33,9 +33,13 @@ final class ColorBook {
         return walks.first { !$0.isFree && $0.quest.day == q.day } ?? Walk(quest: q)
     }
 
-    func freeWalk(for shade: Shade) -> Walk {
-        walks.first { $0.isFree && !$0.complete && $0.quest.target == shade }
-            ?? Walk(quest: .custom(shade), free: true)
+    func freeWalk(for shade: Shade, clue: String? = nil) -> Walk {
+        if let current = walks.first(where: { $0.isFree && !$0.complete && $0.quest.target == shade }) {
+            return current
+        }
+        let goal = ColorQuest.custom(shade)
+        let quest = ColorQuest(day: goal.day, name: goal.name, target: shade, clue: clue ?? goal.clue)
+        return Walk(quest: quest, free: true)
     }
 
     func file(_ find: Find) -> URL { folder.appending(path: find.id.uuidString + ".jpg") }

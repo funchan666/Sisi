@@ -50,9 +50,9 @@ extension WalkPage {
         return button
     }
 
-    func hunt(_ shade: Shade) {
+    func hunt(_ shade: Shade, clue: String? = nil) {
         guard !book.failed else { notice("Book unavailable", WalkError.unavailable.rawValue); return }
-        let walk = book.freeWalk(for: shade)
+        let walk = book.freeWalk(for: shade, clue: clue)
         if let nav = navigationController, let previous = nav.viewControllers.first(where: {
             ($0 as? CardPage)?.id == walk.id
         }) {
