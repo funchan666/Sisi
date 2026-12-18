@@ -6,6 +6,10 @@ struct ServiceError: LocalizedError {
     init(_ reason: String) { errorDescription = reason }
 }
 
+struct MemberUnavailable: LocalizedError {
+    var errorDescription: String? { "This account is no longer available to you." }
+}
+
 struct Session: Codable {
     struct Identity: Codable {
         let id: UUID
@@ -210,6 +214,13 @@ final class Cloud {
                     throw ServiceError("Too many attempts. Wait a little before trying again.")
                 default: break
                 }
+            }
+            if body?["message"] as? String == "unavailable" {
+                if path == "rest/v1/rpc/sisi_thread" || (path == "rest/v1/rpc/color_wall" && json?["action"] as? String == "person") {
+                    visibilityRevision = UUID()
+                    throw MemberUnavailable()
+                }
+                throw ServiceError("This content is no longer available. Refresh to see the latest changes.")
             }
             if body?["message"] as? String == "mutual_required" {
                 throw ServiceError("Messages require both people to follow each other and neither to be blocked. Your draft is here.")

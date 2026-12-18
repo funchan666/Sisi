@@ -47,7 +47,10 @@ extension WalkPage {
         return row
     }
 
-    func photographerLink(_ post: WallCard, invite: SocialInvite? = nil) -> PrintAction {
+}
+
+extension MemberPage {
+    func photographerLink(_ post: WallCard, invite: SocialInvite? = nil) -> UIView {
         let image = Print.art(nil, ratio: 1)
         image.widthAnchor.constraint(equalToConstant: 68).isActive = true
         image.layer.cornerRadius = 12
@@ -61,9 +64,20 @@ extension WalkPage {
         ], gap: 4)
         let row = Print.row([image, copy], gap: 12, equal: false)
         row.alignment = .center
-        return PrintAction(Print.inset([row], on: .paper, pad: 10), label: post.name, detail: "View profile. " + place) {
+        let profile = PrintAction(row, label: post.name, detail: "View profile. " + place) {
             [weak self] in self?.push(ProfilePage(post.author, invite: invite))
         }
+        return memberCard(profile, id: post.author, name: post.name, paper: .paper, post: post)
+    }
+
+    fileprivate func memberCard(_ profile: PrintAction, id: UUID, name: String, paper: UIColor,
+                                post: WallCard? = nil) -> UIStackView {
+        let line = adaptive([profile], minimum: 145, equal: false)
+        if id != cloud.user { line.addArrangedSubview(memberOptions(id, name: name, post: post)) }
+        let card = Print.inset([line], on: paper, pad: 11, gap: 9)
+        card.layer.cornerRadius = 14
+        card.layer.cornerCurve = .continuous
+        return card
     }
 }
 
@@ -254,9 +268,7 @@ final class PeoplePage: MemberPage {
         let profile = PrintAction(face, label: person.name, detail: "View profile. " + note) { [weak self] in
             self?.openProfile(person.id)
         }
-        let row = Print.inset([profile], on: paper, pad: 11, gap: 9)
-        row.layer.cornerRadius = 14
-        row.layer.cornerCurve = .continuous
+        let row = memberCard(profile, id: person.id, name: person.name, paper: paper)
         if kind == .friends {
             let action = invite == nil ? "Message" : "Review invitation"
             let message = Print.control(action, ink: .ink, fill: .lemonade) { [weak self] in
@@ -368,6 +380,16 @@ final class ProfilePage: MemberPage {
     }
 
     private func editProfile(_ person: Photographer) {
+        if !editingProfile {
+            body.addArrangedSubview(adaptive([
+                Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in
+                    self?.push(PeoplePage(.find))
+                },
+                Print.quickLink("My friends", art: "Mailbox", on: .lemonade, compact: true) { [weak self] in
+                    self?.push(PeoplePage(.friends))
+                }
+            ], minimum: 138))
+        }
         body.addArrangedSubview(adaptive([
             Print.control(editingProfile ? "Cancel" : "Edit profile") { [weak self] in
                 self?.editingProfile.toggle()
@@ -405,45 +427,49 @@ final class ProfilePage: MemberPage {
 
     private func relationship(_ person: Photographer) {
         let friends = person.following && person.follows
-        let title = person.following ? "Unfollow" : person.follows ? "Follow back" : "Follow"
-        let update: () -> Void = { [weak self] in
-            self?.change("follow", ["id": person.id.uuidString, "on": !person.following])
-        }
-        if friends {
-            body.addArrangedSubview(Print.text("You follow each other. Messages and invitations are free.", size: 15))
-            if let invite { body.addArrangedSubview(invite.heading()) }
-            let action = invite == nil ? "Message" : "Review invitation"
-            body.addArrangedSubview(Print.button(action, orange: true) { [weak self] in
-                guard let self else { return }
-                if self.invite == nil,
-                   let chat = self.navigationController?.viewControllers.dropLast().last as? ChatPage,
-                   chat.id == person.id {
-                    self.pop()
-                    return
-                }
-                self.push(ChatPage(person.id, person.name, invite: self.invite))
-            })
-            body.addArrangedSubview(callButtons { [weak self] kind in
-                self?.startCall(kind, to: person.id)
-            })
-        } else {
-            let hint = person.following ? "Following · Chat opens when they follow you back." :
-                person.follows ? "They follow you. Follow back to chat and exchange invitations." :
-                "Follow each other to exchange messages and invitations."
-            body.addArrangedSubview(Print.text(hint, size: 15))
+        let title = person.following ? "Following" : person.follows ? "Follow back" : "Follow"
+        let follow = Print.quickLink(title, art: "Walker", on: person.following ? .lilac : .lemonade) { [weak self] in
+            guard let self, !self.working else { return }
             if person.following {
-                body.addArrangedSubview(Print.control("Check follow status") { [weak self] in self?.refresh() })
+                self.notice("Unfollow " + person.name + "?", "You’ll need to follow each other again to message or call.",
+                            confirm: "Unfollow") { [weak self] in
+                    self?.change("follow", ["id": person.id.uuidString, "on": false])
+                }
+            } else {
+                self.change("follow", ["id": person.id.uuidString, "on": true])
             }
         }
-        if !person.following {
-            body.addArrangedSubview(Print.button(title, orange: true, action: update))
+        if person.following {
+            follow.accessibilityTraits.insert(.selected)
+            follow.accessibilityHint = "Tap to unfollow"
         }
-        var options = [
-            Print.control("Report") { [weak self] in self?.report("profile", id: person.id) },
-            Print.control("Block", ink: .removalInk) { [weak self] in self?.block(person.id) }
-        ]
-        if person.following { options.insert(Print.control(title, action: update), at: 0) }
-        body.addArrangedSubview(adaptive(options, minimum: 96))
+        let message = Print.quickLink("Message", art: "Mailbox", on: .petal) { [weak self] in
+            guard let self, !self.working else { return }
+            if self.invite == nil,
+               let chat = self.navigationController?.viewControllers.dropLast().last as? ChatPage,
+               chat.id == person.id {
+                self.pop()
+                return
+            }
+            self.push(ChatPage(person.id, person.name, invite: self.invite))
+        }
+        let calls = callButtons { [weak self] kind in
+            self?.startCall(kind, to: person.id)
+        }
+        let actions = Print.column([adaptive([follow, message], minimum: 146), calls], gap: 8)
+        body.addArrangedSubview(actions)
+        if let invite { body.addArrangedSubview(invite.heading()) }
+        let hint = friends ? "You’re friends. Messages and calls are free." :
+            person.following ? "You can send messages and call once they follow you back." :
+            person.follows ? "Follow back to send messages and call." : "Follow each other to send messages and call."
+        body.addArrangedSubview(Print.text(hint, size: 15, color: .printInk.withAlphaComponent(0.82)))
+        if person.following && !friends {
+            body.addArrangedSubview(Print.control("Check follow status") { [weak self] in self?.refresh() })
+        }
+        body.addArrangedSubview(adaptive([
+            Print.control("Report") { [weak self] in self?.report(.profile(person.id, name: person.name)) },
+            Print.control("Block", ink: .removalInk) { [weak self] in self?.block(person.id, name: person.name) }
+        ], minimum: 96))
     }
 
     private func loadPosts(before cursor: UUID?) {
@@ -517,31 +543,56 @@ final class ProfilePage: MemberPage {
 
 final class BlockedPage: MemberPage {
     private var request: Task<Void, Never>?
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        request?.cancel()
+    }
+
     override func refresh() {
+        request?.cancel()
         clear()
         header("Blocked people")
+        guard let owner = cloud.user else { return }
         body.addArrangedSubview(Print.control("Refresh") { [weak self] in self?.refresh() })
         let loading = Print.text("Checking your list…", size: 15)
         body.addArrangedSubview(loading)
-        request?.cancel()
         request = Task { [weak self] in
-            guard let self else { return }
             defer { loading.removeFromSuperview() }
             do {
-                let rows: [Photographer] = try await cloud.rpc("blocked")
-                try Task.checkCancellation()
+                let rows: [Photographer] = try await Cloud.shared.rpc("blocked")
+                guard let self, !Task.isCancelled, self.cloud.user == owner else { return }
                 if rows.isEmpty {
                     body.addArrangedSubview(emptyState("No one blocked", "People you block will appear here. You can unblock them at any time.", art: "Walker"))
                 }
-                for p in rows {
-                    body.addArrangedSubview(Print.control("Unblock " + p.name) { [weak self] in
-                        self?.change("unblock",["id":p.id.uuidString])
-                    })
+                for person in rows where person.id != owner {
+                    let identity = Print.column([Print.text(person.name, size: 18, weight: .bold),
+                                                 Print.text(person.id.friendCode, size: 14, mono: true)], gap: 4)
+                    let unblock = Print.control("Unblock", ink: .ink, fill: .spearmint) { [weak self] in
+                        self?.confirmUnblock(person, owner: owner)
+                    }
+                    unblock.accessibilityLabel = "Unblock " + person.name
+                    let report = Print.control("Report profile") { [weak self] in
+                        self?.report(.profile(person.id, name: person.name))
+                    }
+                    report.accessibilityLabel = "Report profile, " + person.name
+                    body.addArrangedSubview(Print.column([identity, adaptive([report, unblock], minimum: 136)], gap: 8))
                 }
             } catch {
-                guard !Task.isCancelled else { return }
+                guard let self, !Task.isCancelled, self.cloud.user == owner else { return }
                 body.addArrangedSubview(emptyState("Couldn’t load your list",
-                    "Tap Refresh to check again. Your blocks are unchanged.", art: "Detective"))
+                    "Tap Refresh to check your blocked people again.", art: "Detective"))
+            }
+        }
+    }
+
+    private func confirmUnblock(_ person: Photographer, owner: UUID) {
+        guard cloud.user == owner, person.id != owner else { return }
+        notice("Unblock " + person.name + "?",
+               "You’ll need to follow each other again to chat. Unblocking doesn’t undo reports or remove a block set by the other person.",
+               confirm: "Unblock") { [weak self] in
+            self?.moderate("unblock", ["id": person.id.uuidString], owner: owner) { [weak self] in
+                self?.refresh()
+                self?.notice("Unblocked", person.name + " was removed from your blocked list.")
             }
         }
     }
@@ -733,8 +784,12 @@ final class InboxPage: MemberPage {
             }
             letter.layer.cornerRadius = 0
             row.accessibilityHint = "Open conversation"
-            let line = Print.row([profile, row], gap: 12, equal: false)
-            line.alignment = .center
+            let thread = Print.row([profile, row], gap: 10, equal: false)
+            thread.alignment = .center
+            let line = adaptive([thread], minimum: 133, equal: false)
+            if item.user_id != cloud.user {
+                line.addArrangedSubview(memberOptions(item.user_id, name: item.name, ink: .printInk))
+            }
             recent.addArrangedSubview(line)
         }
     }
@@ -816,11 +871,15 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         caption.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let profile = PrintAction(Print.column([label, caption], gap: 2), label: name, detail: "View profile") { [weak self] in
             guard let self else { return }
+            if let previous = self.navigationController?.viewControllers.dropLast().last as? ProfilePage, previous.id == self.id {
+                self.pop()
+                return
+            }
             self.push(ProfilePage(self.id))
         }
         let options = Print.control("More") { [weak self] in self?.chatOptions() }
         options.setContentHuggingPriority(UILayoutPriority(765), for: .horizontal)
-        options.accessibilityLabel = "Call, invite or block"
+        options.accessibilityLabel = "Call, invite, report or block"
         let bar = Print.row([back, profile, options], gap: 10, equal: false)
         bar.alignment = .center
         installHeader(bar)
@@ -913,13 +972,19 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             [weak self, weak menu] in
             menu?.dismiss(animated: true) { [weak self] in self?.chooseInvite() }
         })
+        menu.body.addArrangedSubview(Print.control("Report profile") { [weak self, weak menu] in
+            menu?.dismiss(animated: true) { [weak self] in
+                guard let self else { return }
+                self.report(.profile(self.id, name: self.name))
+            }
+        })
         menu.body.addArrangedSubview(Print.control("Block", ink: .removalInk) { [weak self, weak menu] in
             menu?.dismiss(animated: true) { [weak self] in
                 guard let self else { return }
-                self.block(self.id)
+                self.block(self.id, name: self.name)
             }
         })
-        menu.body.addArrangedSubview(Print.text("Tap a received message to report it. For an invitation without a note, tap Report below the card.", size: 15))
+        menu.body.addArrangedSubview(Print.text("To report a specific message or invitation, tap Report below it.", size: 15))
         menu.body.addArrangedSubview(Print.control("Cancel") { [weak menu] in menu?.dismiss(animated: true) })
         menu.sheetPresentationController?.detents = [.medium(), .large()]
         present(menu, animated: true)
@@ -1189,6 +1254,10 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             markReadIfVisible()
         } catch {
             guard !Task.isCancelled else { return }
+            if error is MemberUnavailable {
+                endUnavailableConversation()
+                return
+            }
             failures += 1
             cloud.report("messages")
             canMessage = false
@@ -1196,21 +1265,46 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             updateSend()
             status.isHidden = false
             status.text = "Conversation unavailable. Retrying…"
-            if !NetworkPolicy.transient(error) {
-                readTask?.cancel()
-                older.isHidden = true
-                newer.isHidden = true
-                jump.isHidden = true
-                openingPage = false
-                divider = nil
-                marked.removeAll()
-                boundaries.removeAll()
-                history.arrangedSubviews.forEach { $0.removeFromSuperview() }
-                clearJump()
-                thread = []
-                messageViews.removeAll()
-            }
+            if !NetworkPolicy.transient(error) { clearHistory() }
         }
+    }
+
+    override func removeReportedItem(_ target: ReportTarget) -> Bool {
+        guard target.kind == "message", target.author == id else { return false }
+        updates?.cancel()
+        readTask?.cancel()
+        marked.remove(target.id)
+        if divider == target.id { divider = nil }
+        messageViews.removeValue(forKey: target.id)?.removeFromSuperview()
+        thread.removeAll { $0.id == target.id }
+        startUpdates()
+        return true
+    }
+
+    private func clearHistory() {
+        readTask?.cancel()
+        older.isHidden = true
+        newer.isHidden = true
+        jump.isHidden = true
+        openingPage = false
+        divider = nil
+        marked.removeAll()
+        boundaries.removeAll()
+        history.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        clearJump()
+        thread.removeAll()
+        messageViews.removeAll()
+    }
+
+    private func endUnavailableConversation() {
+        updates?.cancel()
+        updates = nil
+        canMessage = false
+        updateSend()
+        firstMessageHint?.removeFromSuperview()
+        clearHistory()
+        status.isHidden = false
+        status.text = "This conversation is no longer available."
     }
 
     private func messageBubble(_ line: WallLine) -> UIView {
@@ -1225,7 +1319,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
                 bubble.addArrangedSubview(note)
             } else {
                 let action = PrintAction(note, label: parts.note) { [weak self] in
-                    self?.report("message", id: line.id, author: line.author)
+                    self?.report(.message(line))
                 }
                 action.accessibilityHint = "Report this message"
                 bubble.addArrangedSubview(action)
@@ -1249,9 +1343,9 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
         let details = [stamp, receipt].compactMap { $0 }.joined(separator: " · ")
         let stampLabel = Print.text(details, size: 13, weight: .medium, color: .printInk.withAlphaComponent(0.72))
         stampLabel.textAlignment = mine ? .right : .left
-        if !mine, parts.note.isEmpty, invitation != nil {
-            let report = Print.control("Report") { [weak self] in self?.report("message", id: line.id, author: line.author) }
-            report.accessibilityLabel = "Report this invitation"
+        if !mine {
+            let report = Print.control("Report") { [weak self] in self?.report(.message(line)) }
+            report.accessibilityLabel = invitation == nil ? "Report this message" : "Report this invitation"
             report.titleLabel?.font = UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: 14, weight: .semibold))
             report.setContentHuggingPriority(UILayoutPriority(760), for: .horizontal)
             let footer = Print.row([stampLabel, report], gap: 6, equal: false)
@@ -1327,6 +1421,8 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             do {
                 try await cloud.markRead(id, ids:Array(ids))
                 if owner == book.owner { marked.formUnion(ids) }
+            } catch is MemberUnavailable {
+                if !Task.isCancelled { endUnavailableConversation() }
             } catch { if !Task.isCancelled { cloud.report("messages") } }
         }
     }
@@ -1372,7 +1468,13 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
             self.sending = true
             self.updateSend()
             defer { self.sending = false; self.updateSend() }
-            let person: Photographer = try await self.cloud.rpc("person",["id":self.id.uuidString])
+            let person: Photographer
+            do {
+                person = try await self.cloud.rpc("person", ["id": self.id.uuidString])
+            } catch is MemberUnavailable {
+                self.endUnavailableConversation()
+                return
+            }
             guard person.following && person.follows && !person.blocked else {
                 throw ServiceError("Follow each other before sending. Your message is still in the composer.")
             }

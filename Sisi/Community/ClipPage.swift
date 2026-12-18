@@ -87,14 +87,11 @@ final class ClipPage: MemberPage {
                     like?.setTitle(self.post?.liked == true ? "Unlike" : "Like",for:.normal)
                 }
             },for:.touchUpInside)
-            var items: [UIView] = [like, Print.control("Discuss", ink: .paper) { [weak self] in self?.push(DiscussionPage(post.id)) }]
-            if post.author != cloud.user {
-                items.append(Print.control("Report", ink: .paper) { [weak self] in
-                    self?.player.pause()
-                    self?.report("post", id: post.id, author: post.author)
-                })
+            let discuss = Print.control("Discuss", ink: .paper) { [weak self] in self?.push(DiscussionPage(post.id)) }
+            controls.addArrangedSubview(adaptive([like, discuss]))
+            if let safety = safetyActions(.post(post), beforeAction: { [weak self] in self?.stop() }) {
+                controls.addArrangedSubview(safety)
             }
-            controls.addArrangedSubview(adaptive(items))
         }
         body.addArrangedSubview(controls)
         if let program, !program.credits.isEmpty {

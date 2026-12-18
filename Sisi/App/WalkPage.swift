@@ -32,6 +32,7 @@ class WalkPage: UIViewController {
     private struct Row {
         weak var view: UIStackView?
         let minimum: CGFloat
+        let equal: Bool
     }
     private var rows = [Row]()
     private(set) var working = false
@@ -301,14 +302,19 @@ class WalkPage: UIViewController {
             if row.axis != axis {
                 row.distribution = .fill
                 row.axis = axis
-                if !stack { row.distribution = .fillEqually }
+                if entry.equal {
+                    if !stack { row.distribution = .fillEqually }
+                } else {
+                    row.alignment = stack ? .fill : .center
+                }
             }
         }
     }
 
-    func adaptive(_ items: [UIView], minimum: CGFloat = 106) -> UIStackView {
-        let r = Print.row(items)
-        rows.append(Row(view: r, minimum: minimum))
+    func adaptive(_ items: [UIView], minimum: CGFloat = 106, equal: Bool = true) -> UIStackView {
+        let r = Print.row(items, equal: equal)
+        if !equal { r.alignment = .center }
+        rows.append(Row(view: r, minimum: minimum, equal: equal))
         return r
     }
 

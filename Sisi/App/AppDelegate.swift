@@ -104,7 +104,8 @@ final class WalkNavigation: UINavigationController, UIGestureRecognizerDelegate 
     }
     override var childForStatusBarStyle: UIViewController? { topViewController }
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard viewControllers.count > 1, transitionCoordinator == nil else { return false }
+        guard viewControllers.count > 1, transitionCoordinator == nil,
+              topViewController?.viewIfLoaded?.isUserInteractionEnabled == true else { return false }
         return (topViewController as? WalkPage)?.allowsBackNavigation() ?? true
     }
     func updateDay() {

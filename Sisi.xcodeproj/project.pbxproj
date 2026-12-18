@@ -20,6 +20,7 @@
 		521C5A300DBE44805E604324 /* ColorBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A52D3252F357BA8A210E7E1 /* ColorBook.swift */; };
 		54CF7C8C8CBA5BCFED10134C /* PrintStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A2B5C7A55271A8E4ECCA7B /* PrintStyle.swift */; };
 		7C3B63FB9859D0B41D50CB72 /* CallPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59980AA38078C53C5BAC2CC1 /* CallPage.swift */; };
+		C95F27DD41DD471CA15A5311 /* CallCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E304E3D94D452DBB799922 /* CallCapture.swift */; };
 		8BBB958B06FDBAA99B73D9B8 /* ColorSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = C39F0EE0AC134E31160308D8 /* ColorSample.swift */; };
 		8C5E43545F40F4A2A29D040E /* Art.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3752DE6F41E88AF90C579A9B /* Art.xcassets */; };
 		943EAC720FD64C638B060C7D /* ContinuityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F8C7E8534443AB412FD2913 /* ContinuityTests.swift */; };
@@ -70,6 +71,7 @@
 		41944221175A20898CAC4E4E /* MediaPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPage.swift; sourceTree = "<group>"; };
 		4519FE901AD1701D8275A6CE /* ArcadePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcadePage.swift; sourceTree = "<group>"; };
 		59980AA38078C53C5BAC2CC1 /* CallPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallPage.swift; sourceTree = "<group>"; };
+		D7E304E3D94D452DBB799922 /* CallCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallCapture.swift; sourceTree = "<group>"; };
 		5A54DBEBEE56078ED1153BBE /* ExplorePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplorePage.swift; sourceTree = "<group>"; };
 		606D5445DA5FA675007AA428 /* WalkPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkPage.swift; sourceTree = "<group>"; };
 		644C0EE0B68C8E24DC1B3BD1 /* BookPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookPage.swift; sourceTree = "<group>"; };
@@ -227,6 +229,7 @@
 			isa = PBXGroup;
 			children = (
 				59980AA38078C53C5BAC2CC1 /* CallPage.swift */,
+				D7E304E3D94D452DBB799922 /* CallCapture.swift */,
 				120ADC77C74A6E0F7FAC60AE /* ProgramMedia.swift */,
 				6BD4684B7A1BEAC9C681D390 /* StationPage.swift */,
 				D8F8F4715503460CFECF1734 /* Stations.swift */,
@@ -349,6 +352,7 @@
 				004CE9FAF76DFA80E73E1452 /* ArcadePage.swift in Sources */,
 				DD4B6474508F083203D3E75D /* BookPage.swift in Sources */,
 				7C3B63FB9859D0B41D50CB72 /* CallPage.swift in Sources */,
+				C95F27DD41DD471CA15A5311 /* CallCapture.swift in Sources */,
 				B42B3B2947F2E928B4B9B955 /* CityWall.swift in Sources */,
 				BCCAE557905B7B475E362F52 /* ClipPage.swift in Sources */,
 				C064D6F849CD1B7294843E82 /* Cloud.swift in Sources */,

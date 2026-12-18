@@ -339,7 +339,9 @@ final class AccountPage: WalkPage {
 
                 No harassment, hate, threats, sexual content, exploitation, impersonation or spam.
 
-                Choose More on a walk, tap a received message, or use Report on a profile, comment, clip or invitation. Block someone to stop contact. Manage blocks in Me.
+                Use More on a walk, a person’s card or a conversation to report or block. You can also report a photo, clip, comment, message or invitation directly.
+
+                Reporting content hides it from you. Reporting a profile stops contact between both accounts. Manage blocks in Me under Blocked people. Unblocking won’t withdraw a report.
 
                 For safety concerns, email \(SitePage.support).
                 """, confirm: "Copy support email", dismissTitle: "Close") { UIPasteboard.general.string = SitePage.support }

@@ -11,8 +11,8 @@
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
-    <key>NSCameraUsageDescription</key><string>Photograph a color on your walk, make a palette, take a profile photo or film a clip for a City wall post. You choose what to submit.</string>
-    <key>NSMicrophoneUsageDescription</key><string>Record sound when you film a City wall clip. You can also choose a clip from Photos.</string>
+    <key>NSCameraUsageDescription</key><string>See yourself while waiting for a video call or video room. You can also photograph colors, take a profile photo and film City wall clips.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Check your microphone level while waiting for a call or room, and record sound when filming City wall clips.</string>
     <key>UILaunchScreen</key><dict>
         <key>UIColorName</key><string>LaunchOrange</string>
         <key>UIImageName</key><string>LaunchBird</string>

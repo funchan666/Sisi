@@ -41,7 +41,7 @@ private extension Cloud {
     }
 }
 
-private final class WalkPhotosPage: WalkPage {
+private final class WalkPhotosPage: MemberPage {
     private let post: WallCard
     private var index: Int
     private var request: Task<Void, Never>?
@@ -67,6 +67,7 @@ private final class WalkPhotosPage: WalkPage {
         body.addArrangedSubview(adaptive([previousButton, position, nextButton], minimum: 84))
         body.addArrangedSubview(picture)
         body.addArrangedSubview(detail)
+        if let safety = safetyActions(.post(post)) { body.addArrangedSubview(safety) }
         picture.contentMode = .scaleAspectFit
         picture.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         picture.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
@@ -154,8 +155,40 @@ private final class WalkPhotosPage: WalkPage {
     }
 }
 
+struct ReportTarget {
+    let kind: String
+    let id: UUID
+    let author: UUID
+    let name: String
+
+    static func profile(_ id: UUID, name: String) -> Self { Self(kind: "profile", id: id, author: id, name: name) }
+    static func post(_ post: WallCard) -> Self { Self(kind: "post", id: post.id, author: post.author, name: post.name) }
+    static func comment(_ line: WallLine) -> Self { Self(kind: "comment", id: line.id, author: line.author, name: line.name) }
+    static func message(_ line: WallLine) -> Self { Self(kind: "message", id: line.id, author: line.author, name: line.name) }
+}
+
+extension WalkPage {
+    func moderate(_ command: String, _ args: [String: Any], owner: UUID, completed: @escaping () -> Void) {
+        guard cloud.user == owner, navigationController?.topViewController === self else { return }
+        guard !working else {
+            notice("Still working", "Wait for the current request to finish, then try again.")
+            return
+        }
+        let title = command == "report" ? "Sending report…" : command == "block" ? "Blocking…" : "Unblocking…"
+        performWork(title) { [weak self] in
+            guard let self, self.cloud.user == owner, self.navigationController?.topViewController === self else { return }
+            self.view.isUserInteractionEnabled = false
+            defer { self.view.isUserInteractionEnabled = true }
+            try await self.cloud.apply(command, args)
+            guard self.cloud.user == owner, self.navigationController?.topViewController === self else { return }
+            completed()
+        }
+    }
+}
+
 class MemberPage: MediaPage {
     func refresh() {}
+    func removeReportedItem(_ target: ReportTarget) -> Bool { false }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refresh()
@@ -169,11 +202,58 @@ class MemberPage: MediaPage {
         }
     }
 
-    func report(_ kind: String, id: UUID, author: UUID? = nil) {
-        guard let owner = cloud.user else { return }
+    func safetyActions(_ target: ReportTarget, onPaper: Bool = false, beforeAction: (() -> Void)? = nil) -> UIView? {
+        guard let owner = cloud.user, target.author != owner else { return nil }
+        let report = Print.control("Report " + target.kind, ink: onPaper ? .ink : ink) { [weak self] in
+            guard let self, self.cloud.user == owner else { return }
+            beforeAction?()
+            self.report(target)
+        }
+        let color: UIColor = onPaper ? Shade(rgb: 0xA03028).color : dark ? .petal : .removalInk
+        let block = Print.control("Block user", ink: color) { [weak self] in
+            guard let self, self.cloud.user == owner else { return }
+            beforeAction?()
+            self.block(target.author, name: target.name)
+        }
+        return adaptive([report, block], minimum: 136)
+    }
+
+    func memberOptions(_ id: UUID, name: String, post: WallCard? = nil, ink: UIColor = .ink) -> UIButton {
+        let more = Print.control("More", ink: ink) { [weak self] in
+            guard let self, let owner = self.cloud.user, owner != id,
+                  self.presentedViewController == nil else { return }
+            let menu = WalkPage()
+            menu.loadViewIfNeeded()
+            menu.body.addArrangedSubview(Print.display(name, size: 24))
+            func option(_ title: String, ink: UIColor = .printInk, action: @escaping (MemberPage) -> Void) {
+                menu.body.addArrangedSubview(Print.control(title, ink: ink) { [weak self, weak menu] in
+                    menu?.dismiss(animated: true) {
+                        guard let self, self.cloud.user == owner else { return }
+                        action(self)
+                    }
+                })
+            }
+            if let post, post.author == id { option("Report post") { $0.report(.post(post)) } }
+            option("Report profile") { $0.report(.profile(id, name: name)) }
+            option("Block user", ink: .removalInk) { $0.block(id, name: name) }
+            menu.body.addArrangedSubview(Print.control("Cancel") { [weak menu] in menu?.dismiss(animated: true) })
+            menu.sheetPresentationController?.detents = [.medium(), .large()]
+            self.present(menu, animated: true)
+        }
+        more.accessibilityLabel = "Report or block " + name
+        more.setContentHuggingPriority(UILayoutPriority(760), for: .horizontal)
+        more.setContentCompressionResistancePriority(UILayoutPriority(760), for: .horizontal)
+        return more
+    }
+
+    func report(_ target: ReportTarget) {
+        guard let owner = cloud.user, target.author != owner, presentedViewController == nil,
+              navigationController?.topViewController === self else { return }
+        let kind = target.kind
         let page = WalkPage()
         page.loadViewIfNeeded()
         page.body.addArrangedSubview(Print.display("Report \(kind)", size: 27))
+        page.body.addArrangedSubview(Print.text(target.name, size: 19, weight: .bold))
         page.body.addArrangedSubview(Print.text("Choose the main reason. You can review your report before sending.", size: 16))
         for reason in ["Privacy or location", "Harassment or threats", "Hate or discrimination",
                        "Child safety", "Sexual content", "Impersonation", "Stolen work", "Spam", "Other unsafe content"] {
@@ -183,10 +263,14 @@ class MemberPage: MediaPage {
                     let effect = kind == "profile" ?
                         "You’ll no longer see each other’s profiles or be able to message each other. Unblocking won’t undo this report." :
                         "This \(kind) will be hidden from you and sent for review."
-                    self.notice("Send report?", reason + ". " + effect, confirm: "Send report") { [weak self] in
+                    self.notice("Send report?", target.name + " · " + reason + "\n\n" + effect, confirm: "Send report") { [weak self] in
                         guard let self, self.cloud.user == owner else { return }
-                        self.change("report", ["kind": kind, "id": id.uuidString, "reason": reason]) { [weak self] in
-                            self?.returnAfterModeration("Report sent", "Your report has been sent for review.", offerBlock: author)
+                        let args = ["kind": kind, "id": target.id.uuidString, "reason": reason]
+                        self.moderate("report", args, owner: owner) { [weak self] in
+                            guard let self else { return }
+                            let removed = self.removeReportedItem(target)
+                            self.returnAfterModeration("Report sent", "Your report has been sent for review.",
+                                                       offerBlock: kind == "profile" ? nil : target.author, stay: removed)
                         }
                     }
                 }
@@ -196,35 +280,36 @@ class MemberPage: MediaPage {
         present(page,animated:true)
     }
 
-    func block(_ id: UUID) {
-        notice("Block this person?", "You’ll stop following each other. Posts and chats will be hidden. If you unblock them in Me, you’ll need to follow each other again.", confirm:"Block") { [weak self] in
-            self?.change("block",["id":id.uuidString]) { [weak self] in
+    func block(_ id: UUID, name: String) {
+        guard let owner = cloud.user, owner != id else { return }
+        notice("Block " + name + "?", "You’ll stop following each other. Posts and chats will be hidden. If you unblock them in Me, you’ll need to follow each other again.", confirm:"Block") { [weak self] in
+            self?.moderate("block", ["id": id.uuidString], owner: owner) { [weak self] in
                 self?.returnAfterModeration("Blocked", "You can manage blocked people in Me under Privacy & safety.")
             }
         }
     }
 
-    private func returnAfterModeration(_ title: String, _ message: String, offerBlock: UUID? = nil) {
+    private func returnAfterModeration(_ title: String, _ message: String, offerBlock: UUID? = nil, stay: Bool = false) {
         guard let nav = navigationController, nav.topViewController === self,
               let root = nav.viewControllers.first as? WalkPage, let owner = cloud.user else { return }
-        let showReceipt = { [weak root] in
-            guard let root, root.cloud.user == owner else { return }
+        let page = stay ? self : root
+        let showReceipt = { [weak page] in
+            guard let page, page.cloud.user == owner else { return }
             guard let author = offerBlock, author != owner else {
-                root.notice(title, message)
+                page.notice(title, message)
                 return
             }
             let details = " You can also block this person. You’ll stop following each other, and their posts and chats will be hidden. You can unblock them in Me."
-            root.notice(title, message + details, confirm: "Block this person", dismissTitle: "Done") { [weak root] in
-                root?.performWork("Blocking…") { [weak root] in
-                    guard let root, root.cloud.user == owner else { return }
-                    try await root.cloud.apply("block", ["id": author.uuidString])
-                    (root as? MemberPage)?.refresh()
-                    root.notice("Blocked", "You can manage blocked people in Me under Privacy & safety.")
+            page.notice(title, message + details, confirm: "Block this person", dismissTitle: "Done") { [weak page] in
+                page?.moderate("block", ["id": author.uuidString], owner: owner) { [weak page] in
+                    let detail = "You can manage blocked people in Me under Privacy & safety."
+                    if let member = page as? MemberPage { member.returnAfterModeration("Blocked", detail) }
+                    else { page?.notice("Blocked", detail) }
                 }
             }
         }
-        if root === self {
-            refresh()
+        if page === self {
+            if !stay { refresh() }
             showReceipt()
         } else {
             nav.popToRootViewController(animated: !UIAccessibility.isReduceMotionEnabled)
@@ -373,8 +458,9 @@ class MemberPage: MediaPage {
             }
         } else {
             option("View profile") { [weak self] in self?.push(ProfilePage(post.author)) }
-            option("Report post") { [weak self] in self?.report("post", id: post.id, author: post.author) }
-            option("Block photographer", ink: .removalInk) { [weak self] in self?.block(post.author) }
+            option("Report post") { [weak self] in self?.report(.post(post)) }
+            option("Report profile") { [weak self] in self?.report(.profile(post.author, name: post.name)) }
+            option("Block photographer", ink: .removalInk) { [weak self] in self?.block(post.author, name: post.name) }
         }
         option("Cancel") {}
         menu.sheetPresentationController?.detents = [.medium(), .large()]
@@ -754,6 +840,17 @@ final class DiscussionPage: MemberPage {
     }
 
     func compose() { entry.becomeFirstResponder() }
+
+    override func removeReportedItem(_ target: ReportTarget) -> Bool {
+        guard target.kind == "comment" else { return false }
+        clear()
+        header("Discussion")
+        body.addArrangedSubview(Print.text("Refreshing comments…", size: 15))
+        showComments = true
+        refresh()
+        return true
+    }
+
     override func refresh() {
         load?.cancel()
         load = Task { [weak self] in
@@ -817,11 +914,8 @@ final class DiscussionPage: MemberPage {
                                 }
                             }
                         ]))
-                    } else {
-                        let report = Print.control("Report comment", ink: .ink) { [weak self] in
-                            self?.report("comment", id: line.id, author: line.author)
-                        }
-                        comment.addArrangedSubview(Print.trailing(report))
+                    } else if let safety = safetyActions(.comment(line), onPaper: true) {
+                        comment.addArrangedSubview(safety)
                     }
                     body.addArrangedSubview(comment)
                 }
