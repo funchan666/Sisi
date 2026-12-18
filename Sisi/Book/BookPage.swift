@@ -14,24 +14,26 @@ extension WalkPage {
         var tiles: [UIView] = []
         for (i, find) in walk.finds.enumerated() {
             let print = book.preview(find, pixels: compact ? 360 : 1024)
+            let label = "Photo \(i+1), \(find.shade.hex)"
+            let ratio: CGFloat = compact ? 1 : 1.38
+            if self is SubmissionPage {
+                let photo = Print.art(print, ratio: ratio, label: label)
+                photo.backgroundColor = find.shade.color
+                tiles.append(photo)
+                continue
+            }
             let tile = UIButton(type: .custom)
             tile.setImage(print, for: .normal)
-            tile.accessibilityLabel = "Photo \(i+1), \(find.shade.hex)"
+            tile.accessibilityLabel = label
             tile.imageView?.contentMode = .scaleAspectFill
             tile.contentVerticalAlignment = .fill
             tile.contentHorizontalAlignment = .fill
             tile.clipsToBounds = true
             tile.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             tile.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-            let ratio: CGFloat = compact ? 1 : 1.38
             tile.heightAnchor.constraint(equalTo: tile.widthAnchor, multiplier: ratio).isActive = true
             tile.backgroundColor = find.shade.color
-            if self is SubmissionPage {
-                tile.isEnabled = false
-                tile.adjustsImageWhenDisabled = false
-            } else {
-                tile.addAction(UIAction { [weak self] _ in self?.openSample(walk, find: find) }, for: .touchUpInside)
-            }
+            tile.addAction(UIAction { [weak self] _ in self?.openSample(walk, find: find) }, for: .touchUpInside)
             tiles.append(tile)
         }
         if compact {
@@ -314,16 +316,17 @@ final class CardPage: HuntPage {
             guard let self, self.cloud.user == owner, let current = self.saveCity(walk) else { return }
             self.push(SubmissionPage(current))
         }
-        let firstPost = {
+        let firstPost = { [weak slot] in
+            guard let slot else { return }
             slot.addArrangedSubview(Print.text("Saved in My book. Review your photos and caption before sharing.", size: 16))
             slot.addArrangedSubview(Print.button("Post to City wall", orange: true, action: create))
         }
         guard let id = walk.pendingPostID ?? walk.lastPostID else { firstPost(); return }
         slot.addArrangedSubview(Print.text("Checking your last post…", size: 16))
-        postRequest = Task { [weak self] in
+        postRequest = Task { [weak self, weak slot] in
             do {
                 let posts: [WallCard] = try await Cloud.shared.rpc("wall", ["id": id.uuidString])
-                guard let self, !Task.isCancelled, self.cloud.user == owner else { return }
+                guard let self, let slot, !Task.isCancelled, self.cloud.user == owner else { return }
                 slot.arrangedSubviews.forEach { $0.removeFromSuperview() }
                 let match = posts.first(where: { $0.id == id && $0.author == owner })
                 if walk.pendingPostID == id {
@@ -354,7 +357,7 @@ final class CardPage: HuntPage {
                                  confirm: "New post", action: create)
                 })
             } catch {
-                guard let self, !Task.isCancelled, self.cloud.user == owner else { return }
+                guard let self, let slot, !Task.isCancelled, self.cloud.user == owner else { return }
                 slot.arrangedSubviews.forEach { $0.removeFromSuperview() }
                 let note = walk.pendingPostID == nil ? "Your card is saved. Couldn’t check the last post." :
                     "Your last submission may have arrived. Check its status before posting again."

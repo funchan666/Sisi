@@ -220,30 +220,33 @@ class MemberPage: MediaPage {
 
     func memberOptions(_ id: UUID, name: String, post: WallCard? = nil, ink: UIColor = .ink) -> UIButton {
         let more = Print.control("More", ink: ink) { [weak self] in
-            guard let self, let owner = self.cloud.user, owner != id,
-                  self.presentedViewController == nil else { return }
-            let menu = WalkPage()
-            menu.loadViewIfNeeded()
-            menu.body.addArrangedSubview(Print.display(name, size: 24))
-            func option(_ title: String, ink: UIColor = .printInk, action: @escaping (MemberPage) -> Void) {
-                menu.body.addArrangedSubview(Print.control(title, ink: ink) { [weak self, weak menu] in
-                    menu?.dismiss(animated: true) {
-                        guard let self, self.cloud.user == owner else { return }
-                        action(self)
-                    }
-                })
-            }
-            if let post, post.author == id { option("Report post") { $0.report(.post(post)) } }
-            option("Report profile") { $0.report(.profile(id, name: name)) }
-            option("Block user", ink: .removalInk) { $0.block(id, name: name) }
-            menu.body.addArrangedSubview(Print.control("Cancel") { [weak menu] in menu?.dismiss(animated: true) })
-            menu.sheetPresentationController?.detents = [.medium(), .large()]
-            self.present(menu, animated: true)
+            self?.showMemberOptions(id, name: name, post: post)
         }
         more.accessibilityLabel = "Report or block " + name
         more.setContentHuggingPriority(UILayoutPriority(760), for: .horizontal)
         more.setContentCompressionResistancePriority(UILayoutPriority(760), for: .horizontal)
         return more
+    }
+
+    private func showMemberOptions(_ id: UUID, name: String, post: WallCard?) {
+        guard let owner = cloud.user, owner != id, presentedViewController == nil else { return }
+        let menu = WalkPage()
+        menu.loadViewIfNeeded()
+        menu.body.addArrangedSubview(Print.display(name, size: 24))
+        @MainActor func option(_ title: String, ink: UIColor = .printInk, action: @escaping @MainActor (MemberPage) -> Void) {
+            menu.body.addArrangedSubview(Print.control(title, ink: ink) { [weak self, weak menu] in
+                menu?.dismiss(animated: true) {
+                    guard let self, self.cloud.user == owner else { return }
+                    action(self)
+                }
+            })
+        }
+        if let post, post.author == id { option("Report post") { $0.report(.post(post)) } }
+        option("Report profile") { $0.report(.profile(id, name: name)) }
+        option("Block user", ink: .removalInk) { $0.block(id, name: name) }
+        menu.body.addArrangedSubview(Print.control("Cancel") { [weak menu] in menu?.dismiss(animated: true) })
+        menu.sheetPresentationController?.detents = [.medium(), .large()]
+        present(menu, animated: true)
     }
 
     func report(_ target: ReportTarget) {
@@ -442,7 +445,7 @@ class MemberPage: MediaPage {
         let menu = WalkPage()
         menu.loadViewIfNeeded()
         menu.body.addArrangedSubview(Print.display("Walk options", size: 26))
-        func option(_ title: String, ink: UIColor = .printInk, _ action: @escaping () -> Void) {
+        @MainActor func option(_ title: String, ink: UIColor = .printInk, _ action: @escaping () -> Void) {
             menu.body.addArrangedSubview(Print.control(title, ink: ink) { [weak menu] in
                 menu?.dismiss(animated: true, completion: action)
             })
@@ -861,9 +864,10 @@ final class DiscussionPage: MemberPage {
                 let lines: [WallLine] = post.status == "approved" ? try await cloud.rpc("comments",["id":id.uuidString]) : []
                 try Task.checkCancellation()
                 let editing = entry.isFirstResponder
-                if !sendingComment, lines.contains(where: {
-                    $0.id == pending && $0.author == cloud.user && $0.body == commentText
-                }) {
+                if !sendingComment, let owner = self.cloud.user,
+                   lines.contains(where: { [operation = self.pending, text = self.commentText] line in
+                       line.id == operation && line.author == owner && line.body == text
+                   }) {
                     entry.text = ""
                     pending = UUID()
                 }

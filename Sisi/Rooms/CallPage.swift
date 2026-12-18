@@ -246,9 +246,9 @@ final class CallPage: MemberPage {
     }
 
     private func watchCamera() {
-        guard let viewport = mirror?.superview, directions == nil else { return }
         #if SISI_RESERVED_REGIONS
         if #available(iOS 27.1, *) {
+            guard let viewport = mirror?.superview, directions == nil else { return }
             let token = directionToken
             choosingCamera = true
             directions = AVCaptureDeviceDirectionCoordinator(view: viewport, deviceTypes: [
@@ -334,6 +334,13 @@ final class CallPage: MemberPage {
 
     private func toggleInput(_ input: AVMediaType) {
         guard canCapture, permission == nil else { return }
+        if AVCaptureDevice.authorizationStatus(for: input) == .denied {
+            let name = input == .video ? "Camera" : "Microphone"
+            notice(name + " access is off", "Allow access in Settings to turn it on.", confirm: "Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            return
+        }
         if input == .video { wantsVideo = !video }
         else { wantsMic = !mic }
         requested.remove(input)
@@ -385,14 +392,16 @@ final class CallPage: MemberPage {
 
     private func waitingControls() {
         commands.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let output = option(speaker ? "Speaker" : "Earpiece", art: "CallSpeaker", active: speaker) { [weak self] in
+            self?.speaker.toggle()
+            self?.waitingControls()
+        }
+        output.accessibilityHint = "Choose the audio output for a connection"
         var toggles = [
             option(mic ? "Mic on" : "Mic off", art: "CallMic", active: mic) { [weak self] in
                 self?.toggleInput(.audio)
             },
-            option(speaker ? "Speaker" : "Earpiece", art: "CallSpeaker", active: speaker) { [weak self] in
-                self?.speaker.toggle()
-                self?.waitingControls()
-            }
+            output
         ]
         if kind == .video {
             toggles.append(option(video ? "Video on" : "Video off", art: "CallVideo", active: video) {
