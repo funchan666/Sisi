@@ -609,6 +609,9 @@ final class StationsPage: WalkPage {
         }
         for (index, room) in list.enumerated() {
             body.addArrangedSubview(program(room, featured: index == 0))
+            if index == 0, selected == .all, cloud.user != nil {
+                body.addArrangedSubview(guidePreview([.vinyl, .rain]))
+            }
         }
         if !list.isEmpty { body.addArrangedSubview(ProgramPhoto.retryRow(ink: .pool)) }
         if homeSection == nil {

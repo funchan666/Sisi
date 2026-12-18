@@ -674,11 +674,14 @@ final class WallPage: MemberPage {
         if book.failed { prompt = "Reopen My book to continue your walks." }
         else if walk.complete { prompt = "Open today’s finished card to choose what you’d like to share." }
         else { prompt = "Collect three photos in today’s color to make a card you can share." }
-        body.addArrangedSubview(emptyState(heading, prompt, art: "Bird", layout: .section))
         if feed == .latest {
+            body.addArrangedSubview(Print.text(prompt, size: 15))
+            body.addArrangedSubview(guidePreview([.blue, .market]))
             body.addArrangedSubview(Print.display("Explore a room", size: 23))
             body.addArrangedSubview(adaptive([stationTile(.blue), stationTile(.vinyl)], minimum: 133))
             body.addArrangedSubview(ProgramPhoto.retryRow(ink: ink))
+        } else {
+            body.addArrangedSubview(emptyState(heading, prompt, art: "Bird", layout: .section))
         }
     }
 

@@ -178,6 +178,10 @@ final class PeoplePage: MemberPage {
         results.addArrangedSubview(wall)
         let busy = Print.text("Looking for photographers…", size: 15)
         results.addArrangedSubview(busy)
+        if invite == nil {
+            results.addArrangedSubview(guidePreview([.blue, .vinyl, .market, .rain]))
+            results.addArrangedSubview(ProgramPhoto.retryRow(ink: ink))
+        }
         request = Task { [weak self] in
             defer { busy.removeFromSuperview() }
             async let recentRequest: [WallCard] = Cloud.shared.rpc("wall")
@@ -205,9 +209,13 @@ final class PeoplePage: MemberPage {
                 shown.insert(owner)
                 let authors = recent.filter { $0.status == "approved" && shown.insert($0.author).inserted }.prefix(5)
                 if authors.isEmpty {
-                    wall.addArrangedSubview(self.emptyState("Find someone you know",
-                        "Share your code or search for a friend by their full display name.",
-                        art: "Detective", layout: inbox.arrangedSubviews.isEmpty ? .page : .section))
+                    if self.invite != nil {
+                        wall.addArrangedSubview(self.emptyState("Find someone you know",
+                            "Share your code or search for a friend by their full display name.",
+                            art: "Detective", layout: inbox.arrangedSubviews.isEmpty ? .page : .section))
+                    } else if incoming.isEmpty {
+                        wall.addArrangedSubview(Print.text("Share your code or enter a friend’s full display name to connect.", size: 15))
+                    }
                     return
                 }
                 wall.addArrangedSubview(Print.display("From City wall", size: 23))

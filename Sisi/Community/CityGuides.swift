@@ -85,3 +85,134 @@ private struct CityGuide {
         all.filter { $0.room == room }
     }
 }
+
+extension WalkPage {
+    func guidePreview(_ rooms: [Station]) -> UIView {
+        let picks = rooms.compactMap { CityGuide.inRoom($0).first }
+        return guideSection(picks, opening: rooms.first ?? .blue)
+    }
+
+    func roomGuides(_ room: Station) -> UIView {
+        guideSection(CityGuide.inRoom(room), opening: room)
+    }
+
+    private func guideSection(_ guides: [CityGuide], opening room: Station) -> UIView {
+        let browse = Print.control("See all \(CityGuide.all.count)", ink: ink) { [weak self] in
+            self?.push(GuideDirectoryPage(room))
+        }
+        browse.accessibilityLabel = "Browse all \(CityGuide.all.count) fictional city guides"
+        let heading = adaptive([Print.display("City guides", size: 23, color: ink), Print.trailing(browse)],
+                               minimum: 130, equal: false)
+        let note = Print.text("Fictional Sisi photographers with color walks to try.", size: 15, color: ink)
+        return Print.column([heading, note, guideGrid(guides)], gap: 9)
+    }
+
+    fileprivate func guideGrid(_ guides: [CityGuide]) -> UIView {
+        let rows = Print.column([], gap: 12)
+        for start in stride(from: 0, to: guides.count, by: 2) {
+            let pair = guides[start...].prefix(2)
+            rows.addArrangedSubview(adaptive(pair.map { guideCard($0) }, minimum: 134))
+        }
+        return rows
+    }
+
+    private func guideCard(_ guide: CityGuide) -> PrintAction {
+        let portrait = ProgramCover(guide.portrait, tint: guide.room.theme, focus: guide.focus, pixels: 600)
+        portrait.heightAnchor.constraint(equalTo: portrait.widthAnchor, multiplier: 0.95).isActive = true
+        let name = Print.display(guide.name, size: 21, color: .ink, design: .serif)
+        let city = Print.text(guide.city, size: 15, weight: .medium, color: .ink)
+        let caption = Print.inset([name, city], on: guide.room.theme, pad: 11, gap: 2)
+        let face = Print.column([portrait, caption], gap: 0)
+        let card = PrintAction(face, label: guide.name + ", " + guide.city,
+                               detail: "Fictional Sisi guide") { [weak self] in
+            self?.push(GuideProfilePage(guide))
+        }
+        card.accessibilityHint = "Read the story and try a color walk"
+        return card
+    }
+}
+
+private final class GuideDirectoryPage: WalkPage {
+    private var selected: Station
+    private let choices = Print.column([], gap: 10)
+
+    init(_ room: Station) {
+        selected = room
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        header("City guides")
+        body.addArrangedSubview(Print.text("Choose a fictional Sisi photographer and try their three-photo walk."))
+        body.addArrangedSubview(choices)
+        body.addArrangedSubview(ProgramPhoto.retryRow(ink: ink))
+        showGuides()
+    }
+
+    private func showGuides() {
+        choices.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let themes: [(Station, String)] = [(.blue, "Night"), (.market, "Market"), (.vinyl, "Music"), (.rain, "Rain")]
+        let filters = themes.map { room, name in
+            Print.option(name, selected: room == selected) { [weak self] in
+                guard let self, self.selected != room else { return }
+                self.selected = room
+                self.showGuides()
+                UIAccessibility.post(notification: .layoutChanged, argument: self.choices.arrangedSubviews.last)
+            }
+        }
+        choices.addArrangedSubview(adaptive(filters, minimum: 68))
+        choices.addArrangedSubview(guideGrid(CityGuide.inRoom(selected)))
+    }
+}
+
+private final class GuideProfilePage: WalkPage {
+    private let guide: CityGuide
+
+    init(_ guide: CityGuide) {
+        self.guide = guide
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = guide.name
+        let cover = ProgramCover(guide.portrait, tint: guide.room.theme, focus: guide.focus,
+                                 label: "Illustrative portrait for " + guide.name)
+        addCover(cover, showsBack: true)
+        let aspect = cover.heightAnchor.constraint(equalTo: cover.widthAnchor, multiplier: 0.95)
+        aspect.priority = .defaultHigh
+        let limit = cover.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor,
+                                                  multiplier: 0.48)
+        limit.priority = UILayoutPriority(990)
+        NSLayoutConstraint.activate([aspect, limit, cover.heightAnchor.constraint(greaterThanOrEqualToConstant: 142)])
+
+        let identity = Print.column([
+            Print.display(guide.name, size: 34, design: .serif),
+            Print.text(guide.city + " · Fictional Sisi guide", size: 16, weight: .bold)
+        ], gap: 3)
+        body.addArrangedSubview(Print.sideBySide(identity, art: "FieldMap", width: 62))
+        body.addArrangedSubview(Print.text("“\(guide.story)”", size: 19))
+        guard let prompt = guide.room.photoShelf.first(where: { $0.file == guide.colorPhoto }) else {
+            body.addArrangedSubview(Print.text("This walk is unavailable. Choose another city guide."))
+            return
+        }
+        let shade = prompt.shade
+        let photo = ProgramPhoto(prompt.file, tint: guide.room.theme, ratio: 0.64, pixels: 960, label: prompt.title)
+        let caption = Print.inset([
+            Print.display(prompt.title, size: 24, color: shade.foreground),
+            Print.text(shade.hex, size: 15, weight: .bold, color: shade.foreground, mono: true),
+            Print.text(guide.clues, size: 16, color: shade.foreground)
+        ], on: shade.color, pad: 15)
+        let brief = Print.column([photo, caption], gap: 0)
+        brief.layer.cornerRadius = 16
+        brief.layer.cornerCurve = .continuous
+        brief.clipsToBounds = true
+        body.addArrangedSubview(brief)
+        body.addArrangedSubview(Print.button("Try " + guide.name + "’s walk") { [weak self] in self?.hunt(shade) })
+        body.addArrangedSubview(inviteToWalk(shade))
+        body.addArrangedSubview(Print.text("Portrait by " + guide.credit + "\nColor photo by " + prompt.author, size: 14))
+    }
+}

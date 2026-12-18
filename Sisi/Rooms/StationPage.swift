@@ -159,6 +159,7 @@ final class StationPage: MemberPage {
             }
         case .city:
             shelfItems.addArrangedSubview(neighbors)
+            if cloud.user != nil { shelfItems.addArrangedSubview(roomGuides(room)) }
         }
     }
 
