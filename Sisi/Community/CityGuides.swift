@@ -234,7 +234,7 @@ extension WalkPage {
                   !ids.contains(guide.id) else { return }
             self.push(GuideProfilePage(guide, owner: owner))
         }
-        card.accessibilityHint = "Read the story and try a color walk"
+        card.accessibilityHint = "Open the profile to follow, ask photo questions or try a color walk"
         return card
     }
 }
@@ -350,6 +350,8 @@ private final class GuideProfilePage: WalkPage {
         body.addArrangedSubview(Print.sideBySide(identity, art: "FieldMap", width: 62))
         let prompt = guide.room.photoShelf.first { $0.file == guide.colorPhoto }
         interactions.addArrangedSubview(controls)
+        let hint = "Message opens free photo Q&A. Voice and video let you check your mic and camera privately."
+        interactions.addArrangedSubview(Print.text(hint, size: 15, color: .printInk.withAlphaComponent(0.82)))
         body.addArrangedSubview(interactions)
         makeQuestions()
         body.addArrangedSubview(Print.text("“\(guide.story)”", size: 19))
@@ -437,21 +439,20 @@ private final class GuideProfilePage: WalkPage {
 
     private func makeQuestions() {
         questions.addArrangedSubview(Print.display("Free photo Q&A", size: 22))
-        questions.addArrangedSubview(Print.text("Pick a question to see a prewritten tip from " + guide.name + ".", size: 15))
+        questions.addArrangedSubview(Print.text("Prewritten tips for " + guide.name + "’s photo walk.", size: 15))
         questions.addArrangedSubview(exchange)
-        let prompts = [
-            ("What should I photograph?", guide.clues),
-            ("How would you frame it?", guide.framing),
-            ("What light works best?", guide.light)
-        ]
+        let prompts = [("What should I photograph?", guide.clues),
+                       ("How would you frame it?", guide.framing),
+                       ("What light works best?", guide.light)]
         for (question, reply) in prompts {
-            let option = Print.control(question) {}
-            option.addAction(UIAction { [weak self, weak option] _ in
-                guard let self, let option, option.superview === self.questions, self.cloud.user == self.owner else { return }
-                option.removeFromSuperview()
+            let row = Print.column([], gap: 0)
+            let option = Print.control(question) { [weak self, weak row] in
+                guard let self, let row, row.superview === self.questions, self.cloud.user == self.owner else { return }
+                row.removeFromSuperview()
                 self.showTip(question, reply: reply)
-            }, for: .touchUpInside)
-            questions.addArrangedSubview(option)
+            }
+            row.addArrangedSubview(option)
+            questions.addArrangedSubview(row)
         }
         questions.addArrangedSubview(Print.control("Close Q&A") { [weak self] in self?.toggleQuestions() })
     }

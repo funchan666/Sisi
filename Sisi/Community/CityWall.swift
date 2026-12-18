@@ -664,6 +664,12 @@ final class WallPage: MemberPage {
             let find = Print.control("Find photographers", ink: .ink, fill: .cornflower) { [weak self] in
                 self?.push(PeoplePage(.find))
             }
+            if let guides = followedGuideList() {
+                body.addArrangedSubview(guides)
+                body.addArrangedSubview(Print.text("New walks from members you follow will appear here.", size: 15))
+                body.addArrangedSubview(find)
+                return
+            }
             body.addArrangedSubview(emptyState("No walks here yet", "New walks from photographers you follow will appear here.",
                                               art: "Walker", layout: .section, action: find))
             return

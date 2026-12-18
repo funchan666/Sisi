@@ -441,9 +441,16 @@ final class CallPage: MemberPage {
         suspendCapture()
         access.isHidden = true
         updateMotion()
-        status.text = "Couldn’t connect"
+        let again: String
+        if case .guide = target {
+            status.text = kind == .video ? "Camera check ended" : "Mic check ended"
+            again = "Check again"
+        } else {
+            status.text = "Couldn’t connect"
+            again = "Try again"
+        }
         commands.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        commands.addArrangedSubview(Print.button("Try again", orange: true) { [weak self] in
+        commands.addArrangedSubview(Print.button(again, orange: true) { [weak self] in
             self?.retry()
         })
         let closeTitle: String
