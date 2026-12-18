@@ -33,6 +33,7 @@
 		C064D6F849CD1B7294843E82 /* Cloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA5A06417839A2763862F83 /* Cloud.swift */; };
 		C95F27DD41DD471CA15A5311 /* CallCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7E304E3D94D452DBB799922 /* CallCapture.swift */; };
 		D0A0B8D52E8C6E6A959D6637 /* Edition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91521816B87AE48BBC1C1D51 /* Edition.swift */; };
+		D48BE615AD7151ED733925B3 /* CityGuides.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAEA261AA0A3CE14990BBFC8 /* CityGuides.swift */; };
 		D5AD5B4FB172ABEA3A51BCD1 /* People.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF607639D9038DFE45821052 /* People.swift */; };
 		D6EA193A8DA2DE4301EDC5F3 /* SamplePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECA42A8022393AA45E9F9813 /* SamplePage.swift */; };
 		DD4B6474508F083203D3E75D /* BookPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 644C0EE0B68C8E24DC1B3BD1 /* BookPage.swift */; };
@@ -89,6 +90,7 @@
 		D7E304E3D94D452DBB799922 /* CallCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallCapture.swift; sourceTree = "<group>"; };
 		D8BB8C084A9C51A13E4A3C69 /* ColorLabPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorLabPage.swift; sourceTree = "<group>"; };
 		D8F8F4715503460CFECF1734 /* Stations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stations.swift; sourceTree = "<group>"; };
+		BAEA261AA0A3CE14990BBFC8 /* CityGuides.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityGuides.swift; sourceTree = "<group>"; };
 		DF607639D9038DFE45821052 /* People.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = People.swift; sourceTree = "<group>"; };
 		E10D6130A8A808639C50DCA6 /* SisiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SisiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		ECA42A8022393AA45E9F9813 /* SamplePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamplePage.swift; sourceTree = "<group>"; };
@@ -194,6 +196,7 @@
 			isa = PBXGroup;
 			children = (
 				A4C2F1CA3CD5E1E9C1EB4729 /* AccountPage.swift */,
+				BAEA261AA0A3CE14990BBFC8 /* CityGuides.swift */,
 				C8649AA4ED0E4A62E5B8D2ED /* CityWall.swift */,
 				2446CD5D0916AA6581305EB4 /* ClipPage.swift */,
 				CDA5A06417839A2763862F83 /* Cloud.swift */,
@@ -363,6 +366,7 @@
 				ECEDE83BA14C5B63F662EC2E /* ExplorePage.swift in Sources */,
 				F78537847896878BED75EF21 /* MediaPage.swift in Sources */,
 				DE2407B5B7809D7B9B449E20 /* PaletteStudio.swift in Sources */,
+				D48BE615AD7151ED733925B3 /* CityGuides.swift in Sources */,
 				D5AD5B4FB172ABEA3A51BCD1 /* People.swift in Sources */,
 				A5DEBD38B8F4C6EC6EA4E60C /* PhotoRoll.swift in Sources */,
 				54CF7C8C8CBA5BCFED10134C /* PrintStyle.swift in Sources */,

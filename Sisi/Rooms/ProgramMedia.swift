@@ -62,8 +62,8 @@ final class ProgramCover: UIView {
     private let photo: ProgramPhoto
     private let verticalFocus: CGFloat
 
-    init(_ file: String, tint: UIColor, focus: CGFloat = 0.5, label: String? = nil) {
-        photo = ProgramPhoto(file, tint: tint, pixels: 1280, label: label)
+    init(_ file: String, tint: UIColor, focus: CGFloat = 0.5, pixels: CGFloat = 1280, label: String? = nil) {
+        photo = ProgramPhoto(file, tint: tint, pixels: pixels, label: label)
         verticalFocus = focus
         super.init(frame: .zero)
         clipsToBounds = true
