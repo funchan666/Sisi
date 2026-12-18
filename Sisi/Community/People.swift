@@ -44,7 +44,8 @@ extension WalkPage {
         image.widthAnchor.constraint(equalToConstant: size).isActive = true
         image.layer.cornerRadius = size / 2
         image.backgroundColor = .lemonade
-        if let path = person.avatar {
+        let pending = person.id == cloud.user ? person.pendingAvatar : nil
+        if let path = pending ?? person.avatar {
             image.contentMode = .scaleAspectFill
             photo(path, in: image, pixels: 300)
         }
@@ -369,34 +370,54 @@ final class ProfilePage: MemberPage {
     let id: UUID
     private var load: Task<Void, Never>?
     private var nameDraft: String?
-    private var editingProfile = false
+    private let editingProfile: Bool
 
     private let invite: SocialInvite?
-    init(_ id: UUID, invite: SocialInvite? = nil) {
+    init(_ id: UUID, invite: SocialInvite? = nil, editing: Bool = false) {
         self.id = id
+        self.editingProfile = editing
         self.invite = invite
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { return nil }
 
     override func refresh() {
+        if editingProfile && importingMedia && id == cloud.user { return }
         load?.cancel()
         clear()
-        title = id == cloud.user ? "My profile" : "Profile"
-        addCover(Print.panorama("CityPrints", fullWidth: true), showsBack: true)
+        if editingProfile {
+            header("Edit profile")
+            guard id == cloud.user else { return }
+        } else {
+            title = id == cloud.user ? "My profile" : "Profile"
+            addCover(Print.panorama("CityPrints", fullWidth: true), showsBack: true)
+        }
         let busy = Print.text("Opening profile…", size: 15)
         body.addArrangedSubview(busy)
         load = Task { [weak self] in
             guard let self else { return }
             defer { busy.removeFromSuperview() }
             do {
-                let person: Photographer = try await cloud.rpc("person", ["id": id.uuidString])
+                let person = try await cloud.profile(id)
                 try Task.checkCancellation()
-                let note = "Friend code · " + person.id.friendCode
+                guard person.id == id, !editingProfile || person.id == cloud.user else { return }
+                let note = person.pendingAvatar == nil ? "Friend code · " + person.id.friendCode : "Photo under review"
+                let intro = identity(person, note: note, size: editingProfile ? 96 : 80, textColor: .printInk)
+                if editingProfile {
+                    body.addArrangedSubview(intro)
+                    editProfile(person)
+                    return
+                }
                 title = person.name
-                body.addArrangedSubview(identity(person, note: note, size: 80, textColor: .printInk))
-                if person.id == cloud.user { editProfile(person) }
-                else { relationship(person) }
+                if person.id == cloud.user {
+                    let profile = PrintAction(intro, label: person.name, detail: note) { [weak self] in self?.openEditor() }
+                    profile.accessibilityHint = "Edit your profile photo and name"
+                    body.addArrangedSubview(profile)
+                    ownProfileActions(person)
+                } else {
+                    body.addArrangedSubview(intro)
+                    relationship(person)
+                }
                 body.addArrangedSubview(Print.display("Color walks", size: 24))
                 loadPosts(before: nil)
             } catch {
@@ -408,50 +429,65 @@ final class ProfilePage: MemberPage {
         }
     }
 
-    private func editProfile(_ person: Photographer) {
-        if !editingProfile {
-            body.addArrangedSubview(adaptive([
-                Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in
-                    self?.push(PeoplePage(.find))
-                },
-                Print.quickLink("My friends", art: "Mailbox", on: .lemonade, compact: true) { [weak self] in
-                    self?.push(PeoplePage(.friends))
-                }
-            ], minimum: 138))
-        }
+    private func openEditor() {
+        guard id == cloud.user else { return }
+        push(ProfilePage(id, editing: true))
+    }
+
+    private func ownProfileActions(_ person: Photographer) {
         body.addArrangedSubview(adaptive([
-            Print.control(editingProfile ? "Cancel" : "Edit profile") { [weak self] in
-                self?.editingProfile.toggle()
-                self?.nameDraft = nil
-                self?.refresh()
+            Print.quickLink("Edit profile", art: "Camera", on: .lemonade, compact: true) { [weak self] in
+                self?.openEditor()
             },
             Print.control("Copy my code") { [weak self] in
                 UIPasteboard.general.string = person.id.friendCode
                 self?.notice("Code copied", "Your friends can use this code in Find friends.")
             }
-        ]))
-        guard editingProfile else { return }
+        ], minimum: 138))
+        body.addArrangedSubview(adaptive([
+            Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in
+                self?.push(PeoplePage(.find))
+            },
+            Print.quickLink("My friends", art: "Mailbox", on: .lemonade, compact: true) { [weak self] in
+                self?.push(PeoplePage(.friends))
+            }
+        ], minimum: 138))
+    }
+
+    private func editProfile(_ person: Photographer) {
+        let receive: (Data) -> Void = { [weak self] data in self?.previewAvatar(data) }
+        let take = Print.quickLink("Take photo", art: "Camera", on: .lemonade) { [weak self] in
+            guard let self, self.cloud.user == self.id else { return }
+            self.view.endEditing(true)
+            self.camera(photo: receive, preferFront: true)
+        }
+        let pick = Print.quickLink("Photo library", art: "Prints", on: .pool) { [weak self] in
+            guard let self, self.cloud.user == self.id else { return }
+            self.view.endEditing(true)
+            self.library(photo: receive)
+        }
+        let sources = adaptive([take, pick], minimum: 143)
+        let photo = Print.display("Profile photo", size: 22)
+        body.addArrangedSubview(Print.column([photo, sources], gap: 9))
+        if person.pendingAvatar != nil {
+            body.addArrangedSubview(Print.text("Other members will see this photo after approval. Uploading again replaces the pending photo.", size: 15))
+        }
+        body.addArrangedSubview(Print.display("Display name", size: 22))
         let field = Print.field("Display name", value: nameDraft ?? person.name)
         field.addAction(UIAction { [weak self, weak field] _ in self?.nameDraft = field?.text }, for: .editingChanged)
         body.addArrangedSubview(field)
         body.addArrangedSubview(Print.text("Friends can search for your full name. For a one-character name, share your friend code.", size: 15))
         body.addArrangedSubview(Print.button("Save name") { [weak self] in
+            guard let self, !self.importingMedia, self.cloud.user == self.id else { return }
             let text = (field.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard (1...40).contains(text.unicodeScalars.count) else {
-                self?.notice("Check your name", "Use 1 to 40 characters.")
+                self.notice("Check your name", "Use 1 to 40 characters.")
                 return
             }
-            self?.change("name", ["text": text]) { [weak self] in
-                self?.nameDraft = nil
-                self?.editingProfile = false
-                self?.refresh()
+            self.change("name", ["text": text]) { [weak self] in
+                self?.pop()
             }
         })
-        let use: (Data) -> Void = { [weak self] data in self?.avatar(data) }
-        body.addArrangedSubview(adaptive([
-            Print.quickLink("Take portrait", art: "Camera", on: .lemonade, compact: true) { [weak self] in self?.camera(photo: use) },
-            Print.quickLink("Choose portrait", art: "Prints", on: .pool, compact: true) { [weak self] in self?.library(photo: use) }
-        ], minimum: 144))
     }
 
     private func relationship(_ person: Photographer) {
@@ -555,17 +591,73 @@ final class ProfilePage: MemberPage {
         }
     }
 
-    private func avatar(_ data: Data) {
-        notice("Submit this portrait?", "It will be uploaded for review and shown to other members only after approval.", confirm:"Submit portrait") { [weak self] in
-            self?.performWork { [weak self] in
-                guard let self, self.cloud.user == self.id else { return }
-                let sample = try await ColorSample.read(data)
-                let path = self.id.uuidString.lowercased() + "/portrait/" + UUID().uuidString.lowercased() + ".jpg"
-                try await self.cloud.upload(sample.jpeg,path:path)
-                try await self.cloud.apply("portrait",["path":path])
-                self.notice("Submitted", "Your new portrait is awaiting review.")
-            }
+    private func previewAvatar(_ data: Data) {
+        guard editingProfile, cloud.user == id else { return }
+        performWork("Preparing photo…") { [weak self] in
+            let jpeg = try await ColorSample.avatarJPEG(data)
+            guard let self, self.cloud.user == self.id, self.navigationController?.topViewController === self,
+                  self.presentedViewController == nil, self.viewIfLoaded?.window != nil else { return }
+            guard let image = UIImage(data: jpeg) else { throw WalkError.invalid }
+            self.confirmAvatar(image, jpeg: jpeg)
         }
+    }
+
+    private func confirmAvatar(_ image: UIImage, jpeg: Data) {
+        let page = WalkPage()
+        page.loadViewIfNeeded()
+        let title = Print.display("Use this photo?", size: 27)
+        title.textAlignment = .center
+        page.body.addArrangedSubview(title)
+        let picture = AvatarPreview(image: image)
+        picture.clipsToBounds = true
+        picture.contentMode = .scaleAspectFill
+        picture.isAccessibilityElement = true
+        picture.accessibilityLabel = "New profile photo"
+        picture.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        picture.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        let frame = Print.column([picture])
+        frame.alignment = .center
+        let width = picture.widthAnchor.constraint(equalToConstant: 196)
+        width.priority = .defaultHigh
+        NSLayoutConstraint.activate([width, picture.widthAnchor.constraint(lessThanOrEqualTo: frame.widthAnchor),
+                                     picture.heightAnchor.constraint(equalTo: picture.widthAnchor)])
+        page.body.addArrangedSubview(frame)
+        let note = Print.text("We’ll upload the square crop for review. Other members will see your new photo after approval.", size: 16)
+        note.textAlignment = .center
+        page.body.addArrangedSubview(note)
+        let path = id.uuidString.lowercased() + "/portrait/" + UUID().uuidString.lowercased() + ".jpg"
+        page.body.addArrangedSubview(Print.button("Use photo", orange: true) { [weak self, weak page] in
+            guard let self, let page, self.cloud.user == self.id, self.presentedViewController === page else { return }
+            page.performWork("Uploading photo…") { [weak self, weak page] in
+                guard let self, let page, self.presentedViewController === page, !page.isBeingDismissed else { return }
+                page.isModalInPresentation = true
+                page.view.isUserInteractionEnabled = false
+                defer {
+                    page.isModalInPresentation = false
+                    page.view.isUserInteractionEnabled = true
+                }
+                try await self.cloud.submitAvatar(jpeg, path: path, owner: self.id)
+                guard self.cloud.user == self.id, self.presentedViewController === page else { return }
+                page.dismiss(animated: true) { [weak self] in
+                    guard let self, self.cloud.user == self.id else { return }
+                    self.refresh()
+                    UIAccessibility.post(notification: .announcement, argument: "Photo submitted for review")
+                }
+            }
+        })
+        page.body.addArrangedSubview(Print.control("Cancel") { [weak page] in
+            guard let page, !page.working else { return }
+            page.dismiss(animated: true)
+        })
+        page.sheetPresentationController?.detents = [.large()]
+        present(page, animated: true)
+    }
+}
+
+private final class AvatarPreview: UIImageView {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = min(bounds.width, bounds.height) / 2
     }
 }
 

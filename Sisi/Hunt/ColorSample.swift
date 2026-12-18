@@ -20,17 +20,35 @@ struct ColorSample {
     private static let renderer = CIContext(options: [.cacheIntermediates: false])
     private static let space = CGColorSpace(name: CGColorSpace.sRGB)!
 
+    private static func thumbnail(_ data: Data) throws -> CGImage {
+        let settings: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 2048,
+            kCGImageSourceShouldCacheImmediately: true
+        ]
+        guard let file = CGImageSourceCreateWithData(data as CFData, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(file, 0, settings as CFDictionary),
+              cg.width > 1, cg.height > 1 else { throw WalkError.invalid }
+        return cg
+    }
+
+    static func avatarJPEG(_ data: Data) async throws -> Data {
+        try await Task.detached(priority: .userInitiated) {
+            let image = try thumbnail(data)
+            let side = min(image.width, image.height)
+            let area = CGRect(x: (image.width - side) / 2, y: (image.height - side) / 2,
+                              width: side, height: side)
+            guard let square = image.cropping(to: area),
+                  let jpeg = UIImage(cgImage: square).jpegData(compressionQuality: 0.92),
+                  MediaLimits.acceptsUpload(jpeg.count, video: false) else { throw WalkError.invalid }
+            return jpeg
+        }.value
+    }
+
     static func read(_ data: Data) async throws -> ColorSample {
         try await Task.detached(priority: .userInitiated) {
-            let settings: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: 2048,
-                kCGImageSourceShouldCacheImmediately: true
-            ]
-            guard let file = CGImageSourceCreateWithData(data as CFData, nil),
-                  let cg = CGImageSourceCreateThumbnailAtIndex(file, 0, settings as CFDictionary),
-                  cg.width > 1, cg.height > 1 else { throw WalkError.invalid }
+            let cg = try thumbnail(data)
             let photo = UIImage(cgImage: cg)
             guard let jpeg = photo.jpegData(compressionQuality: 0.92) else { throw WalkError.invalid }
             return ColorSample(image: photo, jpeg: jpeg,

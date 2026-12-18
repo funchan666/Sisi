@@ -418,6 +418,27 @@ final class Cloud {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
+    func profile(_ id: UUID) async throws -> Photographer {
+        guard user == id else { return try await rpc("person", ["id": id.uuidString]) }
+        let data = try await call("rest/v1/rpc/sisi_my_profile", json: [:])
+        let person = try JSONDecoder().decode(Photographer.self, from: data)
+        guard user == id, person.id == id else { throw CancellationError() }
+        return person
+    }
+
+    func submitAvatar(_ jpeg: Data, path: String, owner: UUID) async throws {
+        guard user == owner else { throw CancellationError() }
+        try await upload(jpeg, path: path)
+        guard user == owner else { throw CancellationError() }
+        do {
+            try await apply("portrait", ["path": path])
+        } catch {
+            guard user == owner, NetworkPolicy.transient(error),
+                  let current = try? await profile(owner),
+                  current.pendingAvatar == path || current.avatar == path else { throw error }
+        }
+    }
+
     func social<T: Decodable>(_ action: String, _ args: [String: Any] = [:]) async throws -> T {
         let data = try await call("rest/v1/rpc/sisi_social", json: ["action": action, "payload": args])
         return try JSONDecoder().decode(T.self, from: data)

@@ -4,6 +4,7 @@ struct Photographer: Decodable {
     let id: UUID
     let name: String
     let avatar: String?
+    let pendingAvatar: String?
     let following, follows, blocked: Bool
 }
 struct WallCard: Decodable {

@@ -87,7 +87,7 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
         present(picker, animated: true)
     }
 
-    func camera(photo: ((Data) -> Void)? = nil, clip: ((URL) -> Void)? = nil) {
+    func camera(photo: ((Data) -> Void)? = nil, clip: ((URL) -> Void)? = nil, preferFront: Bool = false) {
         guard readyToPick else { return }
         let media = clip == nil ? UTType.image.identifier : UTType.movie.identifier
         guard UIImagePickerController.isSourceTypeAvailable(.camera),
@@ -122,6 +122,8 @@ class MediaPage: WalkPage, UIImagePickerControllerDelegate, UINavigationControll
             if clip != nil {
                 picker.cameraCaptureMode = .video
                 picker.videoMaximumDuration = 20
+            } else if preferFront && UIImagePickerController.isCameraDeviceAvailable(.front) {
+                picker.cameraDevice = .front
             }
             picker.delegate = self
             self.present(picker, animated: true)

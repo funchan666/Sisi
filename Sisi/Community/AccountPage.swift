@@ -262,18 +262,26 @@ final class AccountPage: WalkPage {
         guard let id = cloud.user, profileSlot.superview != nil else { return }
         updateBookCover()
         profileRequest?.cancel()
+        profileSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        profileSlot.addArrangedSubview(Print.text("Opening profile…", size: 15))
         profileRequest = Task { [weak self] in
             guard let self else { return }
             do {
-                let person: Photographer = try await cloud.rpc("person", ["id": id.uuidString])
+                let person = try await cloud.profile(id)
                 guard !Task.isCancelled, cloud.user == id else { return }
-                let intro = identity(person, note: "View profile · " + id.friendCode, size: 80, textColor: .printInk)
-                let button = PrintAction(intro, label: person.name, detail: "My profile") { [weak self] in
+                let note = person.pendingAvatar == nil ? "View profile · " + id.friendCode : "Photo under review"
+                let intro = identity(person, note: note, size: 80, textColor: .printInk)
+                let button = PrintAction(intro, label: person.name, detail: note) { [weak self] in
                     self?.push(ProfilePage(id))
                 }
                 profileSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
                 profileSlot.addArrangedSubview(button)
             } catch {
+                guard !Task.isCancelled, cloud.user == id else { return }
+                profileSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                profileSlot.addArrangedSubview(Print.control("Open my profile") { [weak self] in
+                    self?.push(ProfilePage(id))
+                })
             }
         }
     }
@@ -310,18 +318,20 @@ final class AccountPage: WalkPage {
     private func showAccount(_ id: UUID) {
         if homeSection == nil { header("Account") }
         else { addCover(Print.panorama("CityPrints", fullWidth: true), showsBack: false) }
-        let intro = Print.sideBySide(Print.display("My profile", size: 23),
-                                     art: "Walker", width: 80, leading: true)
-        profileSlot.addArrangedSubview(PrintAction(intro, label: "My profile") { [weak self] in
-            self?.push(ProfilePage(id))
-        })
+        let edit = Print.control("Edit", ink: .ink, fill: .lemonade) { [weak self] in
+            guard let self, self.cloud.user == id else { return }
+            self.push(ProfilePage(id, editing: true))
+        }
+        edit.accessibilityLabel = "Edit profile"
+        edit.setContentHuggingPriority(UILayoutPriority(765), for: .horizontal)
+        let account = adaptive([profileSlot, edit], minimum: 144, equal: false)
         let connections = adaptive([
             Print.control("Friends") { [weak self] in self?.push(PeoplePage(.friends)) },
             Print.control("Following") { [weak self] in self?.push(PeoplePage(.following)) },
             Print.control("Followers") { [weak self] in self?.push(PeoplePage(.followers)) }
         ], minimum: 92)
         connections.spacing = 6
-        let profile = Print.column([profileSlot, connections], gap: 6)
+        let profile = Print.column([account, connections], gap: 6)
         body.addArrangedSubview(profile)
         body.addArrangedSubview(albumSlot)
         body.addArrangedSubview(Print.quickLink("Liked walks", art: "Prints", on: .pool) { [weak self] in
