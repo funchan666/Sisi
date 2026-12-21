@@ -288,7 +288,7 @@ final class StationPage: MemberPage {
         neighbors.addArrangedSubview(Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in
             self?.push(PeoplePage(.find))
         })
-        let busy = Print.text("Finding color cards…", size: 15, color: .paper)
+        let busy = Print.loading("Finding color cards", color: .paper)
         neighbors.addArrangedSubview(busy)
         neighborRequest = Task { [weak self] in
             defer { busy.removeFromSuperview() }
@@ -323,8 +323,7 @@ final class StationPage: MemberPage {
         saveRequest?.cancel()
         saving = desired != nil
         saveSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let busy = Print.text(saving ? "Saving…" : "Checking…", size: 15, color: .paper)
-        busy.textAlignment = .center
+        let busy = Print.loading(saving ? "Saving" : "Checking", color: .paper)
         busy.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         saveSlot.addArrangedSubview(busy)
         saveRequest = Task { [weak self] in

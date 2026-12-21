@@ -195,7 +195,7 @@ final class PeoplePage: MemberPage {
         let wall = Print.column([], gap: 8)
         results.addArrangedSubview(inbox)
         results.addArrangedSubview(wall)
-        let busy = Print.text("Looking for photographers…", size: 15)
+        let busy = Print.loading("Looking for photographers")
         results.addArrangedSubview(busy)
         if invite == nil {
             results.addArrangedSubview(guidePreview([.blue, .vinyl, .market, .rain]))
@@ -251,7 +251,7 @@ final class PeoplePage: MemberPage {
 
     private func loadPeople(after cursor: UUID?) {
         request?.cancel()
-        let loading = Print.text("Looking for people…", size: 15)
+        let loading = Print.loading("Looking for people")
         results.addArrangedSubview(loading)
         request = Task { [weak self] in
             guard let self else { return }
@@ -392,7 +392,7 @@ final class ProfilePage: MemberPage {
             title = id == cloud.user ? "My profile" : "Profile"
             addCover(Print.panorama("CityPrints", fullWidth: true), showsBack: true)
         }
-        let busy = Print.text("Opening profile…", size: 15)
+        let busy = Print.loading("Opening profile")
         body.addArrangedSubview(busy)
         load = Task { [weak self] in
             guard let self else { return }
@@ -676,7 +676,7 @@ final class BlockedPage: MemberPage {
         body.addArrangedSubview(Print.control("Refresh") { [weak self] in self?.refresh() })
         let guideList = blockedGuides()
         body.addArrangedSubview(guideList)
-        let loading = Print.text("Checking your list…", size: 15)
+        let loading = Print.loading("Checking your list")
         body.addArrangedSubview(loading)
         request = Task { [weak self] in
             defer { loading.removeFromSuperview() }

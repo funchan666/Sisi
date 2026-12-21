@@ -78,7 +78,7 @@ final class GuidePanel: UIStackView {
         empty = false
         guard let owner, owner == Cloud.shared.user else { isHidden = true; return }
         isHidden = false
-        let loading = Print.text("Finding guides…", size: 15, color: ink)
+        let loading = Print.loading("Finding guides", color: ink)
         addArrangedSubview(loading)
         let fetch = self.fetch
         request = Task { [weak self] in

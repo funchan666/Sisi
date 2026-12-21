@@ -571,7 +571,10 @@ final class WallPage: MemberPage {
     }
 
     private func socialHeader() {
-        let brand = Print.display("Sisi", size: 38)
+        let mark = SisiPrint(side: 46, tilt: -0.055)
+        entryMark = mark
+        let brand = Print.row([mark, UIView()], gap: 0, equal: false)
+        brand.alignment = .center
         let people = Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in self?.push(PeoplePage(.find)) }
         body.addArrangedSubview(adaptive([brand, Print.trailing(people)], minimum: 136))
 
@@ -707,7 +710,7 @@ final class WallPage: MemberPage {
 
     private func loadMore(pages: Int = 1, offset: CGFloat? = nil) {
         loadTask?.cancel()
-        let busy = Print.text("Loading walks…", size: 15, weight: .medium)
+        let busy = Print.loading("Loading walks")
         body.addArrangedSubview(busy)
         loadTask = Task { [weak self] in
             guard let self else { return }
@@ -781,7 +784,7 @@ final class DiscussionPage: MemberPage {
     override func viewDidLoad() {
         super.viewDidLoad()
         header("Discussion")
-        body.addArrangedSubview(Print.text("Opening walk…", size: 15))
+        body.addArrangedSubview(Print.loading("Opening walk"))
         counter.textAlignment = .right
         entry.addAction(UIAction { [weak self] _ in
             self?.pending = UUID()

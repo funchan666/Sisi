@@ -5,7 +5,7 @@ final class AccountPage: WalkPage {
     var inboxAfterSignIn = false
     var invitationAfterSignIn: SocialInvite?
 
-    private static let paper = Shade(rgb: 0xFDF2DF).color
+    private static let paper = UIColor(named: "LaunchPaper") ?? .paper
     private static let navy = Shade(rgb: 0x102A47).color
     private static let buttonTitle = "Sign in with one tap"
     override var stock: UIColor { cloud.user == nil ? Self.paper : .peachPaper }
@@ -18,6 +18,7 @@ final class AccountPage: WalkPage {
     private let check = Print.text("", size: 15, weight: .bold, color: AccountPage.paper)
     private let feedback = Print.text("", size: 15, weight: .medium, color: Shade(rgb: 0x9C2E12).color)
     private let actionTitle = Print.text(AccountPage.buttonTitle, size: 19, weight: .bold, color: .white)
+    private let signingDots = SisiDots()
     private var portraitConstraints: [NSLayoutConstraint] = []
     private var landscapeConstraints: [NSLayoutConstraint] = []
     private var consentControl: UIButton?
@@ -35,15 +36,25 @@ final class AccountPage: WalkPage {
         scroll.showsVerticalScrollIndicator = false
         body.spacing = 0
 
-        let brand = Print.display("Sisi", size: 60, color: Self.navy)
-        brand.textAlignment = .center
-        let line = Print.text("Spot a color. Find a friend.", size: 18, weight: .semibold,
-                              color: Self.navy.withAlphaComponent(0.86))
+        let mark = SisiPrint(side: 88, tilt: -0.065)
+        entryMark = mark
+        let mount = UIView()
+        mount.addSubview(mark)
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            mark.centerXAnchor.constraint(equalTo: mount.centerXAnchor),
+            mark.bottomAnchor.constraint(equalTo: mount.bottomAnchor)
+        ])
+        let line = Print.display("Spot a color. Find a friend.", size: 21, color: Self.navy)
         line.textAlignment = .center
-        let identity = Print.column([brand, line], gap: 1)
+        let identity = Print.column([mount, line], gap: 16)
 
         actionTitle.textAlignment = .center
-        let face = Print.inset([actionTitle], on: Self.navy, pad: 16)
+        signingDots.isHidden = true
+        let caption = Print.row([actionTitle, signingDots], gap: 6, equal: false)
+        caption.alignment = .center
+        let face = Print.inset([caption], on: Self.navy, pad: 16)
+        face.alignment = .center
         let button = PrintAction(face, label: Self.buttonTitle) { [weak self] in self?.signIn() }
         face.layer.cornerRadius = 29
         face.layer.cornerCurve = .continuous
@@ -68,14 +79,13 @@ final class AccountPage: WalkPage {
         body.addArrangedSubview(street)
         body.addArrangedSubview(panel)
         let fill = body.heightAnchor.constraint(equalTo: view.safeAreaLayoutGuide.heightAnchor, constant: -32)
-        fill.priority = UILayoutPriority(600)
+        fill.priority = UILayoutPriority(730)
         NSLayoutConstraint.activate([
             fill,
-            top.heightAnchor.constraint(greaterThanOrEqualToConstant: 2),
-            middle.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 1.55, constant: 16),
-            bottom.heightAnchor.constraint(equalTo: top.heightAnchor, multiplier: 0.45)
+            middle.heightAnchor.constraint(greaterThanOrEqualToConstant: 22),
+            bottom.heightAnchor.constraint(equalTo: middle.heightAnchor, multiplier: 0.5)
         ])
-        placeStreet(in: street)
+        placeStreet(in: street, mount: mount, top: top, middle: middle)
         if !cloud.configured || SitePage.base == nil {
             button.isEnabled = false
             button.alpha = 0.5
@@ -83,7 +93,7 @@ final class AccountPage: WalkPage {
         }
     }
 
-    private func placeStreet(in space: UIView) {
+    private func placeStreet(in space: UIView, mount: UIView, top: UIView, middle: UIView) {
         let scene = UIImageView(image: UIImage(named: "WelcomeStreet"))
         scene.translatesAutoresizingMaskIntoConstraints = false
         scene.contentMode = .scaleAspectFill
@@ -96,17 +106,22 @@ final class AccountPage: WalkPage {
         let sky = scene.topAnchor.constraint(equalTo: content.topAnchor)
         sky.priority = UILayoutPriority(500)
         let focalArea = space.heightAnchor.constraint(greaterThanOrEqualTo: scene.widthAnchor, constant: -12)
-        focalArea.priority = UILayoutPriority(800)
+        focalArea.priority = UILayoutPriority(700)
         let aspect = scene.heightAnchor.constraint(equalTo: scene.widthAnchor, multiplier: 1402.0 / 1122.0)
-        aspect.priority = UILayoutPriority(760)
+        aspect.priority = UILayoutPriority(680)
         portraitConstraints = [
             sky, focalArea, aspect,
+            space.heightAnchor.constraint(greaterThanOrEqualToConstant: 154),
+            mount.heightAnchor.constraint(equalToConstant: 72),
+            top.heightAnchor.constraint(equalToConstant: 0),
             scene.leftAnchor.constraint(equalTo: artwork.leftAnchor),
             scene.rightAnchor.constraint(equalTo: artwork.rightAnchor),
             scene.topAnchor.constraint(lessThanOrEqualTo: content.topAnchor),
             scene.bottomAnchor.constraint(equalTo: space.bottomAnchor)
         ]
         landscapeConstraints = [
+            mount.heightAnchor.constraint(equalToConstant: 120),
+            top.heightAnchor.constraint(equalTo: middle.heightAnchor, multiplier: 0.65),
             space.widthAnchor.constraint(equalTo: body.widthAnchor, multiplier: 0.42),
             scene.leadingAnchor.constraint(equalTo: artwork.leadingAnchor),
             scene.trailingAnchor.constraint(equalTo: space.trailingAnchor),
@@ -234,10 +249,8 @@ final class AccountPage: WalkPage {
             showFeedback("Check the box to agree before signing in.")
             return
         }
-        submitting = true
         feedback.isHidden = true
-        actionTitle.text = "Signing in…"
-        submitControl?.accessibilityLabel = actionTitle.text
+        setSigningIn(true)
         UIAccessibility.post(notification: .announcement, argument: actionTitle.text)
         Task { [weak self] in
             guard let self else { return }
@@ -245,12 +258,18 @@ final class AccountPage: WalkPage {
                 try await self.changeSession { try await self.cloud.signInAnonymously() }
             } catch {
                 self.cloud.report("signin")
-                self.submitting = false
-                self.actionTitle.text = Self.buttonTitle
-                self.submitControl?.accessibilityLabel = self.actionTitle.text
+                self.setSigningIn(false)
                 self.showFeedback(error.localizedDescription)
             }
         }
+    }
+
+    private func setSigningIn(_ active: Bool) {
+        submitting = active
+        signingDots.isHidden = !active
+        actionTitle.text = active ? "Signing in" : Self.buttonTitle
+        submitControl?.isEnabled = !active
+        submitControl?.accessibilityLabel = actionTitle.text
     }
 
     private let profileSlot = Print.column([], gap: 0)
@@ -263,7 +282,7 @@ final class AccountPage: WalkPage {
         updateBookCover()
         profileRequest?.cancel()
         profileSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        profileSlot.addArrangedSubview(Print.text("Opening profile…", size: 15))
+        profileSlot.addArrangedSubview(Print.loading("Opening profile"))
         profileRequest = Task { [weak self] in
             guard let self else { return }
             do {
@@ -543,7 +562,8 @@ final class SitePage: WalkPage, WKNavigationDelegate {
     private var phase = Phase.idle
     private let heading = Print.display("", size: 27)
     private let reader = Print.column([], gap: 0)
-    private let state = Print.text("Loading…", size: 15)
+    private let state = Print.text("", size: 15)
+    private var pageLoader: UIView?
     init(_ address: URL) {
         self.address = address
         super.init(nibName:nil,bundle:nil)
@@ -563,6 +583,8 @@ final class SitePage: WalkPage, WKNavigationDelegate {
 
     private func discardDocument() {
         phase = .idle
+        pageLoader?.removeFromSuperview()
+        pageLoader = nil
         web?.navigationDelegate = nil
         web?.stopLoading()
         web?.removeFromSuperview()
@@ -575,8 +597,7 @@ final class SitePage: WalkPage, WKNavigationDelegate {
         guard let request = Self.onlineRequest(for: address) else { unavailable(); return }
         title = Self.document(for: address)?.title
         heading.text = title
-        state.text = "Loading…"
-        state.isHidden = false
+        state.isHidden = true
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let next = WKWebView(frame: .zero, configuration: configuration)
@@ -586,7 +607,18 @@ final class SitePage: WalkPage, WKNavigationDelegate {
         web = next
         reader.addArrangedSubview(next)
         reader.isHidden = false
-        reader.alpha = 0
+        next.alpha = 0
+        let loader = Print.column([SisiPrint(side: 56, tilt: -0.065), Print.loading("Loading page")], gap: 18)
+        loader.alignment = .center
+        loader.isUserInteractionEnabled = false
+        loader.translatesAutoresizingMaskIntoConstraints = false
+        reader.addSubview(loader)
+        NSLayoutConstraint.activate([
+            loader.centerXAnchor.constraint(equalTo: reader.centerXAnchor),
+            loader.centerYAnchor.constraint(equalTo: reader.centerYAnchor),
+            loader.widthAnchor.constraint(lessThanOrEqualTo: reader.widthAnchor)
+        ])
+        pageLoader = loader
         phase = .requesting
         if next.load(request) == nil { unavailable() }
     }
@@ -602,8 +634,9 @@ final class SitePage: WalkPage, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard webView === web, phase == .rendering else { return }
         phase = .reading
-        state.isHidden = true
-        reader.alpha = 1
+        pageLoader?.removeFromSuperview()
+        pageLoader = nil
+        webView.alpha = 1
     }
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
                  decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {

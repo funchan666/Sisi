@@ -74,6 +74,8 @@ enum HomeSection: String, CaseIterable {
 
 final class WalkNavigation: UINavigationController, UIGestureRecognizerDelegate {
     private var sections = [HomeSection: WalkPage]()
+    private var launchView: SisiLaunchView?
+    private var firstAppearance = true
 
     func forgetSections() { sections.removeAll() }
 
@@ -102,6 +104,23 @@ final class WalkNavigation: UINavigationController, UIGestureRecognizerDelegate 
         setNavigationBarHidden(true, animated: false)
         interactivePopGestureRecognizer?.delegate = self
     }
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        guard firstAppearance else { return }
+        firstAppearance = false
+        let launch = SisiLaunchView(frame: view.bounds)
+        view.addSubview(launch)
+        launchView = launch
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard let launch = launchView else { return }
+        launchView = nil
+        view.layoutIfNeeded()
+        launch.reveal((topViewController as? WalkPage)?.entryMark)
+    }
+
     override var childForStatusBarStyle: UIViewController? { topViewController }
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         guard viewControllers.count > 1, transitionCoordinator == nil,

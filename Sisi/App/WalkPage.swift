@@ -24,6 +24,7 @@ class WalkPage: UIViewController {
     private weak var backTop: NSLayoutConstraint?
     private weak var printClearance: NSLayoutConstraint?
     var homeSection: HomeSection?
+    weak var entryMark: SisiPrint?
     private var scrollStart: NSLayoutConstraint!
     private var pinnedStart: NSLayoutConstraint?
     private var scrollEnd: NSLayoutConstraint!
@@ -427,9 +428,8 @@ class WalkPage: UIViewController {
     }
 
     func activityFlag(_ title: String) -> UIView {
-        let status = Print.text(title, size: 14, weight: .bold, color: .ink)
-        status.textAlignment = .center
-        let flag = Print.inset([status], on: .lemonade, pad: 9)
+        let status = Print.loading(title, color: .paper)
+        let flag = Print.inset([status], on: .indigoPrint, pad: 12)
         flag.isUserInteractionEnabled = false
         flag.layer.cornerRadius = 12
         flag.translatesAutoresizingMaskIntoConstraints = false
@@ -442,7 +442,7 @@ class WalkPage: UIViewController {
         let anchor = flag.bottomAnchor.constraint(equalTo: footer?.topAnchor ?? scroll.bottomAnchor, constant: -10)
         anchor.priority = UILayoutPriority(999)
         anchor.isActive = true
-        UIAccessibility.post(notification: .announcement, argument: status.text)
+        UIAccessibility.post(notification: .announcement, argument: title)
         return flag
     }
 

@@ -305,7 +305,7 @@ final class CoinHistoryPage: WalkPage {
     private func fetch() {
         guard let owner = cloud.user, let environment else { return }
         actions.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        actions.addArrangedSubview(Print.text("Loading activity…", size: 15))
+        actions.addArrangedSubview(Print.loading("Loading activity"))
         request = Task { [weak self] in
             guard let self else { return }
             do {

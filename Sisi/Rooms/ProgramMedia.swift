@@ -142,6 +142,7 @@ final class ProgramPhoto: UIImageView {
 
     private let request: Request
     private let message = Print.text("", size: 14, weight: .semibold, color: .ink)
+    private let loadingDots = SisiDots(ink: .ink)
     private var loading = false
     private lazy var retry = Print.control("Reload photos", ink: .ink, fill: .paper) { [weak self] in
         guard let window = self?.window else { return }
@@ -164,9 +165,14 @@ final class ProgramPhoto: UIImageView {
         message.adjustsFontSizeToFitWidth = true
         message.minimumScaleFactor = 0.72
         message.numberOfLines = 1
+        loadingDots.isHidden = true
+        loadingDots.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(loadingDots)
         message.translatesAutoresizingMaskIntoConstraints = false
         addSubview(message)
         NSLayoutConstraint.activate([
+            loadingDots.centerXAnchor.constraint(equalTo: centerXAnchor),
+            loadingDots.centerYAnchor.constraint(equalTo: centerYAnchor),
             message.centerXAnchor.constraint(equalTo: centerXAnchor),
             message.centerYAnchor.constraint(equalTo: centerYAnchor),
             message.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.92)
@@ -186,10 +192,6 @@ final class ProgramPhoto: UIImageView {
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(reloadIfNeeded),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
-        for name in [UIAccessibility.reduceMotionStatusDidChangeNotification,
-                     UIAccessibility.reduceTransparencyStatusDidChangeNotification] {
-            NotificationCenter.default.addObserver(self, selector: #selector(updateLoading), name: name, object: nil)
-        }
     }
     required init?(coder: NSCoder) { return nil }
 
@@ -203,8 +205,7 @@ final class ProgramPhoto: UIImageView {
     }
 
     @objc private func discard() {
-        loading = false
-        updateLoading()
+        setLoading(false)
         image = nil
         Self.missing.remove(self)
         Self.updateRows()
@@ -225,24 +226,11 @@ final class ProgramPhoto: UIImageView {
         if window != nil, image == nil { reload() }
     }
 
-    @objc private func updateLoading() {
-        layer.removeAnimation(forKey: "programLoading")
-        guard loading else {
-            accessibilityValue = nil
-            return
-        }
-        let still = UIAccessibility.isReduceMotionEnabled || UIAccessibility.isReduceTransparencyEnabled
-        message.text = still ? "Loading…" : nil
-        accessibilityValue = "Loading photo"
-        guard !still else { return }
-        let pulse = CABasicAnimation(keyPath: "opacity")
-        pulse.fromValue = 1
-        pulse.toValue = 0.76
-        pulse.duration = 0.85
-        pulse.autoreverses = true
-        pulse.repeatCount = .infinity
-        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        layer.add(pulse, forKey: "programLoading")
+    private func setLoading(_ active: Bool) {
+        loading = active
+        loadingDots.isHidden = !active
+        message.text = nil
+        accessibilityValue = active ? "Loading photo" : nil
     }
 
     private func reload() {
@@ -255,8 +243,7 @@ final class ProgramPhoto: UIImageView {
         }
         image = nil
         (superview as? ProgramCover)?.setNeedsLayout()
-        loading = true
-        updateLoading()
+        setLoading(true)
         if let batch = Self.pending[request] {
             batch.views.add(self)
             return
@@ -276,8 +263,7 @@ final class ProgramPhoto: UIImageView {
     }
 
     private func display(_ photo: UIImage?, limited: Bool = false) {
-        loading = false
-        updateLoading()
+        setLoading(false)
         image = photo
         (superview as? ProgramCover)?.setNeedsLayout()
         if photo == nil {

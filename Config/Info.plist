@@ -14,8 +14,9 @@
     <key>NSCameraUsageDescription</key><string>See yourself while waiting for a video call or video room. You can also photograph colors, take a profile photo and film City wall clips.</string>
     <key>NSMicrophoneUsageDescription</key><string>Check your microphone level while waiting for a call or room, and record sound when filming City wall clips.</string>
     <key>UILaunchScreen</key><dict>
-        <key>UIColorName</key><string>LaunchOrange</string>
-        <key>UIImageName</key><string>LaunchBird</string>
+        <key>UIColorName</key><string>LaunchPaper</string>
+        <key>UIImageName</key><string>SisiMark</string>
+        <key>UIImageRespectsSafeAreaInsets</key><false/>
     </dict>
     <key>UISupportedInterfaceOrientations</key><array>
         <string>UIInterfaceOrientationPortrait</string>

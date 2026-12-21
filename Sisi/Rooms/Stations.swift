@@ -537,7 +537,7 @@ final class StationsPage: WalkPage {
         case .voice: list = list.filter { !$0.video }
         case .video: list = list.filter(\.video)
         case .saved:
-            let busy = Print.text("Opening saved rooms…", color: .paper)
+            let busy = Print.loading("Opening saved rooms", color: .paper)
             body.addArrangedSubview(busy)
             savedRequest = Task { [weak self] in
                 defer { busy.removeFromSuperview() }

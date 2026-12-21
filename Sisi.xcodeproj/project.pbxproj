@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D06F37FBC41A483B94AEE860 = {isa = PBXBuildFile; fileRef = 81FF96C526CB4C88A262F979; };
 		004CE9FAF76DFA80E73E1452 /* ArcadePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4519FE901AD1701D8275A6CE /* ArcadePage.swift */; };
 		0DBD23DDDBD4CCB5FBF2A58C /* AccountPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C2F1CA3CD5E1E9C1EB4729 /* AccountPage.swift */; };
 		1680C6557EAF6164B5065ACE /* CoinPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5AC3F740BC3476C88BD30B /* CoinPage.swift */; };
@@ -56,6 +57,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		81FF96C526CB4C88A262F979 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SisiBrand.swift; sourceTree = "<group>"; };
 		022DAB17E1CEF79CFBE5ABF6 /* Sisi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sisi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		03982B2D128BFE1B67661D40 /* PaletteStudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteStudio.swift; sourceTree = "<group>"; };
 		120ADC77C74A6E0F7FAC60AE /* ProgramMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramMedia.swift; sourceTree = "<group>"; };
@@ -179,6 +181,7 @@
 				836629DABF620AD2822F6E19 /* CityWallet.swift */,
 				91521816B87AE48BBC1C1D51 /* Edition.swift */,
 				93A2B5C7A55271A8E4ECCA7B /* PrintStyle.swift */,
+				81FF96C526CB4C88A262F979,
 				606D5445DA5FA675007AA428 /* WalkPage.swift */,
 			);
 			path = App;
@@ -370,6 +373,7 @@
 				D5AD5B4FB172ABEA3A51BCD1 /* People.swift in Sources */,
 				A5DEBD38B8F4C6EC6EA4E60C /* PhotoRoll.swift in Sources */,
 				54CF7C8C8CBA5BCFED10134C /* PrintStyle.swift in Sources */,
+				D06F37FBC41A483B94AEE860,
 				4780307C8D4852AA4582E5E7 /* ProgramMedia.swift in Sources */,
 				D6EA193A8DA2DE4301EDC5F3 /* SamplePage.swift in Sources */,
 				1989F10FB243CECC9D89DCDA /* StationPage.swift in Sources */,
