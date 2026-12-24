@@ -206,8 +206,8 @@ order by urgent desc, created asc nulls last, kind, target;
 
 ### Cloudflare Pages
 
-此前已发布 [官网](https://sisi-colorwalk.pages.dev/)、[用户协议](https://sisi-colorwalk.pages.dev/terms/) 和 [隐私政策](https://sisi-colorwalk.pages.dev/privacy/)。上一次核对的隐私页为 [6938f93f](https://6938f93f.sisi-colorwalk.pages.dev/privacy/)。当时三页和八项资源均返回 200，已核对 CSP、权限策略、来源策略和公开邮箱 Sisihelpumore2026@gmail.com，未发信验证收件。
+2026-12-21 已将 [版本 6b7fda64](https://6b7fda64.sisi-colorwalk.pages.dev/) 发布到 [官网](https://sisi-colorwalk.pages.dev/)。[用户协议](https://sisi-colorwalk.pages.dev/terms/)、[隐私政策](https://sisi-colorwalk.pages.dev/privacy/) 和[新图标](https://sisi-colorwalk.pages.dev/icon.png) 已同步更新。正式域名下的 12 个文件均返回 200，内容与本次发布的 `site/` 文件逐字节一致。
 
-仓库内的 [条款](../site/terms/index.html) 和 [隐私政策](../site/privacy/index.html) 补充举报与拉黑的区别、城市可见性、短片声音和服务商保护要求。[Pages 响应头](../site/_headers) 设置 `Cache-Control: no-store`。这些网站改动尚未发布。
+[条款](../site/terms/index.html) 和 [隐私政策](../site/privacy/index.html) 补充了举报与拉黑的区别、城市可见性、短片声音和服务商保护要求。已核对[线上响应头](../site/_headers)中的 `Cache-Control: no-store`、内容安全策略、权限策略和来源策略。公开邮箱为 Sisihelpumore2026@gmail.com，未发信验证收件。
 
 登录、Me 和 City Coins 的七个入口共用 [SitePage](../Sisi/Community/AccountPage.swift)。官网、条款、隐私页和条款内的金币段落只通过 HTTPS 在线加载。每次打开、站内跳转或重试都创建新的临时 WKWebView 数据存储，忽略本地缓存并丢弃上一页。网页不可用时提供当前网址的重试入口和邮箱。Apple 退款站和联系邮箱仅在用户点按后交给系统打开。`site/` 是独立部署的站点源码，不进入 App 资源包，客户端不保存网页备份或离线副本。
