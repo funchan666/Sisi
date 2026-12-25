@@ -10,10 +10,46 @@ struct MemberUnavailable: LocalizedError {
     var errorDescription: String? { "This account is no longer available to you." }
 }
 
+struct LoginOptions: Decodable, Equatable {
+    enum Mode { case oneTap, email }
+    let mode: Mode
+    let canRegister: Bool
+
+    init(from decoder: Decoder) throws {
+        struct Settings: Decodable {
+            struct Providers: Decodable {
+                let anonymous_users: Bool
+                let email: Bool
+            }
+            let external: Providers
+            let disable_signup: Bool
+        }
+        let settings = try Settings(from: decoder)
+        if settings.external.email {
+            mode = .email
+        } else if settings.external.anonymous_users && !settings.disable_signup {
+            mode = .oneTap
+        } else {
+            throw LoginIssue.unavailable
+        }
+        canRegister = mode == .email && !settings.disable_signup
+    }
+}
+
+enum LoginIssue: Error {
+    case unavailable, changed, confirmationRequired
+}
+
+enum SignInRequest {
+    case oneTap
+    case email(address: String, password: String, register: Bool)
+}
+
 struct Session: Codable {
     struct Identity: Codable {
         let id: UUID
         let is_anonymous: Bool?
+        let email: String?
     }
     let access_token, refresh_token: String
     let user: Identity
@@ -23,8 +59,24 @@ struct Session: Codable {
     static func newAnonymous(from data: Data) throws -> Session {
         guard let session = try? JSONDecoder().decode(Session.self, from:data),
               session.user.is_anonymous == true, !session.access_token.isEmpty,
-              !session.refresh_token.isEmpty, session.erasure == nil else {
+              !session.refresh_token.isEmpty, session.erasure == nil, session.removalAccepted == nil else {
             throw ServiceError("Couldn’t start a session. Please try again.")
+        }
+        return session
+    }
+
+    static func emailSession(from data: Data, address: String, registering: Bool) throws -> Session {
+        guard let session = try? JSONDecoder().decode(Session.self, from: data) else {
+            if registering, let identity = try? JSONDecoder().decode(Identity.self, from: data),
+               identity.email?.lowercased() == address.lowercased(), identity.is_anonymous != true {
+                throw LoginIssue.confirmationRequired
+            }
+            throw ServiceError("Couldn’t open your account. Please sign in again.")
+        }
+        guard session.user.is_anonymous != true, session.user.email?.lowercased() == address.lowercased(),
+              !session.access_token.isEmpty, !session.refresh_token.isEmpty,
+              session.erasure == nil, session.removalAccepted == nil else {
+            throw ServiceError("Couldn’t verify this account. Please sign in again.")
         }
         return session
     }
@@ -120,6 +172,7 @@ final class Cloud {
         }
     }
     var isDeviceAccount: Bool { auth?.user.is_anonymous == true }
+    var accountEmail: String? { isDeviceAccount ? nil : auth?.user.email }
     var configured: Bool { host.hasSuffix(".supabase.co") && !key.isEmpty && !key.contains("$(") }
     static let offline = "City wall is unavailable. You can still collect colors and keep your private book."
     private var generation = UUID() {
@@ -143,6 +196,7 @@ final class Cloud {
         let stamp = generation
         let token = auth?.access_token
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: bytes == nil ? 16 : 60)
+        if path == "auth/v1/settings" { req.timeoutInterval = 8 }
         req.httpMethod = method
         req.setValue(key, forHTTPHeaderField: "apikey")
         req.setValue(type, forHTTPHeaderField: "Content-Type")
@@ -200,10 +254,32 @@ final class Cloud {
             if body?["message"] as? String == "expired_upload" {
                 throw ServiceError("This upload expired. Reopen the card in My book and submit it again.")
             }
-            if login, let code = (body?["error_code"] as? String) ?? (body?["code"] as? String) {
+            let signingInNow = path == "auth/v1/signup" || path == "auth/v1/token?grant_type=password"
+            if signingInNow && status == 429 {
+                throw ServiceError("Too many attempts. Wait a little before trying again.")
+            }
+            let code = (body?["error_code"] as? String) ?? (body?["code"] as? String)
+            if signingInNow, let code {
                 switch code {
-                case "anonymous_provider_disabled", "signup_disabled":
-                    throw ServiceError("Sign-in is unavailable right now. Please try again later.")
+                case "anonymous_provider_disabled", "email_provider_disabled", "signup_disabled":
+                    throw LoginIssue.changed
+                case "invalid_credentials", "invalid_grant":
+                    throw ServiceError("Check your email and password and try again.")
+                case "email_exists", "user_already_exists":
+                    throw ServiceError("Can’t create an account with this email. Try signing in instead.")
+                case "weak_password":
+                    throw ServiceError("Choose a longer password with a mix of letters, numbers and symbols.")
+                case "email_address_invalid", "validation_failed":
+                    throw ServiceError("Check your email address and password and try again.")
+                case "email_not_confirmed":
+                    throw ServiceError("Confirm your email before signing in.")
+                case "over_email_send_rate_limit":
+                    throw ServiceError("Please wait before requesting another email.")
+                default: break
+                }
+            }
+            if login, let code {
+                switch code {
                 case "refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired":
                     if path == "auth/v1/token?grant_type=refresh_token", let current = auth,
                        json?["refresh_token"] as? String == current.refresh_token {
@@ -235,27 +311,50 @@ final class Cloud {
         return data
     }
 
-    func signInAnonymously() async throws {
+    func loginOptions() async throws -> LoginOptions {
+        let data = try await call("auth/v1/settings", method: "GET", login: true)
+        do { return try JSONDecoder().decode(LoginOptions.self, from: data) }
+        catch { throw LoginIssue.unavailable }
+    }
+
+    func restoreSessionIfNeeded() throws -> Bool {
+        guard auth == nil, !signingIn, let saved = try Vault.read() else { return false }
+        activate(saved)
+        return true
+    }
+
+    func signIn(_ request: SignInRequest) async throws {
         guard !signingIn, auth == nil else { throw CancellationError() }
         signingIn = true
         defer { signingIn = false }
+        guard try Vault.read() == nil else {
+            throw ServiceError("A saved session is available. Reopen Sisi to continue.")
+        }
         let credentials: Session
-        if let saved = try Vault.read() {
-            credentials = saved
-        } else {
+        switch request {
+        case .oneTap:
             guard Date().timeIntervalSince(lastSignupAttempt ?? .distantPast) >= 5 else {
                 throw ServiceError("Wait a few seconds before signing in again.")
             }
+            let current = try await loginOptions()
+            guard current.mode == .oneTap else { throw LoginIssue.changed }
             lastSignupAttempt = Date()
             let data = try await call("auth/v1/signup", json: ["data": [String: String]()], login: true)
-            let created = try Session.newAnonymous(from:data)
-            try Vault.save(created)
-            credentials = created
+            credentials = try Session.newAnonymous(from: data)
+        case let .email(address, password, register):
+            let path = register ? "auth/v1/signup" : "auth/v1/token?grant_type=password"
+            let data = try await call(path, json: ["email": address, "password": password], login: true)
+            credentials = try Session.emailSession(from: data, address: address, registering: register)
         }
+        try Vault.save(credentials)
+        activate(credentials)
+    }
+
+    private func activate(_ credentials: Session) {
         auth = credentials
         sessionExpired = false
         generation = UUID()
-        ColorBook.shared.open(credentials.user.id)
+        ColorBook.shared.open(user)
         flushReports()
     }
 

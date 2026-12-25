@@ -79,6 +79,11 @@ final class CoinPage: WalkPage {
     private let shortfall = Print.column([], gap: 8)
     override var stock: UIColor { .lemonPaper }
     private let wallet = CityWallet.shared
+    private var accountNotice: String {
+        cloud.isDeviceAccount
+            ? "Signing out permanently ends access to these coins. Switching phones or deleting the app can also end access."
+            : "Coins stay with this email account. Use the same email and password to access them when email sign-in is available."
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -108,7 +113,7 @@ final class CoinPage: WalkPage {
         body.addArrangedSubview(grid)
         let safety = Print.inset([
             Print.text("Keep your balance", size: 17, weight: .bold, color: .ink),
-            Print.text("Signing out, switching phones or deleting the app can permanently end access to these coins. Delivered packs can’t move to another account.", size: 15, color: .ink),
+            Print.text(accountNotice + " Delivered packs can’t move to another account.", size: 15, color: .ink),
             Print.text("Missing coins? Tap Check purchases before buying again.", size: 15, weight: .semibold, color: .ink)
         ], on: .paper, gap: 7)
         safety.layer.cornerCurve = .continuous
@@ -219,7 +224,7 @@ final class CoinPage: WalkPage {
             guard !self.offerReturnIfFunded() else { return }
             let price = quote.product.displayPrice
             self.notice("\(pack.coins.formatted()) City Coins",
-                        "One-time purchase for \(price). Your current balance is \(quote.balance.formatted()) coins. Signing out permanently ends access to these coins. You may also lose access if you switch phones.",
+                        "One-time purchase for \(price). Your current balance is \(quote.balance.formatted()) coins. \(self.accountNotice)",
                         confirm: "Buy for \(price)") { [weak self] in
                 guard let self, self.cloud.user == owner, !self.offerReturnIfFunded() else { return }
                 self.purchase(quote)

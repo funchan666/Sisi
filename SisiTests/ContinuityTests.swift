@@ -2,6 +2,55 @@ import XCTest
 @testable import Sisi
 
 final class ContinuityTests: XCTestCase {
+    func testLoginPrefersEmailAndRequiresRegistrationForOneTap() throws {
+        func read(anonymous: Bool, email: Bool, closed: Bool = false) throws -> LoginOptions {
+            let data = Data("""
+            {"external":{"anonymous_users":\(anonymous),"email":\(email)},"disable_signup":\(closed)}
+            """.utf8)
+            return try JSONDecoder().decode(LoginOptions.self, from: data)
+        }
+        let preferred = try read(anonymous: true, email: true)
+        XCTAssertEqual(preferred.mode, .email)
+        XCTAssertTrue(preferred.canRegister)
+        let oneTap = try read(anonymous: true, email: false)
+        XCTAssertEqual(oneTap.mode, .oneTap)
+        XCTAssertFalse(oneTap.canRegister)
+        XCTAssertEqual(try read(anonymous: false, email: true), preferred)
+        let existing = try read(anonymous: true, email: true, closed: true)
+        XCTAssertEqual(existing.mode, .email)
+        XCTAssertFalse(existing.canRegister)
+        XCTAssertEqual(try read(anonymous: false, email: true, closed: true), existing)
+        XCTAssertThrowsError(try read(anonymous: false, email: false))
+        XCTAssertThrowsError(try read(anonymous: false, email: false, closed: true))
+        XCTAssertThrowsError(try read(anonymous: true, email: false, closed: true))
+        let incomplete = Data(#"{"external":{"email":true},"disable_signup":false}"#.utf8)
+        XCTAssertThrowsError(try JSONDecoder().decode(LoginOptions.self, from: incomplete))
+    }
+
+    func testEmailSessionChecksIdentityAndTokens() throws {
+        let owner = UUID()
+        let address = "Walker@example.com"
+        func signIn(anonymous: Bool = false, email: String = "walker@example.com",
+                    access: String = "a", refresh: String = "r") throws -> Session {
+            let data = Data("""
+            {"user":{"id":"\(owner)","email":"\(email)","is_anonymous":\(anonymous)},
+             "access_token":"\(access)","refresh_token":"\(refresh)"}
+            """.utf8)
+            return try Session.emailSession(from: data, address: address, registering: false)
+        }
+        XCTAssertEqual(try signIn().user.id, owner)
+        XCTAssertThrowsError(try signIn(anonymous: true))
+        XCTAssertThrowsError(try signIn(email: "someone@example.com"))
+        XCTAssertThrowsError(try signIn(access: ""))
+        XCTAssertThrowsError(try signIn(refresh: ""))
+        let pending = Data("""
+        {"id":"\(owner)","email":"walker@example.com","is_anonymous":false}
+        """.utf8)
+        XCTAssertThrowsError(try Session.emailSession(from: pending, address: address, registering: true)) { error in
+            guard case LoginIssue.confirmationRequired = error else { return XCTFail("Expected email confirmation") }
+        }
+    }
+
     func testOneTapRequiresAnAnonymousIdentityAndBothTokens() throws {
         let owner = UUID()
         let data = Data("""

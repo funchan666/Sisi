@@ -43,7 +43,7 @@ Sisi 包含英文 iPhone 客户端、原创美术、Supabase 后端和 Cloudflar
 
 [三屏设计稿](../assets/brand/social.png) 展示社交首页、声音房间与视频等待页的构图方向。它是概念稿，实际页面使用 UIKit 动态排版，尚无运行截图。[早期人物封面](../assets/brand/stations.png) 已归档。当前房间使用 Supabase 上的节目照片，会员头像继续取自私有存储。[六个操作图](../assets/brand/call-buttons.png) 用在语音、视频、麦克风、声音输出、挂断和房间入口。
 
-- **首页**　没有已保存会话时，启动、退出和删号后均显示独立[登录页](../Sisi/Community/AccountPage.swift)。恢复已有会话或成功登录后进入 City wall。未登录时只提供一键登录和协议勾选、查阅。登录后底部提供 City、Rooms、Play、Inbox 和 Me，详情页按原路返回。首页显示 Find friends、今日色题和已完成张数，城市墙按最新、今日同色或关注筛选。点三联照打开作品，点评论直接到讨论区，点 More 可按作者身份管理或举报。Me 提供私人色册、点赞作品、好友、关注与粉丝列表。
+- **首页**　没有已保存会话时，启动、退出和删号后均显示独立[登录页](../Sisi/Community/AccountPage.swift)。恢复已有会话或成功登录后进入 City wall。未登录时先读取 Supabase Auth 配置，再显示可用的登录方式和协议。登录后底部提供 City、Rooms、Play、Inbox 和 Me，详情页按原路返回。首页显示 Find friends、今日色题和已完成张数，城市墙按最新、今日同色或关注筛选。点三联照打开作品，点评论直接到讨论区，点 More 可按作者身份管理或举报。Me 提供私人色册、点赞作品、好友、关注与粉丝列表。
 - **房间**　Rooms 进入 [房间列表](../Sisi/Rooms/Stations.swift)，按视频、语音或收藏筛选。在 [房间页](../Sisi/Rooms/StationPage.swift) 可保存节目、邀请朋友、以节目色出发。Films、Colors、People 分开显示节目、色题和作者。打开 People 后从 City wall 同色的最近一页已审核作品中选择至多三位不同的作者，点开主页、作品及评论。没有作品时显示征集提示。作者与听众身份分开。收藏经 Supabase 保存到当前账号。首次打开房间或 Saved 列表时，只合并旧 play.json 中已知的房间标识，服务端保留已取消状态，回执成功且身份一致后才移除旧标识。私人色册、调色板、成绩、未发草稿和旧游客数据不参加迁移。
 - **好友与同色邀请**　Find friends 默认显示首批粉丝中至多 3 位可回关的人，以及可见的最新一页作品中至多 5 位不重复的其他作者。已选邀请可随找人、回关进入会话草稿。支持按至少两个字符的完整昵称或 12 位好友码查找，好友码来自公开成员 ID 的前 12 位十六进制字符，仅用于查找。从房间、每日挑战、色卡或游戏结算选邀请，可以从最近会话或互关好友列表中选人。在对方主页打开新对话也能用 Invite to a room or walk 选择节目或今日色。空草稿直接附上邀请，有原文时由用户选择添加。邀请可单独移除，更换时需确认。正文与邀请分开编辑，存草稿和发送时拼回原有文本协议。只有点 Send 才走原有的互关、拉黑和服务端校验。消息末尾的已知房间邀请或六位 HEX 邀请生成可点卡片。声音房间发出的邀请还带曲名和版本，打开后预选同一条音轨。旧邀请仍可进入对应房间。用户输入的外部链接或文件路径不能指定节目。色题邀请只含目标色，不附照片、位置、私人文件或身份凭证。点色题后开始或恢复自由寻色。
 - **举报和拉黑**　选择举报原因后显示影响，再点 Send report 才提交。举报个人资料会让双方互不可见，解除拉黑不撤销举报。单独拉黑会移除双方关注关系，解除后不恢复互关。只有服务端确认后才反馈成功。
@@ -112,7 +112,7 @@ City 和 Rooms 的四张封面利用发布时的文件指纹与线上目录并�
 - **探索与路线**　浅黄色探索页会根据当天颜色推荐宾果路线。路线下可直接邀请好友一起寻色，Color passport 入口展示收集进度。点 Street bingo 进入选路线页，市集、雨后、黄昏分别用暖黄、青蓝和粉色衬托。每幅街景下方有该路线的实际进度。图鉴保留所有颜色及只看未收集两种视图。
 - **游戏和成绩**　深靛蓝游戏厅中，放大镜、成对纸牌和台阶分别代表三款游戏。答题区保留原始题色。My scores 独立汇总已游玩次数、最佳分数、满分次数，可点游戏重玩。未开始的项目不展示模拟分数。
 - **摄影集**　My book 能筛选所有、未完成和已完成路线。Photos 由系统选择器提供。首张保存后，Photo roll 用原始照片和实际取色作为图注底色，可左右滑动或点按翻页、回到原卡及再次寻色。Cities 进入城市索引，按手填城市名忽略大小写归组，空名保留在 No city yet。按城市浏览沿用画廊，返回时用照片 ID 恢复位置，移除当前照片后选择相邻项。无需定位，未改动色册结构。
-- **社区和账号**　城市墙空态按完成进度引导拍照或查看原卡，最新页还可直接进入两个房间。个人主页没有投稿时用晾晒照片的街景引导开始今日任务或打开色册。实际投稿由服务端返回。登录页使用[海滨街景](../assets/brand/welcome-street.png)和短句 “Spot a color. Find a friend.”，单一主按钮为 Sign in with one tap。宽屏时采用左图右文。协议在按钮下方，勾选说明按实测文字宽度分配空间，宽度不足时链接换行。Terms 与 Privacy Policy 在勾选前即可分别打开，返回后保留原勾选状态。勾选框默认关闭，未勾选时点登录只显示提示。收件箱按已读状态区分，整行可点按。聊天正文和发送状态保留文字说明。
+- **社区和账号**　城市墙空态按完成进度引导拍照或查看原卡，最新页还可直接进入两个房间。个人主页没有投稿时用晾晒照片的街景引导开始今日任务或打开色册。实际投稿由服务端返回。启动时用 Sisi 动效等待登录配置。只显示一种登录方式，默认显示邮箱密码登录。邮箱模式下按注册权限显示创建账号入口。一键登录使用[海滨街景](../assets/brand/welcome-street.png)和短句 “Spot a color. Find a friend.”。邮箱表单在竖屏时收起街景，宽屏采用左图右文。协议在按钮下方，勾选说明按实测文字宽度分配空间，宽度不足时链接换行。Terms 与 Privacy Policy 在勾选前即可分别打开，返回后保留原勾选状态。勾选框默认关闭，未勾选时点登录只显示提示。收件箱按已读状态区分，整行可点按。聊天正文和发送状态保留文字说明。
 - **交互**　[页面组件](../Sisi/App/Edition.swift) 使用可缩放的圆体和衬线体区分操作与摄影标题，分区背景随深浅模式调整。缩放反馈仅改变按钮内容，触控区保持不变。减弱动态效果时关闭按压缩放与局部位移。窄容器和超大字号会让主要入口变为单列，插图限高。翻页手势让位于边缘返回，另有显式上一张及下一张按钮。
 - **原创图源**　[六幅街景](../assets/brand/streets.png) 与 [九张贴纸](../assets/brand/stickers.png) 均基于 Sisi 相机鸽子创作。运行资源仅包含各自裁出的图片。新增的场景图、画廊、成绩和筛选均使用本地资源或现有数据。登录页和站点使用相同的登录说明。
 
@@ -161,8 +161,15 @@ Sisi 使用独立的 [Supabase 项目](https://supabase.com/dashboard/project/pw
 - [verify-coins](../supabase/functions/verify-coins/index.ts) 已在 Sisi 部署。通过 Auth getUser 验证会话，使用 [Apple Root CA G3](https://www.apple.com/certificateauthority/) 指纹、签发链、签名时间、证书用途与 ES256 验证 [JWS](https://developer.apple.com/documentation/appstoreserverapi/jwstransaction)，核对包、账号、类型、数量、环境、商品和交易编号。未配置在线证书撤销查询。验单函数固定为 app.sisi.colorwalk，若正式 Bundle ID 变化，需同改工程、商店档案与函数并重新部署。未发起交易、充值、扣费或业务调用。
 - [账号删除](../supabase/functions/remove-account/index.ts) 与 [媒体清理](../supabase/functions/sweep-media/index.ts) 已部署。当前项目使用 ES256 签名。两函数不依赖旧版共享密钥网关检查，前者要求 Bearer 会话并通过 Auth 的 getUser 验证身份，后者只接受数据库签发的两分钟单次任务凭证。清理 RPC 只授权 service_role，已回读确认 anon 和 authenticated 均无执行权限。请求方不能传入删除目标路径或其他账号 ID。
 - 定时任务 sisi-media-retention 已启用，每小时第 9、39 分钟处理失效对象。旧头像与已删除作品附件进入队列，未关联的上传须满 48 小时才入队。后台复查引用后批量删除，失败后租约过期重试。未人为触发清理或删号。发生异常时可先暂停该命名任务并保留队列排查。
-- 按用户确认启用 [Supabase 匿名登录](https://supabase.com/docs/guides/auth/auth-anonymous)。控制台保存后从同一项目的公开 Auth 设置回读，anonymous_users、email、mailer_autoconfirm 为 true，disable_signup、apple 为 false。默认 Auth Site URL 为官网。保留旧版邮箱服务，新版移除邮箱密码、注册和 Apple 授权入口与 Apple 登录 entitlement。此前会话仍按原项目、原钥匙串服务名读取。未更改 Bundle ID 和签名团队。
-- [登录链路](../Sisi/Community/Cloud.swift) 只在本人同意并点登录后请求匿名会话，检查用户 ID、匿名标识和两个令牌，钥匙串写入成功后切换账号色册。重复点击和并发创建受限。网络失败不自动改用其他账号。有效会话在本机复用。旧游客色册继续隔离，未删除或合并到新账号，当前版本不提供游客入口。匿名账号退出后无法重新进入，换机、重新安装或凭据丢失也可能失去访问权。确认退出前告知风险，需移除数据时可在 Me → Delete account 删除。新版不能用邮箱重新登录旧账号。
+- 登录方式由 [Sisi 的 Supabase Auth 控制台](https://supabase.com/dashboard/project/pwkzbusigaucjgygybro/auth/providers)统一控制。保持 Allow new users to sign up 开启。下表中匿名指 Allow anonymous sign-ins，邮箱指 Email 下的 Enable Email provider。审核人员和普通用户使用同一份配置。生产环境回读为两者开启，允许注册且邮箱自动确认。新版优先使用邮箱，页面不提供登录方式切换。未更改 Bundle ID、签名团队和钥匙串服务名。
+
+| 登录页 | 匿名 | 邮箱 |
+| --- | --- | --- |
+| 一键登录 | 开 | 关 |
+| 邮箱密码登录（当前默认） | 开或关 | 开 |
+
+- 关闭新用户注册时不再显示一键登录和邮箱注册，邮箱开启时原账号仍可登录。关闭邮箱会导致已退出的邮箱用户暂时无法重新登录。保持匿名服务开启时，只需用邮箱开关切换登录方式。仅支持匿名登录的旧版本仍需匿名服务。无可用方式、网络或配置异常时只允许重试和查阅协议。未登录时进入登录页或从后台回到该页会在线读取 `GET /auth/v1/settings`，不持久化登录配置。一键登录提交前再次确认当前方式，避免后台切换后误建匿名账号。方式变化时清除输入和勾选状态。
+- [登录链路](../Sisi/Community/Cloud.swift) 在用户勾选协议并提交后请求[匿名登录](https://supabase.com/docs/guides/auth/auth-anonymous)、[邮箱密码登录或显式注册](https://supabase.com/docs/guides/auth/passwords)。登录失败不会自动注册或切换账号。核对身份和会话令牌后写入钥匙串，再切换账号色册和钱包。App 不保存邮箱密码。已有会话沿用原身份，删号中断后仍进入恢复页。匿名和邮箱账号互相独立，游客色册继续隔离。匿名账号退出后无法重新进入，换机、重新安装或凭据丢失也可能失去访问权。退出前告知风险，在 Me → Delete account 可删除账号。
 - 匿名用户有各自的身份，沿用登录成员的访问权限。按用户 ID、作品可见性、互关和拉黑校验访问。未放开私有桶、匿名 API 角色、审核权限或社区写入限制。未新建验证账号，未实测登录、续期、退出或删号。公开运营前应关注匿名注册量与滥用风险，本次未增设验证码。
 - 聊天草稿受设备文件保护。会话页根据游标查询当前 60 条可见消息。消息按时间正序显示，读取回执限当前可见的消息。墙及个人主页每页 10 条，可继续加载。已加发帖、评论与消息频率限制。未实测跨账号互关、私信、读回、弱网恢复、点赞评论、拉黑或内容处置。
 - [媒体记录](media-deployment.json) 中 154 份节目素材与 v3 目录在切换私有桶前曾从公开地址无凭据完整读取，核对 MIME 类型、字节数、SHA-256 和索引关系。45 个 MP4 与 7 个 M4A 另对首尾各 1,024 字节发起分段请求，104 次均为 HTTP 206，范围与内容相符。节目桶仅允许指定类型，单对象上限 50 MB，未添加面向客户端的写入策略。
@@ -206,7 +213,7 @@ order by urgent desc, created asc nulls last, kind, target;
 
 ### Cloudflare Pages
 
-2026-12-21 已将 [版本 6b7fda64](https://6b7fda64.sisi-colorwalk.pages.dev/) 发布到 [官网](https://sisi-colorwalk.pages.dev/)。[用户协议](https://sisi-colorwalk.pages.dev/terms/)、[隐私政策](https://sisi-colorwalk.pages.dev/privacy/) 和[新图标](https://sisi-colorwalk.pages.dev/icon.png) 已同步更新。正式域名下的 12 个文件均返回 200，内容与本次发布的 `site/` 文件逐字节一致。
+2026-12-25 已将 [版本 db03786e](https://db03786e.sisi-colorwalk.pages.dev/) 发布到 [官网](https://sisi-colorwalk.pages.dev/)。[用户协议](https://sisi-colorwalk.pages.dev/terms/)、[隐私政策](https://sisi-colorwalk.pages.dev/privacy/) 已同步说明登录页一次显示一种方式、退出后的账号访问和金币归属。正式域名下的 12 个文件均返回 200，内容与本次发布的 `site/` 文件逐字节一致。
 
 [条款](../site/terms/index.html) 和 [隐私政策](../site/privacy/index.html) 补充了举报与拉黑的区别、城市可见性、短片声音和服务商保护要求。已核对[线上响应头](../site/_headers)中的 `Cache-Control: no-store`、内容安全策略、权限策略和来源策略。公开邮箱为 Sisihelpumore2026@gmail.com，未发信验证收件。
 

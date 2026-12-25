@@ -28,6 +28,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.window = window
     }
 
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        let navigation = window?.rootViewController as? WalkNavigation
+        (navigation?.topViewController as? AccountPage)?.refreshLoginOptions()
+    }
+
     func sceneDidBecomeActive(_ scene: UIScene) {
         if let page = (window?.rootViewController as? WalkNavigation)?.topViewController as? ErasurePage {
             page.resumeRemoval()
@@ -108,6 +113,7 @@ final class WalkNavigation: UINavigationController, UIGestureRecognizerDelegate 
         super.viewIsAppearing(animated)
         guard firstAppearance else { return }
         firstAppearance = false
+        if topViewController is AccountPage, Cloud.shared.user == nil { return }
         let launch = SisiLaunchView(frame: view.bounds)
         view.addSubview(launch)
         launchView = launch

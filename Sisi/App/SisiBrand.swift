@@ -183,8 +183,21 @@ final class SisiLaunchView: UIView {
         dots.center = CGPoint(x: size.width / 2, y: size.height - card.margin * 1.5)
     }
 
+    func waitForLoginOptions() {
+        accessibilityElementsHidden = false
+        isAccessibilityElement = true
+        accessibilityLabel = "Preparing sign-in"
+        accessibilityViewIsModal = true
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.24) {
+            self.glow.alpha = 1
+            self.card.layer.shadowOpacity = 0.18
+        }
+    }
+
     func reveal(_ target: SisiPrint?) {
         layoutIfNeeded()
+        accessibilityViewIsModal = false
+        accessibilityElementsHidden = true
         guard departureSize == nil else { return }
         guard !UIAccessibility.isReduceMotionEnabled, !UIAccessibility.isReduceTransparencyEnabled,
               let target, let window, target.window === window, !target.bounds.isEmpty, !card.bounds.isEmpty else {

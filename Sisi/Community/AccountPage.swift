@@ -7,6 +7,7 @@ final class AccountPage: WalkPage {
 
     private static let paper = UIColor(named: "LaunchPaper") ?? .paper
     private static let navy = Shade(rgb: 0x102A47).color
+    private static let preparingTitle = "Preparing sign-in"
     private static let buttonTitle = "Sign in with one tap"
     override var stock: UIColor { cloud.user == nil ? Self.paper : .peachPaper }
     override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -15,12 +16,25 @@ final class AccountPage: WalkPage {
 
     private var agreed = false
     private var submitting = false
+    private var options: LoginOptions?
+    private var fetchingOptions = false
+    private var usingEmail: Bool { options?.mode == .email }
+    private var registering = false
+    private let fields = Print.column([], gap: 10)
+    private let accountSwitch = Print.column([], gap: 0)
+    private let headline = Print.display("Spot a color. Find a friend.", size: 21, color: AccountPage.navy)
+    private lazy var email = loginField("Email address", type: .username)
+    private lazy var password = loginField("Password", type: .password)
+    private lazy var confirmation = loginField("Confirm password", type: .newPassword)
     private let check = Print.text("", size: 15, weight: .bold, color: AccountPage.paper)
     private let feedback = Print.text("", size: 15, weight: .medium, color: Shade(rgb: 0x9C2E12).color)
-    private let actionTitle = Print.text(AccountPage.buttonTitle, size: 19, weight: .bold, color: .white)
+    private let actionTitle = Print.text(AccountPage.preparingTitle, size: 19, weight: .bold, color: .white)
     private let signingDots = SisiDots()
     private var portraitConstraints: [NSLayoutConstraint] = []
+    private var emailConstraints: [NSLayoutConstraint] = []
     private var landscapeConstraints: [NSLayoutConstraint] = []
+    private var currentConstraints: [NSLayoutConstraint] = []
+    private weak var streetImage: UIImageView?
     private var consentControl: UIButton?
     private var submitControl: UIButton?
     private var agreementLayout: ((CGFloat) -> Void)?
@@ -28,7 +42,132 @@ final class AccountPage: WalkPage {
     override func viewDidLoad() {
         super.viewDidLoad()
         if let id = cloud.user { showAccount(id) }
-        else { showSignIn() }
+        else {
+            showSignIn()
+            loadOptions()
+        }
+    }
+
+    func refreshLoginOptions() {
+        guard viewIfLoaded?.window != nil, submitControl != nil else { return }
+        loadOptions()
+    }
+
+    private func loadOptions(afterRejection: Bool = false) {
+        guard !fetchingOptions, !submitting, cloud.user == nil, !cloud.deletingAccount else { return }
+        fetchingOptions = true
+        view.endEditing(true)
+        scroll.isUserInteractionEnabled = false
+        let launch = SisiLaunchView(frame: view.bounds)
+        view.addSubview(launch)
+        launch.waitForLoginOptions()
+        Task { [weak self] in
+            guard let self else { return }
+            defer {
+                self.fetchingOptions = false
+                self.scroll.isUserInteractionEnabled = true
+            }
+            var issue: String?
+            do {
+                if try self.cloud.restoreSessionIfNeeded() {
+                    launch.removeFromSuperview()
+                    CityWallet.shared.accountChanged()
+                    self.reset()
+                    return
+                }
+                guard self.cloud.configured, SitePage.base != nil else { throw LoginIssue.unavailable }
+                let next = try await self.cloud.loginOptions()
+                if next != self.options {
+                    let methodChanged = self.options != nil && self.options?.mode != next.mode
+                    self.agreed = false
+                    self.refreshAgreement()
+                    self.options = next
+                    self.showLoginForm()
+                    if afterRejection || methodChanged {
+                        issue = "Sign-in has changed. Check the box again to continue."
+                    }
+                } else if afterRejection {
+                    issue = "This sign-in option is unavailable right now. Try again later."
+                }
+            } catch {
+                self.options = nil
+                self.agreed = false
+                self.refreshAgreement()
+                self.showLoginForm()
+                switch error {
+                case LoginIssue.unavailable:
+                    issue = "Sign-in is unavailable right now. Try again later."
+                case let error as ServiceError:
+                    issue = error.localizedDescription
+                default:
+                    issue = "Couldn’t load sign-in. Check your connection and try again."
+                }
+            }
+            if let issue { self.showFeedback(issue) }
+            self.view.layoutIfNeeded()
+            launch.reveal(self.entryMark)
+        }
+    }
+
+    private func loginField(_ placeholder: String, type: UITextContentType) -> UITextField {
+        let field = Print.field(placeholder)
+        field.textContentType = type
+        field.autocorrectionType = .no
+        field.autocapitalizationType = .none
+        field.spellCheckingType = .no
+        field.smartQuotesType = .no
+        field.smartDashesType = .no
+        if type == .username {
+            field.keyboardType = .emailAddress
+            field.returnKeyType = .next
+            field.addAction(UIAction { [weak self] _ in self?.password.becomeFirstResponder() }, for: .editingDidEndOnExit)
+        } else {
+            field.isSecureTextEntry = true
+            field.addAction(UIAction { [weak self, weak field] _ in
+                guard let self else { return }
+                if self.registering, field === self.password { self.confirmation.becomeFirstResponder() }
+                else { self.signIn() }
+            }, for: .editingDidEndOnExit)
+        }
+        return field
+    }
+
+    private func showLoginForm(create: Bool = false) {
+        view.endEditing(true)
+        if !fields.arrangedSubviews.isEmpty {
+            password.text = nil
+            confirmation.text = nil
+            if !usingEmail { email.text = nil }
+        }
+        registering = create && options?.canRegister == true
+        feedback.isHidden = true
+        for stack in [fields, accountSwitch] {
+            stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            stack.isHidden = false
+        }
+        if usingEmail {
+            headline.text = registering ? "Create your account" : "Welcome back"
+            password.textContentType = registering ? .newPassword : .password
+            password.returnKeyType = registering ? .next : .go
+            fields.addArrangedSubview(email)
+            fields.addArrangedSubview(password)
+            if registering { fields.addArrangedSubview(confirmation) }
+            if options?.canRegister == true {
+                let label = registering ? "Back to email sign-in" : "Create an account"
+                accountSwitch.addArrangedSubview(Print.control(label, ink: Self.navy) { [weak self] in
+                    guard let self, !self.submitting, !self.fetchingOptions else { return }
+                    self.showLoginForm(create: !self.registering)
+                })
+            }
+        } else {
+            headline.text = "Spot a color. Find a friend."
+        }
+        fields.isHidden = fields.arrangedSubviews.isEmpty
+        accountSwitch.isHidden = accountSwitch.arrangedSubviews.isEmpty
+        setSigningIn(false)
+        scroll.setContentOffset(.zero, animated: false)
+        updateLoginLayout()
+        view.setNeedsLayout()
     }
 
     private func showSignIn() {
@@ -45,9 +184,8 @@ final class AccountPage: WalkPage {
             mark.centerXAnchor.constraint(equalTo: mount.centerXAnchor),
             mark.bottomAnchor.constraint(equalTo: mount.bottomAnchor)
         ])
-        let line = Print.display("Spot a color. Find a friend.", size: 21, color: Self.navy)
-        line.textAlignment = .center
-        let identity = Print.column([mount, line], gap: 16)
+        headline.textAlignment = .center
+        let identity = Print.column([mount, headline], gap: 16)
 
         actionTitle.textAlignment = .center
         signingDots.isHidden = true
@@ -55,7 +193,8 @@ final class AccountPage: WalkPage {
         caption.alignment = .center
         let face = Print.inset([caption], on: Self.navy, pad: 16)
         face.alignment = .center
-        let button = PrintAction(face, label: Self.buttonTitle) { [weak self] in self?.signIn() }
+        let button = PrintAction(face, label: Self.preparingTitle) { [weak self] in self?.signIn() }
+        button.isEnabled = false
         face.layer.cornerRadius = 29
         face.layer.cornerCurve = .continuous
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: 58).isActive = true
@@ -63,8 +202,11 @@ final class AccountPage: WalkPage {
         feedback.textAlignment = .center
         feedback.isHidden = true
         let consent = agreement()
-        let actions = Print.column([button, consent, feedback], gap: 8)
+        let actions = Print.column([fields, button, consent, feedback, accountSwitch], gap: 8)
+        actions.setCustomSpacing(14, after: fields)
         actions.setCustomSpacing(2, after: consent)
+        fields.isHidden = true
+        accountSwitch.isHidden = true
 
         let top = UIView()
         let middle = UIView()
@@ -86,15 +228,11 @@ final class AccountPage: WalkPage {
             bottom.heightAnchor.constraint(equalTo: middle.heightAnchor, multiplier: 0.5)
         ])
         placeStreet(in: street, mount: mount, top: top, middle: middle)
-        if !cloud.configured || SitePage.base == nil {
-            button.isEnabled = false
-            button.alpha = 0.5
-            showFeedback("Sign-in is unavailable right now.")
-        }
     }
 
     private func placeStreet(in space: UIView, mount: UIView, top: UIView, middle: UIView) {
         let scene = UIImageView(image: UIImage(named: "WelcomeStreet"))
+        streetImage = scene
         scene.translatesAutoresizingMaskIntoConstraints = false
         scene.contentMode = .scaleAspectFill
         scene.clipsToBounds = true
@@ -119,6 +257,15 @@ final class AccountPage: WalkPage {
             scene.topAnchor.constraint(lessThanOrEqualTo: content.topAnchor),
             scene.bottomAnchor.constraint(equalTo: space.bottomAnchor)
         ]
+        emailConstraints = [
+            space.heightAnchor.constraint(equalToConstant: 0),
+            mount.heightAnchor.constraint(equalToConstant: 120),
+            top.heightAnchor.constraint(equalTo: middle.heightAnchor, multiplier: 0.65),
+            scene.topAnchor.constraint(equalTo: content.topAnchor),
+            scene.leadingAnchor.constraint(equalTo: artwork.leadingAnchor),
+            scene.trailingAnchor.constraint(equalTo: artwork.trailingAnchor),
+            scene.heightAnchor.constraint(equalToConstant: 0)
+        ]
         landscapeConstraints = [
             mount.heightAnchor.constraint(equalToConstant: 120),
             top.heightAnchor.constraint(equalTo: middle.heightAnchor, multiplier: 0.65),
@@ -128,7 +275,8 @@ final class AccountPage: WalkPage {
             scene.topAnchor.constraint(equalTo: content.topAnchor),
             scene.bottomAnchor.constraint(equalTo: content.bottomAnchor)
         ]
-        NSLayoutConstraint.activate(portraitConstraints)
+        currentConstraints = portraitConstraints
+        NSLayoutConstraint.activate(currentConstraints)
     }
 
     private func agreement() -> UIView {
@@ -148,7 +296,7 @@ final class AccountPage: WalkPage {
         let toggle = PrintAction(caption, label: "I agree to the Terms and Privacy Policy") { [weak self] in
             guard let self else { return }
             self.agreed.toggle()
-            self.feedback.isHidden = true
+            if self.options != nil { self.feedback.isHidden = true }
             self.refreshAgreement()
         }
         consentControl = toggle
@@ -206,13 +354,20 @@ final class AccountPage: WalkPage {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        updateLoginLayout()
+    }
+
+    private func updateLoginLayout() {
         guard let button = submitControl, body.bounds.width > 0 else { return }
         let sideBySide = body.bounds.width >= 500 && body.bounds.width > view.safeAreaLayoutGuide.layoutFrame.height
-        if (body.axis == .horizontal) != sideBySide {
-            NSLayoutConstraint.deactivate(sideBySide ? portraitConstraints : landscapeConstraints)
+        let next = sideBySide ? landscapeConstraints : (usingEmail ? emailConstraints : portraitConstraints)
+        if currentConstraints != next {
+            NSLayoutConstraint.deactivate(currentConstraints)
             body.axis = sideBySide ? .horizontal : .vertical
             body.spacing = sideBySide ? 24 : 0
-            NSLayoutConstraint.activate(sideBySide ? landscapeConstraints : portraitConstraints)
+            streetImage?.isHidden = usingEmail && !sideBySide
+            currentConstraints = next
+            NSLayoutConstraint.activate(currentConstraints)
         }
         if button.bounds.width > 0 { agreementLayout?(button.bounds.width) }
     }
@@ -242,12 +397,37 @@ final class AccountPage: WalkPage {
     }
 
     private func signIn() {
-        guard !submitting, cloud.user == nil, cloud.configured, SitePage.base != nil,
+        guard !submitting, !fetchingOptions, cloud.user == nil,
               navigationController?.topViewController === self,
               navigationController?.transitionCoordinator == nil else { return }
+        guard let options else { loadOptions(); return }
+        view.endEditing(true)
         guard agreed else {
             showFeedback("Check the box to agree before signing in.")
             return
+        }
+        let request: SignInRequest
+        switch options.mode {
+        case .email:
+            guard !registering || options.canRegister else { loadOptions(); return }
+            let address = (email.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let parts = address.split(separator: "@", omittingEmptySubsequences: false)
+            guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty,
+                  address.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
+                showFeedback("Enter a valid email address.")
+                return
+            }
+            guard let secret = password.text, !secret.isEmpty else {
+                showFeedback("Enter your password.")
+                return
+            }
+            if registering && secret != confirmation.text {
+                showFeedback("The passwords don’t match.")
+                return
+            }
+            request = .email(address: address, password: secret, register: registering)
+        case .oneTap:
+            request = .oneTap
         }
         feedback.isHidden = true
         setSigningIn(true)
@@ -255,7 +435,13 @@ final class AccountPage: WalkPage {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await self.changeSession { try await self.cloud.signInAnonymously() }
+                try await self.changeSession { try await self.cloud.signIn(request) }
+            } catch LoginIssue.changed, LoginIssue.unavailable {
+                self.setSigningIn(false)
+                self.loadOptions(afterRejection: true)
+            } catch LoginIssue.confirmationRequired {
+                self.showLoginForm()
+                self.showFeedback("Check your inbox for a confirmation link, then sign in.")
             } catch {
                 self.cloud.report("signin")
                 self.setSigningIn(false)
@@ -267,7 +453,10 @@ final class AccountPage: WalkPage {
     private func setSigningIn(_ active: Bool) {
         submitting = active
         signingDots.isHidden = !active
-        actionTitle.text = active ? "Signing in" : Self.buttonTitle
+        if active { actionTitle.text = registering ? "Creating account" : "Signing in" }
+        else if options == nil { actionTitle.text = "Retry" }
+        else if usingEmail { actionTitle.text = registering ? "Create account" : "Sign in with email" }
+        else { actionTitle.text = Self.buttonTitle }
         submitControl?.isEnabled = !active
         submitControl?.accessibilityLabel = actionTitle.text
     }
@@ -390,6 +579,8 @@ final class AccountPage: WalkPage {
         body.addArrangedSubview(Print.display("Account", size: 23))
         if cloud.isDeviceAccount {
             body.addArrangedSubview(Print.text("Signing out ends access permanently. To remove your posts and account data, delete your account before signing out.", size: 15))
+        } else if let address = cloud.accountEmail {
+            body.addArrangedSubview(Print.text(address, size: 15, weight: .semibold))
         }
         body.addArrangedSubview(adaptive([
             Print.control("Sign out") { [weak self] in self?.exitAccount(false) },
@@ -415,29 +606,30 @@ final class AccountPage: WalkPage {
         }
         let expired = cloud.sessionExpired
         if !delete && !expired && !wallet.canSignOut {
-            notice("Check purchases first", "Signing out ends access to this account. Confirm your balance and resolve outstanding purchases first.",
+            notice("Check purchases first", "Confirm your balance and resolve outstanding purchases before signing out.",
                    confirm: "Open City Coins") { [weak self] in self?.push(CoinPage()) }
             return
         }
         let explanation: String
         if delete {
             explanation = "This permanently removes your profile, saved rooms, posts and conversations, plus this account’s book, palettes and scores on this device."
+        } else if !cloud.isDeviceAccount {
+            explanation = (expired ? "Your session expired. " : "") +
+                "Your posts and coins stay with this account. To return, use the same email and password when email sign-in is available. One tap creates a separate account."
         } else if expired {
             explanation = "Your session expired. We can’t verify your balance. Signing out permanently ends access to this book, messages and coins. Your posts will stay online. For missing purchases or data removal, contact \(SitePage.support) before leaving."
-        } else if cloud.isDeviceAccount {
-            explanation = "You’ll permanently lose access to this account, including its book and messages. Your posts will stay online. To remove your data, cancel and choose Delete account."
         } else {
-            explanation = "This version can’t sign back in to your previous account. A new sign-in creates a separate account. Signing out leaves your posts online."
+            explanation = "You’ll permanently lose access to this account, including its book and messages. Your posts will stay online. To remove your data, cancel and choose Delete account."
         }
         let shownBalance = wallet.balance
         let shownSandbox = wallet.sandbox
         let balance = shownBalance.map { " Your last known balance is \($0.formatted()) coins." } ?? ""
         let pending = wallet.needsDelivery || wallet.hasApprovalRequest
-        let warning = balance + (pending
-            ? " A purchase may still be waiting for approval or delivery. Check purchases in City Coins first. You’ll lose access to this account’s coins and unlocks."
-            : " You’ll lose access to this account’s coins, unlocks and any purchases still awaiting delivery.")
+        let permanent = delete || cloud.isDeviceAccount
+        let warning = balance + (pending ? " A purchase may still be waiting for approval or delivery. Check purchases in City Coins first." : "")
+            + (permanent ? " You’ll lose access to this account’s coins, unlocks and any purchases still awaiting delivery." : "")
         notice(delete ? "Delete your account?" : (expired ? "Leave expired account?" : "Sign out?"), explanation + warning,
-               confirm: delete ? "Delete permanently" : "Sign out permanently") { [weak self] in
+               confirm: delete ? "Delete permanently" : (permanent ? "Sign out permanently" : "Sign out")) { [weak self] in
             self?.performWork(delete ? "Deleting account…" : "Signing out…") { [weak self] in
                 guard let self, self.cloud.user == owner, self.navigationController?.topViewController === self else { return }
                 guard !wallet.settling else { throw ServiceError("Please wait for your coin request to finish.") }
