@@ -207,13 +207,13 @@ extension WalkPage {
         let full = layout == .page
         let compact = layout == .inline
         let heading = Print.display(title, size: full ? 27 : (compact ? 18 : 21), color: ink)
-        let note = Print.text(message, size: compact ? 15 : 16, color: ink.withAlphaComponent(0.8))
+        let note = Print.text(message, size: compact ? 15 : 16, color: ink.withAlphaComponent(0.82))
         for label in [heading, note] {
             label.textAlignment = .center
             label.lineBreakStrategy = .pushOut
         }
-        let copy = Print.column([heading, note], gap: compact ? 4 : 7)
-        let contents = Print.column([], gap: compact ? 8 : (full ? 18 : 12))
+        let copy = Print.column([heading, note], gap: compact ? 4 : 8)
+        let contents = Print.column([], gap: compact ? 8 : (full ? 17 : 11))
         contents.alignment = .center
         if let image = UIImage(named: art) {
             let ratio = image.size.height / image.size.width
@@ -233,11 +233,16 @@ extension WalkPage {
         }
 
         let holder = EmptyPrint()
+        if !compact {
+            holder.backgroundColor = dark ? UIColor.white.withAlphaComponent(0.075) : UIColor.sheet.withAlphaComponent(0.68)
+            holder.layer.cornerCurve = .continuous
+            holder.layer.cornerRadius = full ? 26 : 20
+        }
         holder.addSubview(contents)
         contents.translatesAutoresizingMaskIntoConstraints = false
-        let width = contents.widthAnchor.constraint(equalTo: holder.widthAnchor, constant: -16)
+        let width = contents.widthAnchor.constraint(equalTo: holder.widthAnchor, constant: compact ? -16 : -40)
         width.priority = UILayoutPriority(990)
-        let pad: CGFloat = compact ? 8 : 16
+        let pad: CGFloat = compact ? 8 : (full ? 26 : 19)
         let natural = contents.topAnchor.constraint(equalTo: holder.topAnchor, constant: pad)
         natural.priority = UILayoutPriority(1)
         NSLayoutConstraint.activate([

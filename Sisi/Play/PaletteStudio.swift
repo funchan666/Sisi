@@ -55,7 +55,7 @@ final class StudioPage: MediaPage {
             Print.shortcut("Camera", art: "Camera", on: .lemonade) { [weak self] in self?.camera(photo: receive) },
             Print.shortcut("Photos", art: "Prints", on: .cornflower) { [weak self] in self?.library(photo: receive) }
         ]))
-        body.addArrangedSubview(Print.text("Colors stay on this iPhone. Only the palette and its name are saved.", size: 15))
+        body.addArrangedSubview(Print.text("Save the colors and give your palette a name. The photo stays private.", size: 15))
         do {
             let sets = try book.log().palettes
             if sets.isEmpty {

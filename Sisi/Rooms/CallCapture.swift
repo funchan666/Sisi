@@ -88,30 +88,46 @@ final class CallCapture: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate,
     }
 }
 
-final class CallMirror: UIView {
+final class CallMirror: UIControl {
     private let preview = AVCaptureVideoPreviewLayer()
     private var rotation: AVCaptureDevice.RotationCoordinator?
     private var angles: NSKeyValueObservation?
     private var frames: NSKeyValueObservation?
     private var cameraID: String?
-    private let label = Print.text("You", size: 14, weight: .bold, color: .ink)
 
     init(session: AVCaptureSession) {
         super.init(frame: .zero)
         isHidden = true
-        isUserInteractionEnabled = false
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityLabel = "Your camera"
+        accessibilityHint = "Moves your camera view to the other side."
+        clipsToBounds = true
+        layer.cornerRadius = 18
+        layer.cornerCurve = .continuous
+        layer.borderWidth = 1
+        layer.borderColor = UIColor.white.withAlphaComponent(0.35).cgColor
         backgroundColor = .ink
         preview.videoGravity = .resizeAspectFill
         preview.session = session
         layer.addSublayer(preview)
-        let tag = Print.inset([label], on: .lemonade, pad: 6)
-        tag.layer.cornerRadius = 9
-        tag.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(tag)
+        let label = Print.text("You", size: 12, weight: .semibold, color: .white)
+        label.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 12, weight: .semibold), maximumPointSize: 16)
+        label.numberOfLines = 1
+        label.adjustsFontSizeToFitWidth = true
+        let badge = Print.inset([label], on: .black.withAlphaComponent(0.5), pad: 0)
+        badge.directionalLayoutMargins = .init(top: 3, leading: 7, bottom: 3, trailing: 7)
+        badge.layer.cornerRadius = 10
+        badge.isUserInteractionEnabled = false
+        badge.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(badge)
+        let badgeLimit = badge.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8)
+        badgeLimit.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
-            tag.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            tag.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
-            tag.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.7)
+            badge.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            badge.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+            badgeLimit
         ])
         frames = preview.observe(\.isPreviewing, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in self?.displayFrames() }
@@ -122,6 +138,7 @@ final class CallMirror: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        guard !bounds.isEmpty else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         preview.frame = bounds

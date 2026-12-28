@@ -18,10 +18,11 @@ final class AccountPage: WalkPage {
     private var submitting = false
     private var options: LoginOptions?
     private var fetchingOptions = false
-    private var usingEmail: Bool { options?.mode == .email }
+    private var returningByEmail = false
+    private var usingEmail: Bool { options?.mode == .email || (returningByEmail && options?.emailAvailable == true) }
     private var registering = false
     private let fields = Print.column([], gap: 10)
-    private let accountSwitch = Print.column([], gap: 0)
+    private let accountSwitch = Print.column([], gap: 8)
     private let headline = Print.display("Watch. Vote. Laugh together.", size: 21, color: AccountPage.navy)
     private lazy var email = loginField("Email address", type: .username)
     private lazy var password = loginField("Password", type: .password)
@@ -80,6 +81,7 @@ final class AccountPage: WalkPage {
                 let next = try await self.cloud.loginOptions()
                 if next != self.options {
                     let methodChanged = self.options != nil && self.options?.mode != next.mode
+                    self.returningByEmail = false
                     self.agreed = false
                     self.refreshAgreement()
                     self.options = next
@@ -153,6 +155,18 @@ final class AccountPage: WalkPage {
             fields.addArrangedSubview(email)
             fields.addArrangedSubview(password)
             if registering { fields.addArrangedSubview(confirmation) }
+            if !registering {
+                accountSwitch.addArrangedSubview(Print.link("Forgot password?", ink: Self.navy) { [weak self] in
+                    guard let self, !self.submitting, !self.fetchingOptions else { return }
+                    let page = AccountAccessPage()
+                    page.initialAddress = self.email.text ?? ""
+                    page.onReset = { [weak self] address in
+                        self?.email.text = address
+                        self?.password.text = nil
+                    }
+                    self.push(page)
+                })
+            }
             if options?.canRegister == true {
                 let label = registering ? "Back to email sign-in" : "Create an account"
                 accountSwitch.addArrangedSubview(Print.control(label, ink: Self.navy) { [weak self] in
@@ -162,6 +176,16 @@ final class AccountPage: WalkPage {
             }
         } else {
             headline.text = "Watch. Vote. Laugh together."
+        }
+        if options?.mode == .oneTap, options?.emailAvailable == true {
+            let label = returningByEmail ? "Back to one tap" : "Already have an email account?"
+            accountSwitch.addArrangedSubview(Print.control(label, ink: Self.navy) { [weak self] in
+                guard let self, !self.submitting, !self.fetchingOptions else { return }
+                self.returningByEmail.toggle()
+                self.agreed = false
+                self.refreshAgreement()
+                self.showLoginForm()
+            })
         }
         fields.isHidden = fields.arrangedSubviews.isEmpty
         accountSwitch.isHidden = accountSwitch.arrangedSubviews.isEmpty
@@ -415,8 +439,7 @@ final class AccountPage: WalkPage {
             return
         }
         let request: SignInRequest
-        switch options.mode {
-        case .email:
+        if usingEmail {
             guard !registering || options.canRegister else { loadOptions(); return }
             let address = (email.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let parts = address.split(separator: "@", omittingEmptySubsequences: false)
@@ -429,12 +452,16 @@ final class AccountPage: WalkPage {
                 showFeedback("Enter your password.")
                 return
             }
+            if registering && secret.count < 8 {
+                showFeedback("Choose a password with at least 8 characters.")
+                return
+            }
             if registering && secret != confirmation.text {
                 showFeedback("The passwords don’t match.")
                 return
             }
             request = .email(address: address, password: secret, register: registering)
-        case .oneTap:
+        } else {
             request = .oneTap
         }
         feedback.isHidden = true
@@ -475,6 +502,7 @@ final class AccountPage: WalkPage {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        if cloud.user != nil { updateAccountAccess() }
         guard let id = cloud.user, profileSlot.superview != nil else { return }
         updateBookCover()
         profileRequest?.cancel()
@@ -559,6 +587,7 @@ final class AccountPage: WalkPage {
         body.addArrangedSubview(Print.display("Privacy & safety", size: 23))
         let safety = Print.inset([
             Print.link("Blocked people", ink: .ink) { [weak self] in self?.push(BlockedPage()) },
+            Print.link("My reports", ink: .ink) { [weak self] in self?.push(ReportHistoryPage()) },
             Print.link("Community guidelines", ink: .ink) { [weak self] in
                 self?.notice("Community guidelines", """
                 Share only work you have permission to post. Keep faces, voices, home addresses and license plates private unless you have permission.
@@ -585,15 +614,36 @@ final class AccountPage: WalkPage {
         safety.arrangedSubviews.compactMap { $0 as? UIButton }.forEach { $0.contentHorizontalAlignment = .leading }
         body.addArrangedSubview(safety)
         body.addArrangedSubview(Print.display("Account", size: 23))
-        if cloud.isDeviceAccount {
-            body.addArrangedSubview(Print.text("Signing out ends access permanently. To remove your posts and account data, delete your account before signing out.", size: 15))
-        } else if let address = cloud.accountEmail {
-            body.addArrangedSubview(Print.text(address, size: 15, weight: .semibold))
-        }
+        body.addArrangedSubview(accessSlot)
         body.addArrangedSubview(adaptive([
             Print.control("Sign out") { [weak self] in self?.exitAccount(false) },
             Print.control("Delete account", ink: .removalInk) { [weak self] in self?.exitAccount(true) }
         ], minimum: 135))
+    }
+
+    private let accessSlot = Print.column([], gap: 10)
+
+    private func updateAccountAccess() {
+        accessSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if cloud.isDeviceAccount {
+            accessSlot.addArrangedSubview(Print.text("Link an email to keep your friends, posts and coins when you sign in on another phone. Signing out before linking ends access permanently.", size: 15))
+            accessSlot.addArrangedSubview(Print.control(cloud.linkingEmail == nil ? "Link an email" : "Finish linking email", ink: .ink, fill: .lemonade) { [weak self] in
+                guard let self, let owner = self.cloud.user else { return }
+                let page = AccountAccessPage()
+                page.purpose = .link(owner)
+                page.initialAddress = self.cloud.linkingEmail ?? ""
+                self.push(page)
+            })
+        } else if let address = cloud.accountEmail {
+            accessSlot.addArrangedSubview(Print.text(address, size: 15, weight: .semibold))
+            accessSlot.addArrangedSubview(Print.control("Change password") { [weak self] in
+                guard let self, let owner = self.cloud.user else { return }
+                let page = AccountAccessPage()
+                page.purpose = .change(owner)
+                page.initialAddress = address
+                self.push(page)
+            })
+        }
     }
 
     private func reset() {
@@ -620,10 +670,10 @@ final class AccountPage: WalkPage {
         }
         let explanation: String
         if delete {
-            explanation = "This permanently removes your profile, saved rooms, posts and conversations, plus this account’s book, palettes and scores on this device. Allow a few minutes for server cleanup. You can check progress here."
+            explanation = "This permanently removes your profile, saved rooms, posts and conversations. Your book, palettes and scores on this phone will also be erased. You can follow the progress here."
         } else if !cloud.isDeviceAccount {
             explanation = (expired ? "Your session expired. " : "") +
-                "Your posts and coins stay with this account. To return, use the same email and password when email sign-in is available. One tap creates a separate account."
+                "Your posts and coins stay with this account. Use the same email and password to return. One tap creates a separate account."
         } else if expired {
             explanation = "Your session expired. We can’t verify your balance. Signing out permanently ends access to this book, messages and coins. Your posts will stay online. For missing purchases or data removal, contact \(SitePage.support) before leaving."
         } else {
@@ -632,7 +682,7 @@ final class AccountPage: WalkPage {
         let shownBalance = wallet.balance
         let shownSandbox = wallet.sandbox
         let balance = shownBalance.map { " Your last known balance is \($0.formatted()) coins." } ?? ""
-        let pending = wallet.needsDelivery || wallet.hasApprovalRequest
+        let pending = wallet.needsDelivery || wallet.hasApprovalRequest || wallet.needsVerification
         let permanent = delete || cloud.isDeviceAccount
         let warning = balance + (pending ? " A purchase may still be waiting for approval or delivery. Check purchases in City Coins first." : "")
             + (permanent ? " You’ll lose access to this account’s coins, unlocks and any purchases still awaiting delivery." : "")
@@ -650,12 +700,210 @@ final class AccountPage: WalkPage {
                 guard self.cloud.user == owner, self.navigationController?.topViewController === self,
                       self.presentedViewController == nil, !Task.isCancelled else { return }
                 guard wallet.balance == shownBalance, wallet.sandbox == shownSandbox,
-                      (wallet.needsDelivery || wallet.hasApprovalRequest) == pending else {
+                      (wallet.needsDelivery || wallet.hasApprovalRequest || wallet.needsVerification) == pending else {
                     self.notice("Your wallet changed", "Review the latest balance and purchase status in City Coins before leaving this account.",
                                 confirm: "Open City Coins") { [weak self] in self?.push(CoinPage()) }
                     return
                 }
                 try await self.changeSession { try await self.cloud.leave(deleting: delete, expiredSession: expired) }
+            }
+        }
+    }
+}
+
+final class AccountAccessPage: WalkPage {
+    enum Purpose {
+        case recover, link(UUID), change(UUID)
+
+        var heading: String {
+            switch self {
+            case .recover: return "Sign-in help"
+            case .link: return "Link an email"
+            case .change: return "Change password"
+            }
+        }
+
+        var instructions: String {
+            switch self {
+            case .recover: return "Still signed in on another phone? Change your password in Me. Otherwise, request a reset link for your email account."
+            case .link: return "Use an email you own that isn’t on another Sisi account. Your profile, chats and coins stay together."
+            case .change: return "Choose a new password for this email account. You’ll use it next time you sign in."
+            }
+        }
+    }
+
+    var purpose = Purpose.recover
+    var initialAddress = ""
+    var onReset: ((String) -> Void)?
+    private let email = Print.field("Email address")
+    private let password = Print.field("New password")
+    private let confirmation = Print.field("Repeat new password")
+    private var sentAt: Date?
+    private let fields = Print.column([], gap: 10)
+    private let hint = Print.text("", size: 15, weight: .medium)
+    override var stock: UIColor { .peachPaper }
+    override func allowsBackNavigation() -> Bool { !working }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        header(purpose.heading)
+        let intro = Print.inset([Print.sideBySide(Print.text(purpose.instructions, color: .ink), art: "Detective", width: 58)],
+                                on: .paper, pad: 16, gap: 8)
+        intro.layer.cornerRadius = 18
+        body.addArrangedSubview(intro)
+        body.addArrangedSubview(fields)
+        email.text = initialAddress
+        email.keyboardType = .emailAddress
+        email.autocapitalizationType = .none
+        email.autocorrectionType = .no
+        email.textContentType = .username
+        if case .change = purpose {
+            fields.addArrangedSubview(Print.text(initialAddress, weight: .semibold))
+        } else {
+            fields.addArrangedSubview(email)
+        }
+        let label: String
+        if case .recover = purpose {
+            label = "Send reset link"
+        } else {
+            label = purpose.heading
+            fields.addArrangedSubview(Print.text("Use at least 8 characters.", size: 15))
+            for field in [password, confirmation] {
+                field.isSecureTextEntry = true
+                field.textContentType = .newPassword
+                field.autocorrectionType = .no
+                field.autocapitalizationType = .none
+                fields.addArrangedSubview(field)
+            }
+        }
+        hint.isHidden = true
+        fields.addArrangedSubview(hint)
+        fields.addArrangedSubview(Print.control(label, ink: .ink, fill: .lemonade) { [weak self] in self?.submit() })
+        body.addArrangedSubview(Print.link("Contact support", ink: .ink) { [weak self] in
+            self?.notice("Account help", "Email " + SitePage.support + " about your account. Never send a password or reset link.",
+                         confirm: "Copy email") { UIPasteboard.general.string = SitePage.support }
+        })
+    }
+
+    private func explain(_ message: String) {
+        hint.text = message
+        hint.isHidden = false
+        view.layoutIfNeeded()
+        ensureVisible(hint)
+        UIAccessibility.post(notification: .announcement, argument: message)
+    }
+
+    private func submit() {
+        guard !working else { return }
+        view.endEditing(true)
+        let address = (email.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = address.split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty,
+              address.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
+            explain("Enter a valid email address.")
+            return
+        }
+        if case .recover = purpose {
+            if let sentAt, Date().timeIntervalSince(sentAt) < 60 {
+                explain("Wait a minute before requesting another link. Check your spam folder too.")
+                return
+            }
+            save(address, "")
+            return
+        }
+        guard let secret = password.text, secret.count >= 8 else {
+            explain("Enter at least 8 characters.")
+            return
+        }
+        guard secret == confirmation.text else { explain("The passwords don’t match."); return }
+        if case .link = purpose {
+            notice("Check your email address", "Link this account to \(address)? A typo could lock you out of your account.",
+                   confirm: "Link this email") { [weak self] in self?.save(address, secret) }
+        } else {
+            save(address, secret)
+        }
+    }
+
+    private func save(_ address: String, _ secret: String) {
+        performWork("Updating account") { [weak self] in
+            guard let self else { return }
+            self.fields.isUserInteractionEnabled = false
+            defer { self.fields.isUserInteractionEnabled = true }
+            switch self.purpose {
+            case .recover:
+                try await self.cloud.requestReset(address)
+                self.sentAt = Date()
+                self.onReset?(address)
+                self.explain("If this address has an email account, look for a link to change its password. If it doesn’t arrive, check spam or contact support.")
+                return
+            case .link(let owner):
+                do {
+                    try await self.cloud.linkEmail(owner: owner, address: address, password: secret)
+                } catch LoginIssue.confirmationRequired {
+                    self.explain("Finish the email change from your inbox, then tap Link an email again here. Stay signed in until you finish.")
+                    return
+                }
+            case .change(let owner):
+                try await self.cloud.changePassword(owner: owner, password: secret)
+            }
+            self.password.text = nil
+            self.confirmation.text = nil
+            self.clear()
+            self.header(self.purpose.heading)
+            let done = Print.control("Done", ink: .ink, fill: .lemonade) { [weak self] in self?.pop() }
+            self.body.addArrangedSubview(self.emptyState("You’re all set", "Next time, sign in with \(address) and your new password.",
+                                                         art: "MatchPair", layout: .section, action: done))
+            self.successFeedback()
+        }
+    }
+}
+
+final class ReportHistoryPage: WalkPage {
+    private let history = Print.column([], gap: 12)
+    private var request: Task<Void, Never>?
+    override var stock: UIColor { .peachPaper }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        header("My reports")
+        body.addArrangedSubview(Print.text("Your latest 40 reports. We keep decisions about other accounts private.", size: 15))
+        body.addArrangedSubview(history)
+        reload()
+    }
+
+    private func reload() {
+        guard request == nil, let owner = cloud.user else { return }
+        history.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        history.addArrangedSubview(Print.loading("Checking reports"))
+        request = Task { [weak self] in
+            defer { self?.request = nil }
+            do {
+                let items = try await Cloud.shared.reportUpdates()
+                guard let self, self.cloud.user == owner, !Task.isCancelled else { return }
+                self.history.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                if items.isEmpty {
+                    self.history.addArrangedSubview(self.emptyState("No reports yet", "Reports you send appear here.",
+                                                                   art: "Detective", layout: .section))
+                }
+                for item in items {
+                    let status = item.resolved == nil ? "In review" : "Reviewed"
+                    let time = LetterTime.label(item.created) ?? item.created
+                    let category = item.kind.replacingOccurrences(of: "_", with: " ").capitalized
+                    let card = Print.inset([
+                        Print.text(category + " · " + status, weight: .bold),
+                        Print.text(item.reason),
+                        Print.text(time, size: 14)
+                    ], on: item.resolved == nil ? .paper : .spearmint, pad: 16, gap: 6)
+                    card.layer.cornerRadius = 18
+                    self.history.addArrangedSubview(card)
+                }
+                self.history.addArrangedSubview(Print.control("Refresh") { [weak self] in self?.reload() })
+            } catch {
+                guard let self, self.cloud.user == owner, !Task.isCancelled else { return }
+                self.history.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                let retry = Print.control("Try again") { [weak self] in self?.reload() }
+                self.history.addArrangedSubview(self.emptyState("Can’t load reports", "Check your connection and try again.",
+                                                               art: "Detective", layout: .section, action: retry))
             }
         }
     }

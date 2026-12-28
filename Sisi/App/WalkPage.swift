@@ -285,8 +285,11 @@ class WalkPage: UIViewController {
         for entry in rows {
             guard let row = entry.view else { continue }
             let count = CGFloat(row.arrangedSubviews.count)
-            let width = min(available, row.superview?.bounds.width ?? available)
-            let large = traitCollection.preferredContentSizeCategory >= .extraExtraExtraLarge
+            let measured = row.superview?.bounds.width ?? 0
+            let width = measured > 0 ? min(available, measured) : available
+            guard width > 0 else { continue }
+            let category = traitCollection.preferredContentSizeCategory
+            let large = category.isAccessibilityCategory || category == .extraExtraExtraLarge
             let stack = count > 1 && (large || width < entry.minimum * count + (count - 1) * row.spacing)
             let axis: NSLayoutConstraint.Axis = stack ? .vertical : .horizontal
             if row.axis != axis {

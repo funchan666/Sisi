@@ -28,7 +28,9 @@ async function verify(jws: string, owner: string) {
   check(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, decode(parts[2]),
     new TextEncoder().encode(parts[0] + "." + parts[1])))
   const tx = object(parts[1])
-  check(Number.isSafeInteger(tx.signedDate) && tx.signedDate <= Date.now() + 60000)
+  check(Number.isSafeInteger(tx.signedDate) && tx.signedDate > 0 && tx.signedDate <= Date.now() + 60000)
+  check(tx.revocationDate == null || (Number.isSafeInteger(tx.revocationDate) && tx.revocationDate > 0 &&
+    tx.revocationDate <= tx.signedDate))
   const date = new Date(tx.signedDate)
   check(date >= root.notBefore && date <= root.notAfter)
   check(await intermediate.verify({ publicKey: root.publicKey, date }))
@@ -58,7 +60,8 @@ Deno.serve(async request => {
     const tx = await verify(input.jws, user.id)
     const { data, error } = await server.rpc("sisi_coins", {
       action: tx.revocationDate != null ? "refund" : "credit",
-      payload: { owner: user.id, id: tx.transactionId, code: tx.productId, sandbox: tx.environment === "Sandbox" }
+      payload: { owner: user.id, id: tx.transactionId, code: tx.productId,
+        sandbox: tx.environment === "Sandbox", signed_at: tx.signedDate }
     })
     if (error || !data) {
       await server.rpc("sisi_signal", {topic_name: "store"})

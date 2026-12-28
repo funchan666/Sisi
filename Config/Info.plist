@@ -10,9 +10,10 @@
     <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
+    <key>SKIncludeConsumableInAppPurchaseHistory</key><true/>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
-    <key>NSCameraUsageDescription</key><string>See yourself on the video waiting screen, take a profile photo, capture colors or record a clip for Moments.</string>
-    <key>NSMicrophoneUsageDescription</key><string>Check your microphone level on the waiting screen or record sound for a clip you choose to share in Moments.</string>
+    <key>NSCameraUsageDescription</key><string>Take a profile photo, capture a color or record a clip for Moments. The camera also lets you see yourself while waiting for a video call.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Record sound when you make a clip for Moments and check your microphone level while waiting for a call.</string>
     <key>UILaunchScreen</key><dict>
         <key>UIColorName</key><string>LaunchPaper</string>
         <key>UIImageName</key><string>SisiMark</string>

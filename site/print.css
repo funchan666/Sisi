@@ -60,3 +60,9 @@ footer img {width:56px;height:auto}
 }
 footer div {min-width:0}
 footer a {display:inline-block;overflow-wrap:anywhere;max-width:100%;padding-block:.5rem}
+
+#return {background:#ffe7d4;padding-block:clamp(32px,5vw,80px)}
+#reset {display:grid;gap:16px;margin-top:1rem}
+#reset input {display:block;box-sizing:border-box;width:100%;min-height:48px;padding:10px;border:1px solid var(--ink);border-radius:12px;font:inherit;margin-top:6px}
+#reset button {margin:0;border-radius:14px}
+#reset button:disabled {opacity:.7;cursor:wait}

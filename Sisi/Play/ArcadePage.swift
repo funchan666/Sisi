@@ -157,7 +157,7 @@ private final class ScoresPage: WalkPage {
             entry.accessibilityHint = "Start a new game"
             body.addArrangedSubview(entry)
         }
-        body.addArrangedSubview(Print.text("Best scores are saved on this iPhone. Tap a game to play.", size: 16))
+        body.addArrangedSubview(Print.text("Pick a game and try to beat your best score.", size: 16))
     }
 }
 

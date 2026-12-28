@@ -103,15 +103,24 @@ final class ContinuityTests: XCTestCase {
     }
 
     func testLoginPrefersEmailAndRequiresRegistrationForOneTap() throws {
-        func read(anonymous: Bool, email: Bool, closed: Bool = false) throws -> LoginOptions {
+        func read(anonymous: Bool, email: Bool, closed: Bool = false, entry: String? = nil) throws -> LoginOptions {
             let data = Data("""
             {"external":{"anonymous_users":\(anonymous),"email":\(email)},"disable_signup":\(closed)}
             """.utf8)
-            return try JSONDecoder().decode(LoginOptions.self, from: data)
+            let decoder = JSONDecoder()
+            decoder.userInfo[LoginOptions.preferenceKey] = entry
+            return try decoder.decode(LoginOptions.self, from: data)
         }
         let preferred = try read(anonymous: true, email: true)
         XCTAssertEqual(preferred.mode, .email)
         XCTAssertTrue(preferred.canRegister)
+        let returning = try read(anonymous: true, email: true, entry: "one_tap")
+        XCTAssertEqual(returning.mode, .oneTap)
+        XCTAssertTrue(returning.emailAvailable)
+        XCTAssertFalse(returning.canRegister)
+        XCTAssertEqual(try read(anonymous: true, email: true, entry: "unknown"), preferred)
+        XCTAssertEqual(try read(anonymous: false, email: true, entry: "one_tap"), preferred)
+        XCTAssertEqual(try read(anonymous: true, email: true, closed: true, entry: "one_tap").mode, .email)
         let oneTap = try read(anonymous: true, email: false)
         XCTAssertEqual(oneTap.mode, .oneTap)
         XCTAssertFalse(oneTap.canRegister)
@@ -267,6 +276,38 @@ final class ContinuityTests: XCTestCase {
         XCTAssertEqual(restored.pending, ["12:sale"])
         XCTAssertTrue(restored.signed.isEmpty)
         XCTAssertEqual(restored.approvals, journal.approvals)
+    }
+
+    func testPendingPurchasesBlockOnlyTheirPackAndKeepSignedProof() throws {
+        let first = CoinPack.all[0].id, second = CoinPack.all[1].id
+        var journal = PurchaseJournal()
+        journal.approvals.insert(second)
+        journal.record(key: "1:sale", product: first, proof: "signed")
+        journal.record(key: "2:unverified", product: second)
+        let data = try JSONEncoder().encode(journal)
+        var restored = try JSONDecoder().decode(PurchaseJournal.self, from: data)
+        XCTAssertTrue(restored.blocks(first))
+        XCTAssertFalse(restored.blocks(second))
+        XCTAssertTrue(restored.awaitingProof)
+        restored.dismissDeclined(second)
+        XCTAssertFalse(restored.awaitingProof)
+        XCTAssertTrue(restored.blocks(first))
+        XCTAssertEqual(restored.signed["1:sale"], "signed")
+        restored.complete("1:sale")
+        XCTAssertFalse(restored.blocks(nil))
+        let old = Data(#"{"approvals":[],"pending":["3:sale"],"signed":{"3:sale":"proof"}}"#.utf8)
+        XCTAssertTrue(try JSONDecoder().decode(PurchaseJournal.self, from: old).blocks(first))
+    }
+
+    func testReportHistoryIncludesOpenAndClosedItems() throws {
+        let data = Data("""
+        [{"kind":"guide","reason":"Spam","created":"2026-10-01T12:00:00Z","resolved":null},
+         {"kind":"room message","reason":"Spam","created":"2026-10-01T10:00:00Z","resolved":"2026-10-01T11:00:00Z"}]
+        """.utf8)
+        let rows = try JSONDecoder().decode([Cloud.ReportUpdate].self, from: data)
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertNil(rows.first?.resolved)
+        XCTAssertNotNil(rows.last?.resolved)
     }
 
     func testThreadPageDropsHiddenIDsAndAppliesOnlyServerReadReceipts() {

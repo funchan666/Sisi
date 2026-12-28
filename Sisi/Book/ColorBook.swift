@@ -1,6 +1,16 @@
 import UIKit
 import ImageIO
 
+enum PrivateFiles {
+    static func prepare(_ directory: URL) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var directory = directory
+        var policy = URLResourceValues()
+        policy.isExcludedFromBackup = true
+        try directory.setResourceValues(policy)
+    }
+}
+
 @MainActor
 final class ColorBook {
     static let shared = ColorBook()
@@ -20,6 +30,9 @@ final class ColorBook {
 
     func open(_ account: UUID?) {
         owner = account?.uuidString ?? "guest"
+        if FileManager.default.fileExists(atPath: folder.path) {
+            try? PrivateFiles.prepare(folder)
+        }
         walks = []
         previews.removeAllObjects()
         failed = false
@@ -58,7 +71,7 @@ final class ColorBook {
 
     private func commit(_ next: [Walk]) throws {
         guard !failed else { throw WalkError.unavailable }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try PrivateFiles.prepare(folder)
         try JSONEncoder().encode(next).write(to: index, options: [.atomic, .completeFileProtection])
         walks = next
     }
@@ -73,7 +86,7 @@ final class ColorBook {
         guard !updated.finds.contains(where: { $0.digest == source.digest }) else { throw WalkError.duplicate }
         guard let shade = source.sample(at: point) else { throw WalkError.invalid }
         let entry = Find(id: UUID(), digest: source.digest, shade: shade, x: point.x, y: point.y)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try PrivateFiles.prepare(folder)
         let url = file(entry)
         try source.jpeg.write(to: url, options: [.atomic, .completeFileProtection])
         updated.finds.append(entry)

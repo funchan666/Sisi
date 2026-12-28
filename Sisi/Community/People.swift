@@ -385,48 +385,87 @@ final class ProfilePage: MemberPage {
         if editingProfile && importingMedia && id == cloud.user { return }
         load?.cancel()
         clear()
+        let viewer = cloud.user
+        let busy = Print.loading("Opening profile")
         if editingProfile {
             header("Edit profile")
-            guard id == cloud.user else { return }
+            guard id == viewer else { return }
+            body.addArrangedSubview(busy)
         } else {
-            title = id == cloud.user ? "My profile" : "Profile"
-            addCover(Print.panorama("CityPrints", fullWidth: true), showsBack: true)
+            title = id == viewer ? "My profile" : "Profile"
+            backRow(busy)
+            setNeedsStatusBarAppearanceUpdate()
         }
-        let busy = Print.loading("Opening profile")
-        body.addArrangedSubview(busy)
         load = Task { [weak self] in
             guard let self else { return }
             defer { busy.removeFromSuperview() }
             do {
                 let person = try await cloud.profile(id)
                 try Task.checkCancellation()
-                guard person.id == id, !editingProfile || person.id == cloud.user else { return }
-                let note = person.pendingAvatar == nil ? "Friend code · " + person.id.friendCode : "Photo under review"
-                let intro = identity(person, note: note, size: editingProfile ? 96 : 80, textColor: .printInk)
+                guard person.id == id, cloud.user == viewer else { return }
+                let pending = person.id == viewer ? person.pendingAvatar : nil
+                let note = pending == nil ? "Friend code · " + person.id.friendCode : "Photo under review"
                 if editingProfile {
-                    body.addArrangedSubview(intro)
+                    body.addArrangedSubview(identity(person, note: note, size: 96, textColor: .printInk))
                     editProfile(person)
                     return
                 }
+                clear()
                 title = person.name
+                profileHeader(person, photo: pending ?? person.avatar, note: note)
                 if person.id == cloud.user {
-                    let profile = PrintAction(intro, label: person.name, detail: note) { [weak self] in self?.openEditor() }
-                    profile.accessibilityHint = "Edit your profile photo and name"
-                    body.addArrangedSubview(profile)
                     ownProfileActions(person)
                 } else {
-                    body.addArrangedSubview(intro)
                     relationship(person)
                 }
                 body.addArrangedSubview(Print.display("Moments", size: 24))
                 loadPosts(before: nil)
             } catch {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, cloud.user == viewer else { return }
+                if !editingProfile {
+                    clear()
+                    header("Profile")
+                }
                 let retry = Print.control("Try again", ink: .ink, fill: .lemonade) { [weak self] in self?.refresh() }
                 body.addArrangedSubview(emptyState("Profile unavailable", error.localizedDescription,
                                                   art: "Walker", layout: .section, action: retry))
             }
         }
+    }
+
+    private func profileHeader(_ person: Photographer, photo: String?, note: String) {
+        let hasPhoto = photo?.isEmpty == false
+        let ink: UIColor = hasPhoto ? .white : .printInk
+        let name = Print.text(person.name, size: hasPhoto ? 32 : 26, weight: .heavy, color: ink)
+        let subtitle = Print.text(note, size: 14, weight: .medium, color: ink)
+        name.setContentCompressionResistancePriority(.required, for: .vertical)
+        subtitle.setContentCompressionResistancePriority(.required, for: .vertical)
+        let details = Print.column([name, subtitle], gap: 4)
+        let caption: UIView
+        if person.id == cloud.user {
+            let edit = PrintAction(details, label: person.name, detail: note) { [weak self] in self?.openEditor() }
+            edit.accessibilityHint = "Edit your profile photo and name"
+            caption = edit
+        } else {
+            caption = details
+        }
+        guard let photo, hasPhoto else {
+            backRow(caption)
+            return
+        }
+        let portrait = ProfilePortrait(path: photo, caption: caption)
+        addCover(portrait, showsBack: true)
+        let square = portrait.heightAnchor.constraint(equalTo: portrait.widthAnchor)
+        square.priority = .defaultHigh
+        let limit = portrait.heightAnchor.constraint(lessThanOrEqualTo: view.heightAnchor, multiplier: 0.51)
+        limit.priority = UILayoutPriority(990)
+        NSLayoutConstraint.activate([
+            square, limit,
+            portrait.heightAnchor.constraint(greaterThanOrEqualTo: caption.heightAnchor, constant: 186),
+            caption.leadingAnchor.constraint(equalTo: body.leadingAnchor),
+            caption.trailingAnchor.constraint(equalTo: body.trailingAnchor),
+            caption.bottomAnchor.constraint(equalTo: portrait.bottomAnchor, constant: -18)
+        ])
     }
 
     private func openEditor() {
@@ -660,6 +699,87 @@ final class ProfilePage: MemberPage {
     }
 }
 
+private final class ProfilePortrait: UIView {
+    private let path: String
+    private let viewer = Cloud.shared.user
+    private let picture = UIImageView()
+    private let shade = CAGradientLayer()
+    private let caption: UIView
+    private let loading = SisiDots(ink: .paper)
+    private var request: Task<Void, Never>?
+    private lazy var retry = Print.control("Retry photo", ink: .ink, fill: .lemonade) { [weak self] in
+        self?.fetch()
+    }
+
+    init(path: String, caption: UIView) {
+        self.path = path
+        self.caption = caption
+        super.init(frame: .zero)
+        backgroundColor = .ink
+        clipsToBounds = true
+        picture.contentMode = .scaleAspectFill
+        picture.clipsToBounds = true
+        addSubview(picture)
+        shade.colors = [0, 0.64, 0.88].map { UIColor.ink.withAlphaComponent($0).cgColor }
+        layer.addSublayer(shade)
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(caption)
+        retry.isHidden = true
+        let indicators: [UIView] = [loading, retry]
+        for indicator in indicators {
+            indicator.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(indicator)
+            let center = indicator.centerYAnchor.constraint(equalTo: centerYAnchor)
+            center.priority = .defaultHigh
+            NSLayoutConstraint.activate([
+                center,
+                indicator.centerXAnchor.constraint(equalTo: caption.centerXAnchor),
+                indicator.bottomAnchor.constraint(lessThanOrEqualTo: caption.topAnchor, constant: -10),
+                indicator.widthAnchor.constraint(lessThanOrEqualTo: caption.widthAnchor)
+            ])
+        }
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let side = min(bounds.width, bounds.height * 1.44)
+        picture.frame = CGRect(x: (bounds.width - side) / 2, y: min(0, (bounds.height - side) * 0.2),
+                               width: side, height: side)
+        let height = max(80, bounds.height - caption.frame.minY + 80)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shade.frame = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
+        shade.locations = [0, NSNumber(value: Double(80 / height)), 1]
+        CATransaction.commit()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            request?.cancel()
+            picture.image = nil
+        } else {
+            fetch()
+        }
+    }
+
+    private func fetch() {
+        request?.cancel()
+        retry.isHidden = true
+        loading.isHidden = false
+        request = Task { [weak self, path, viewer] in
+            guard !Task.isCancelled, Cloud.shared.user == viewer else { return }
+            let image = try? await Cloud.shared.memberPhoto(path, pixels: 1536)
+            guard let self, !Task.isCancelled, self.window != nil, self.viewer == Cloud.shared.user else { return }
+            self.picture.image = image
+            self.loading.isHidden = true
+            self.retry.isHidden = image != nil
+        }
+    }
+}
+
 private final class AvatarPreview: UIImageView {
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -840,8 +960,8 @@ final class InboxPage: MemberPage {
         guard !conversations.isEmpty else {
             unreadOnly = false
             if invite == nil {
-                recent.addArrangedSubview(emptyState("Send your first hello",
-                    "Find a friend or share your code. Once you follow each other, you can chat.",
+                recent.addArrangedSubview(emptyState("Who’s on your mind?",
+                    "Share your code with a friend. Once you follow each other, you can chat here.",
                     art: "InboxDelivery", action: copyFriendCodeButton()))
             } else {
                 recent.addArrangedSubview(emptyState("No recent chats", "Choose a friend above or copy the invitation to share it.",
@@ -1272,7 +1392,7 @@ final class ChatPage: MemberPage, UIScrollViewDelegate {
     private func storeDraft() {
         guard owner == book.owner else { return }
         do {
-            try FileManager.default.createDirectory(at:draftFile.deletingLastPathComponent(),withIntermediateDirectories:true)
+            try PrivateFiles.prepare(draftFile.deletingLastPathComponent())
             let data = try JSONEncoder().encode(LetterDraft(text: composed, key: key))
             try data.write(to:draftFile,options:[.atomic,.completeFileProtection])
             draftSaved = true

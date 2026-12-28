@@ -15,7 +15,15 @@
 <main>
 <section id="return" class="story" hidden>
   <h2>Back to Sisi</h2>
-  <div><p id="next-step"></p></div>
+  <div>
+    <p id="next-step" role="status"></p>
+    <form id="reset" hidden>
+      <strong id="address"></strong>
+      <label>New password · 8 characters or more<input id="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Repeat password<input id="repeat" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button type="submit">Change password</button>
+    </form>
+  </div>
 </section>
 <section class="cover" id="cover">
   <div><h1>Plot Party</h1>
@@ -41,7 +49,7 @@
 <section class="story community">
   <img src="prints.png" width="128" height="116" alt="">
   <h2>Ask a friend.</h2>
-  <div><p>Send a twist card from the reveal or choose a question in Play. Your friend gets the question without the spoiler. They can pick an ending, edit it or write their own.</p>
+  <div><p>Send a twist card from the reveal or choose a question in Play. Check My endings in Play to revisit your picks for this deck. Your friend gets the question without the spoiler. They can pick an ending, edit it or write their own.</p>
   <p>Follow each other to chat privately. Send a room invitation when you want to watch together. Or pick the same track in Vinyl Club and tap Listen together on both phones.</p></div>
 </section>
 <section class="story play">
@@ -53,10 +61,12 @@
 <section class="story">
   <img src="icon.png" width="96" height="96" alt="">
   <h2>Need help?</h2>
-  <div><p>For a missing top-up, stay signed in. Go to Me, open City Coins and tap Check purchases before buying again.</p>
-  <p>To report a message or block its sender, tap the message in the room. You can manage blocks or delete your account under Me.</p>
+  <div><p>Using one tap? In Me, link your email before signing out or changing phones to keep your profile and coins. Existing accounts stay separate.</p>
+  <p>Change your password in Me. If you’re signed out, choose Forgot password? on the email sign-in screen. Contact us if your link doesn’t arrive.</p>
+  <p>For a missing top-up, stay signed in. Go to Me, open City Coins and tap Check purchases before buying again.</p>
+  <p>To report a message or block its sender, tap the message in the room. Check My reports, manage blocks or delete your account under Me.</p>
   <p>After requesting deletion, allow a few minutes for cleanup. Keep the status page open or reopen Sisi to check for confirmation. Returning to sign in closes the status page.</p>
-  <p>For account, payment or safety questions, <a href="mailto:Sisihelpumore2026@gmail.com">email Sisi support</a>. Never send passwords or verification codes.</p></div>
+  <p>For account, payment or safety questions, <a href="mailto:Sisihelpumore2026@gmail.com">email Sisi support</a>. Never send passwords or password reset links.</p></div>
 </section>
 </main>
 <script src="walk.js" defer></script>

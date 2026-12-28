@@ -4,6 +4,7 @@ import MetricKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate, MXMetricManagerSubscriber {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        CityWallet.shared.start()
         MXMetricManager.shared.add(self)
         return true
     }
@@ -21,7 +22,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         ColorBook.shared.open(Cloud.shared.user)
-        CityWallet.shared.start()
         let window = UIWindow(windowScene: scene)
         window.rootViewController = WalkNavigation(rootViewController: WalkNavigation.startPage())
         window.makeKeyAndVisible()

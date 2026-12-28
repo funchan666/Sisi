@@ -9,7 +9,7 @@ final class CoinMeter: UIView {
 
     init(compact: Bool = false) {
         self.compact = compact
-        number = Print.display("…", size: compact ? 24 : 42, color: .lemonade)
+        number = Print.display("…", size: compact ? 24 : 36, color: .lemonade)
         caption = Print.text("Checking balance…", size: 14, weight: .semibold, color: .paper)
         super.init(frame: .zero)
         number.numberOfLines = 1
@@ -18,8 +18,8 @@ final class CoinMeter: UIView {
         let label = Print.text(compact ? "City Coins" : "AVAILABLE COINS", size: 14, weight: .bold,
                                color: .paper, mono: !compact)
         let copy = Print.column([label, number, caption], gap: 3)
-        let panel = Print.sideBySide(copy, art: "CityCoin", width: compact ? 66 : 96, leading: compact)
-        let face = Print.inset([panel], on: .indigoPrint, pad: compact ? 14 : 19)
+        let panel = Print.sideBySide(copy, art: "CityCoin", width: compact ? 66 : 80, leading: compact)
+        let face = Print.inset([panel], on: .indigoPrint, pad: compact ? 14 : 15)
         face.layer.cornerCurve = .continuous
         face.layer.cornerRadius = 21
         face.translatesAutoresizingMaskIntoConstraints = false
@@ -43,15 +43,15 @@ final class CoinMeter: UIView {
     }
 
     @objc private func update() {
-        let value = wallet.balance?.formatted() ?? "—"
+        let value = wallet.offline ? "—" : (wallet.balance?.formatted() ?? "—")
         if number.text != value, window != nil, !UIAccessibility.isReduceMotionEnabled {
             UIView.transition(with: number, duration: 0.22, options: [.transitionCrossDissolve, .allowUserInteraction]) {
                 self.number.text = value
             }
         } else { number.text = value }
         if wallet.offline {
-            caption.text = wallet.balance == nil ? "Offline · Balance unavailable" : "Last known balance · offline"
-        } else if wallet.needsDelivery {
+            caption.text = "Connect to see your balance"
+        } else if wallet.needsDelivery || wallet.needsVerification {
             caption.text = "Purchase awaiting verification"
         } else if wallet.hasApprovalRequest {
             caption.text = "Unconfirmed purchase · Check purchases"
@@ -75,18 +75,28 @@ extension WalkPage {
 }
 
 final class CoinPage: WalkPage {
+    private weak var linkEmailControl: UIButton?
+    private let accountHint = Print.text("", size: 15, color: .ink)
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        linkEmailControl?.isHidden = !cloud.isDeviceAccount
+        accountHint.text = accountNotice + " Coins can’t be transferred."
+    }
+
     var requestedEdition: ColorEdition?
     private let shortfall = Print.column([], gap: 8)
     override var stock: UIColor { .lemonPaper }
     private let wallet = CityWallet.shared
     private var accountNotice: String {
         cloud.isDeviceAccount
-            ? "Signing out permanently ends access to these coins. Switching phones or deleting the app can also end access."
-            : "Coins stay with this email account. Use the same email and password to access them when email sign-in is available."
+            ? "Link an email in Me before signing out or switching phones. Otherwise you can lose access to your coins."
+            : "Sign in with the same email to use your coins on another phone."
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        body.spacing = 12
         header("City Coins")
         if requestedEdition != nil {
             body.addArrangedSubview(shortfall)
@@ -95,10 +105,21 @@ final class CoinPage: WalkPage {
             updateShortfall()
         }
         body.addArrangedSubview(CoinMeter())
+        if cloud.isDeviceAccount, let owner = cloud.user {
+            let link = Print.control("Protect your coins · Link email", ink: .ink, fill: .spearmint) { [weak self] in
+                guard let self, self.cloud.user == owner, self.cloud.isDeviceAccount else { return }
+                let page = AccountAccessPage()
+                page.purpose = .link(owner)
+                page.initialAddress = self.cloud.linkingEmail ?? ""
+                self.push(page)
+            }
+            linkEmailControl = link
+            body.addArrangedSubview(link)
+        }
         let check = Print.control("Check purchases") { [weak self] in self?.checkPurchases() }
         check.accessibilityHint = "Refresh your balance and check unfinished purchases with Apple"
-        let heading = adaptive([Print.display("Top up", size: 27), Print.trailing(check)], minimum: 146)
-        let pricing = Print.text("One-time packs in US dollars. Tap a pack to see your App Store price before you pay.", size: 15)
+        let heading = adaptive([Print.display("Top up", size: 24), Print.trailing(check)], minimum: 132, equal: false)
+        let pricing = Print.text("One-time purchases. Tap a pack to check your App Store price before you pay.", size: 15)
         let summary = ColorEdition.allCases.map { "\($0.name) · \($0.cost) coins" }.joined(separator: "\n")
         let costs = Print.text(summary, size: 15, weight: .semibold)
         let roomCosts = WalkGift.allCases.map { item in
@@ -114,20 +135,21 @@ final class CoinPage: WalkPage {
         let gifts = Print.inset([Print.text("Room gifts · Per send", size: 16, weight: .bold, color: .ink),
                                  adaptive(roomCosts, minimum: 80)], on: .petal, pad: 12)
         gifts.layer.cornerRadius = 16
-        body.addArrangedSubview(gifts)
         let free = Print.text("Watching, voting, chat, invitations and color picks are free. Gifts are room effects, with no cash value or payout.", size: 15)
-        body.addArrangedSubview(Print.column([costs, free], gap: 5))
         body.addArrangedSubview(Print.column([heading, pricing], gap: 8))
         let packs = CoinPack.all
-        let grid = Print.column([], gap: 10)
+        let grid = Print.column([], gap: 8)
         for offset in stride(from: 0, to: packs.count, by: 3) {
             let row = packs.dropFirst(offset).prefix(3).map { pack in packButton(pack) }
-            grid.addArrangedSubview(adaptive(row, minimum: 90))
+            grid.addArrangedSubview(adaptive(row, minimum: 84))
         }
         body.addArrangedSubview(grid)
+        body.addArrangedSubview(Print.display("Ways to use coins", size: 23))
+        body.addArrangedSubview(gifts)
+        body.addArrangedSubview(Print.column([costs, free], gap: 7))
         let safety = Print.inset([
             Print.text("Keep your balance", size: 17, weight: .bold, color: .ink),
-            Print.text(accountNotice + " Delivered packs can’t move to another account.", size: 15, color: .ink),
+            accountHint,
             Print.text("Missing coins? Tap Check purchases before buying again.", size: 15, weight: .semibold, color: .ink)
         ], on: .paper, gap: 7)
         safety.layer.cornerCurve = .continuous
@@ -190,21 +212,21 @@ final class CoinPage: WalkPage {
             $0.adjustsFontSizeToFitWidth = true
             $0.minimumScaleFactor = 0.65
         }
-        let quantity = Print.inset([amount, unit], on: .paper, pad: 7, gap: 1)
-        let band = Print.inset([price], on: .indigoPrint, pad: 7)
+        let quantity = Print.inset([amount, unit], on: .paper, pad: 6, gap: 1)
+        let band = Print.inset([price], on: .indigoPrint, pad: 6)
         let face = Print.column([quantity, band], gap: 0)
         face.layer.borderWidth = 1
         face.layer.borderColor = UIColor.indigoPrint.withAlphaComponent(0.13).cgColor
         let action = PrintAction(face, label: "\(pack.coins) coins", detail: "US price \(pack.basePrice)") {
             [weak self] in self?.choose(pack)
         }
-        action.accessibilityHint = "Check the local App Store price"
+        action.accessibilityHint = "See your App Store price before paying"
         return action
     }
 
     private func choose(_ pack: CoinPack) {
         guard let owner = cloud.user else { return }
-        if wallet.needsDelivery {
+        if wallet.blocksPurchase(pack.id) {
             notice("Check your last purchase", "An earlier payment still needs verification. Check for your coins before buying again.",
                    confirm: "Check purchases") { [weak self] in self?.checkPurchases() }
             return
@@ -215,6 +237,14 @@ final class CoinPage: WalkPage {
                 self?.performWork("Checking purchases…") { [weak self] in
                     try await self?.wallet.clearDeclined(pack, owner: owner)
                 }
+            }
+            return
+        }
+        if wallet.needsVerification || wallet.needsDelivery {
+            notice("Check your purchase history", "Another payment needs verification. If you were charged, use Check purchases or contact support before buying again. Viewing this price won’t charge you.",
+                   confirm: "Review this pack", dismissTitle: "Go back") { [weak self] in
+                guard let self, self.cloud.user == owner else { return }
+                self.review(pack, owner: owner)
             }
             return
         }
@@ -279,8 +309,9 @@ final class CoinPage: WalkPage {
         performWork("Checking purchases…") { [weak self] in
             guard let self else { return }
             await self.wallet.reconcile(owner)
+            await self.wallet.checkHistory(owner)
             guard self.cloud.user == owner else { return }
-            if self.wallet.offline || self.wallet.needsDelivery {
+            if self.wallet.offline || self.wallet.needsDelivery || self.wallet.needsVerification {
                 self.notice("Still checking", "Keep this account. Try again when connected or contact Sisi support before buying again.", confirm: "Copy support email") {
                     UIPasteboard.general.string = SitePage.support
                 }

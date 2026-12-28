@@ -49,7 +49,7 @@ extension ColorBook {
     func updateLog(_ edit: (inout PlayLog) -> Void) throws -> PlayLog {
         var result = try log()
         edit(&result)
-        try FileManager.default.createDirectory(at: playFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try PrivateFiles.prepare(playFile.deletingLastPathComponent())
         try JSONEncoder().encode(result).write(to: playFile, options: [.atomic, .completeFileProtection])
         return result
     }
@@ -84,10 +84,39 @@ final class ExplorePage: WalkPage {
     override var stock: UIColor { .lemonPaper }
     private let deck = LiveWalk.allCases.flatMap { room in room.scenes.map { (room, $0) } }.shuffled()
     private var position = 0
+    private var picks = [Int:PartyScene.Option]()
+    private let pickSlot = Print.column([], gap: 0)
+    private var player: UUID?
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        player = cloud.user
         draw()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        guard player != cloud.user else { return }
+        player = cloud.user
+        picks.removeAll()
+        position = 0
+        draw()
+    }
+
+    private func updatePicks() {
+        pickSlot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        pickSlot.isHidden = picks.isEmpty
+        guard !picks.isEmpty else { return }
+        pickSlot.addArrangedSubview(Print.control("My endings · \(picks.count) of \(deck.count)", ink: .ink, fill: .spearmint) { [weak self] in
+            guard let self, self.player == self.cloud.user else { return }
+            let page = MyEndingsPage()
+            for index in self.deck.indices {
+                guard let option = self.picks[index] else { continue }
+                let (room, scene) = self.deck[index]
+                page.endings.append((room, scene, option))
+            }
+            self.push(page)
+        })
     }
 
     private func draw() {
@@ -98,13 +127,18 @@ final class ExplorePage: WalkPage {
         let number = Print.text("\(room.topic.uppercased())   /   \(position + 1) OF \(deck.count)", size: 14, weight: .bold, color: room.accent)
         let prompt = Print.display(scene.question, size: 27, color: .paper)
         let heading = Print.sideBySide(Print.column([number, prompt], gap: 8), art: "Detective", width: 72)
-        let reveal = Print.text("Choose a twist to see what happens.", size: 17, weight: .semibold, color: .lemonade)
+        let pick = picks[position]
+        let reveal = Print.text(pick?.ending ?? "Choose a twist to see what happens.", size: 17, weight: .semibold, color: .lemonade)
         let row = adaptive([], minimum: 87)
         let panel = Print.inset([heading, row, reveal], on: .indigoPrint, pad: 16, gap: 18)
         panel.layer.cornerRadius = 24
         panel.layer.cornerCurve = .continuous
         for option in scene.options {
-            let button = Print.control(option.label, ink: .ink, fill: .paper) { [weak row, weak reveal] in
+            let current = pick?.label == option.label
+            let button = Print.control(option.label, ink: .ink, fill: current ? room.accent : .paper) { [weak self, weak row, weak reveal] in
+                guard let self, self.player == self.cloud.user else { return }
+                self.picks[self.position] = option
+                self.updatePicks()
                 for case let item as UIButton in row?.arrangedSubviews ?? [] {
                     let selected = item.accessibilityLabel == option.label
                     item.backgroundColor = selected ? room.accent : .paper
@@ -115,6 +149,7 @@ final class ExplorePage: WalkPage {
                 UIAccessibility.post(notification: .announcement, argument: option.ending)
             }
             button.accessibilityLabel = option.label
+            if current { button.accessibilityTraits.insert(.selected) }
             row.addArrangedSubview(button)
         }
         body.addArrangedSubview(panel)
@@ -129,6 +164,8 @@ final class ExplorePage: WalkPage {
             UIAccessibility.post(notification: .layoutChanged, argument: self.body.arrangedSubviews.first)
         }
         body.addArrangedSubview(adaptive([send, next], minimum: 132))
+        updatePicks()
+        body.addArrangedSubview(pickSlot)
         body.addArrangedSubview(Print.display("Play together", size: 24))
         let invite = Print.column([Print.display("Invite a friend", size: 22, color: .ink),
                                    Print.text("Watch together and pick a twist.", size: 15, color: .ink)], gap: 3)
@@ -141,6 +178,30 @@ final class ExplorePage: WalkPage {
             Print.quickLink("Arcade", art: "Joystick", on: .paper) { [weak self] in self?.push(ArcadePage()) },
             Print.quickLink("Color games", art: "SwatchFan", on: .paper) { [weak self] in self?.push(ColorCollectionPage()) }
         ], minimum: 135))
+    }
+}
+
+private final class MyEndingsPage: WalkPage {
+    var endings: [(LiveWalk, PartyScene, PartyScene.Option)] = []
+    override var stock: UIColor { .lemonPaper }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        header("My endings")
+        body.addArrangedSubview(Print.text("Your picks for this deck. Ask a friend the same question without giving away your ending.", size: 16))
+        for (room, scene, option) in endings {
+            let send = Print.control("Ask a friend", ink: .ink, fill: room.accent) { [weak self] in
+                self?.openMessages(invite: .twist(scene))
+            }
+            let card = Print.inset([
+                Print.text(room.topic.uppercased(), size: 14, weight: .bold, color: room.accent),
+                Print.display(scene.question, size: 22, color: .paper),
+                Print.text(option.label, weight: .bold, color: .lemonade),
+                Print.text(option.ending, color: .paper), send
+            ], on: .indigoPrint, pad: 18, gap: 10)
+            card.layer.cornerRadius = 22
+            body.addArrangedSubview(card)
+        }
     }
 }
 

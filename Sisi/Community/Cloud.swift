@@ -14,6 +14,8 @@ struct LoginOptions: Decodable, Equatable {
     enum Mode { case oneTap, email }
     let mode: Mode
     let canRegister: Bool
+    let emailAvailable: Bool
+    static let preferenceKey = CodingUserInfoKey(rawValue: "Sisi.entry.preference")!
 
     init(from decoder: Decoder) throws {
         struct Settings: Decodable {
@@ -25,7 +27,11 @@ struct LoginOptions: Decodable, Equatable {
             let disable_signup: Bool
         }
         let settings = try Settings(from: decoder)
-        if settings.external.email {
+        emailAvailable = settings.external.email
+        if decoder.userInfo[Self.preferenceKey] as? String == "one_tap",
+           settings.external.anonymous_users, !settings.disable_signup {
+            mode = .oneTap
+        } else if settings.external.email {
             mode = .email
         } else if settings.external.anonymous_users && !settings.disable_signup {
             mode = .oneTap
@@ -52,7 +58,8 @@ struct Session: Codable {
         let email: String?
     }
     let access_token, refresh_token: String
-    let user: Identity
+    var user: Identity
+    var linkingEmail: String?
     var erasure: UUID?
     var removalAccepted: Bool?
 
@@ -209,7 +216,8 @@ final class Cloud {
             report(topic)
         }
     }
-    var isDeviceAccount: Bool { auth?.user.is_anonymous == true }
+    var isDeviceAccount: Bool { auth?.user.is_anonymous == true || auth?.linkingEmail != nil }
+    var linkingEmail: String? { auth?.linkingEmail }
     var accountEmail: String? { isDeviceAccount ? nil : auth?.user.email }
     var configured: Bool { host.hasSuffix(".supabase.co") && !key.isEmpty && !key.contains("$(") }
     static let offline = "Can’t load Moments. Check your connection and try again."
@@ -235,6 +243,7 @@ final class Cloud {
         let token = auth?.access_token
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: bytes == nil ? 16 : 60)
         if path == "auth/v1/settings" { req.timeoutInterval = 8 }
+        if path.hasPrefix("rest/v1/sisi_entry?") { req.timeoutInterval = 8 }
         req.httpMethod = method
         req.setValue(key, forHTTPHeaderField: "apikey")
         req.setValue(type, forHTTPHeaderField: "Content-Type")
@@ -259,6 +268,7 @@ final class Cloud {
                         guard stamp == self.generation, fresh.user.id == old.user.id,
                               !fresh.access_token.isEmpty, !fresh.refresh_token.isEmpty else { throw CancellationError() }
                         fresh.erasure = self.auth?.erasure
+                        fresh.linkingEmail = self.auth?.linkingEmail
                         fresh.removalAccepted = self.auth?.removalAccepted
                         try Vault.save(fresh)
                         self.auth = fresh
@@ -274,6 +284,20 @@ final class Cloud {
         }
         guard (200...299).contains(status) else {
             let body = (try? JSONSerialization.jsonObject(with: data)) as? [String:Any]
+            if path.hasPrefix("auth/v1/recover?") || (path == "auth/v1/user" && method == "PUT") {
+                if status == 429 { throw ServiceError("Too many attempts. Wait a minute and try again.") }
+                switch body?["error_code"] as? String {
+                case "weak_password": throw ServiceError("Use a longer password with letters, numbers and symbols.")
+                case "same_password": throw ServiceError("Choose a password you haven’t used for this account.")
+                case "email_exists", "user_already_exists":
+                    throw ServiceError("That email can’t be linked. Use a different one. Your accounts won’t be merged.")
+                default: break
+                }
+                if path.hasPrefix("auth/v1/recover?") {
+                    throw ServiceError("Email delivery is unavailable. Try again later or contact Sisi support.")
+                }
+                throw ServiceError("Couldn’t save your changes. Check the details and try again.")
+            }
             if body?["message"] as? String == "media_quota" {
                 throw MediaLimitError()
             }
@@ -361,9 +385,85 @@ final class Cloud {
     }
 
     func loginOptions() async throws -> LoginOptions {
+        async let preference = loginPreference()
         let data = try await call("auth/v1/settings", method: "GET", login: true)
-        do { return try JSONDecoder().decode(LoginOptions.self, from: data) }
+        let decoder = JSONDecoder()
+        decoder.userInfo[LoginOptions.preferenceKey] = try await preference
+        do { return try decoder.decode(LoginOptions.self, from: data) }
+        catch let error as LoginIssue { throw error }
         catch { throw LoginIssue.unavailable }
+    }
+
+    private func loginPreference() async throws -> String {
+        struct Preference: Decodable { let preferred: String }
+        let data = try await call("rest/v1/sisi_entry?select=preferred&limit=1", method: "GET", login: true)
+        let rows = try JSONDecoder().decode([Preference].self, from: data)
+        guard let method = rows.first?.preferred, method == "email" || method == "one_tap" else {
+            throw LoginIssue.unavailable
+        }
+        return method
+    }
+
+    func requestReset(_ address: String) async throws {
+        guard stored == nil, !signingIn else { throw CancellationError() }
+        guard let pages = SitePage.base?.absoluteString.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else {
+            throw ServiceError("Password help is unavailable. Contact Sisi support.")
+        }
+        _ = try await call("auth/v1/recover?redirect_to=" + pages, json: ["email": address], login: true)
+    }
+
+    func changePassword(owner: UUID, password: String) async throws {
+        guard owner == user, !isDeviceAccount, !signingIn else { throw CancellationError() }
+        guard !sessionExpired else { throw ServiceError("Sign in again to change your password.") }
+        signingIn = true
+        defer { signingIn = false }
+        let result = try await call("auth/v1/user", method: "PUT", json: ["password": password])
+        let identity = try JSONDecoder().decode(Session.Identity.self, from: result)
+        guard identity.id == owner, owner == user else { throw CancellationError() }
+    }
+
+    func linkEmail(owner: UUID, address: String, password: String) async throws {
+        guard owner == user, isDeviceAccount, !signingIn else { throw CancellationError() }
+        guard !sessionExpired else { throw ServiceError("This session has expired. Contact Sisi support before signing out.") }
+        signingIn = true
+        defer { signingIn = false }
+        let options = try await loginOptions()
+        guard options.emailAvailable else { throw ServiceError("Email sign-in is unavailable. Stay signed in and try later.") }
+        let data = try await call("auth/v1/user", method: "GET")
+        var identity = try JSONDecoder().decode(Session.Identity.self, from: data)
+        guard var saved = auth, owner == user, identity.id == owner else { throw CancellationError() }
+        if identity.is_anonymous == true {
+            saved.linkingEmail = address
+            try Vault.save(saved)
+            auth = saved
+            let result = try await call("auth/v1/user", method: "PUT", json: ["email": address])
+            identity = try JSONDecoder().decode(Session.Identity.self, from: result)
+            guard identity.id == owner, owner == user else { throw CancellationError() }
+            if identity.is_anonymous == true || identity.email?.lowercased() != address.lowercased() {
+                throw LoginIssue.confirmationRequired
+            }
+        }
+        guard identity.email?.lowercased() == address.lowercased(), auth?.linkingEmail?.lowercased() == address.lowercased() else {
+            throw ServiceError("Use the email you linked to this account. If you can’t access it, contact Sisi support.")
+        }
+        let updated = try await call("auth/v1/user", method: "PUT", json: ["password": password])
+        let profile = try JSONDecoder().decode(Session.Identity.self, from: updated)
+        guard var final = auth, owner == user, profile.id == owner, profile.is_anonymous != true,
+              profile.email?.lowercased() == address.lowercased() else { throw CancellationError() }
+        final.user = profile
+        final.linkingEmail = nil
+        try Vault.save(final)
+        auth = final
+    }
+
+    struct ReportUpdate: Decodable {
+        let kind, reason, created: String
+        let resolved: String?
+    }
+
+    func reportUpdates() async throws -> [ReportUpdate] {
+        let data = try await call("rest/v1/rpc/sisi_report_updates", json: [:])
+        return try JSONDecoder().decode([ReportUpdate].self, from: data)
     }
 
     func restoreSessionIfNeeded() throws -> Bool {
@@ -411,6 +511,7 @@ final class Cloud {
     }
 
     func leave(deleting: Bool, expiredSession: Bool = false) async throws {
+        guard !signingIn else { throw ServiceError("Wait for your account changes to finish.") }
         guard var saved = auth else { return }
         if deleting {
             _ = try await call("auth/v1/user", method:"GET")

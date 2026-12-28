@@ -64,7 +64,8 @@ final class CallPage: MemberPage {
     private let target: CallTarget
     private let kind: CallKind
     private let owner: String
-    private let status = Print.text("Getting ready…", size: 20, weight: .bold, color: .paper)
+    private lazy var status = Print.text("Getting ready…", size: kind == .video ? 15 : 20,
+                                         weight: kind == .video ? .medium : .bold, color: .paper)
     private let commands = Print.column([], gap: 12)
     private lazy var optionsRow = adaptive([])
     private var deadline: Date?
@@ -72,6 +73,7 @@ final class CallPage: MemberPage {
     private let capture = CallCapture()
     private var mirror: CallMirror?
     private let level = Print.text("", size: 14, weight: .semibold, color: .spearmint, mono: true)
+    private weak var micRing: UIView?
     private let access = Print.column([], gap: 6)
     private var permission: Task<Void, Never>?
     private var requested = Set<AVMediaType>()
@@ -107,21 +109,41 @@ final class CallPage: MemberPage {
         switch target {
         case .member(let person):
             title = kind.title
-            portrait = UIImageView(image: UIImage(named: "Walker"))
-            portrait.contentMode = .scaleAspectFit
-            if let avatar = person.avatar { photo(avatar, in: portrait) }
+            if kind == .video {
+                portrait = memberBackdrop(person)
+            } else {
+                portrait = UIImageView(image: UIImage(named: "Walker"))
+                portrait.contentMode = .scaleAspectFit
+                if let avatar = person.avatar { photo(avatar, in: portrait) }
+            }
         case .guide(let guide):
             title = kind.title
-            portrait = ProgramPhoto(guide.portrait, tint: guide.room.theme, label: guide.name)
+            portrait = ProgramPhoto(guide.portrait, tint: guide.room.theme, label: kind == .voice ? guide.name : nil)
             status.text = "Sisi guide · No live connection"
         case .room(let station):
             title = kind == .video ? "Video room" : "Voice room"
-            portrait = ProgramPhoto(station.cover, tint: station.theme, label: station.name)
+            portrait = ProgramPhoto(station.cover, tint: station.theme, label: kind == .voice ? station.name : nil)
         }
         portrait.clipsToBounds = true
         portrait.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         portrait.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         self.title = title
+        if kind == .video {
+            buildVideo(portrait)
+        } else {
+            buildVoice(portrait, title: title)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(updateMotion),
+                                               name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(sceneLeaving(_:)), name: UIScene.willDeactivateNotification, object: nil)
+        center.addObserver(self, selector: #selector(sceneReturning(_:)), name: UIScene.didActivateNotification, object: nil)
+        center.addObserver(self, selector: #selector(interrupted), name: AVCaptureSession.wasInterruptedNotification, object: capture.session)
+        center.addObserver(self, selector: #selector(interrupted), name: AVCaptureSession.runtimeErrorNotification, object: capture.session)
+        center.addObserver(self, selector: #selector(interruptionEnded), name: AVCaptureSession.interruptionEndedNotification, object: capture.session)
+    }
+
+    private func buildVoice(_ portrait: UIImageView, title: String) {
         let type = Print.text(title, size: 16, weight: .semibold, color: .cornflower)
         type.accessibilityTraits.insert(.header)
         backRow(type)
@@ -129,23 +151,11 @@ final class CallPage: MemberPage {
         body.addArrangedSubview(portrait)
         let scale: CGFloat
         if case .room = target { scale = 0.93 }
-        else { scale = kind == .voice ? 0.53 : 0.93 }
+        else { scale = 0.53 }
         let height = portrait.heightAnchor.constraint(equalTo: portrait.widthAnchor, multiplier: scale)
         height.priority = UILayoutPriority(740)
         NSLayoutConstraint.activate([height, portrait.heightAnchor.constraint(
-            lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor, multiplier: kind == .video ? 0.42 : 0.34)])
-        if kind == .video {
-            let mirror = CallMirror(session: capture.session)
-            self.mirror = mirror
-            mirror.translatesAutoresizingMaskIntoConstraints = false
-            portrait.addSubview(mirror)
-            NSLayoutConstraint.activate([
-                mirror.topAnchor.constraint(equalTo: portrait.topAnchor),
-                mirror.bottomAnchor.constraint(equalTo: portrait.bottomAnchor),
-                mirror.leadingAnchor.constraint(equalTo: portrait.leadingAnchor),
-                mirror.trailingAnchor.constraint(equalTo: portrait.trailingAnchor)
-            ])
-        }
+            lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor, multiplier: 0.34)])
         let name = Print.display(target.name, size: 33, color: .paper)
         name.textAlignment = .center
         status.textAlignment = .center
@@ -159,14 +169,196 @@ final class CallPage: MemberPage {
         if case let .member(person) = target, let safety = safetyActions(.profile(person.id, name: person.name)) {
             body.addArrangedSubview(safety)
         }
-        NotificationCenter.default.addObserver(self, selector: #selector(updateMotion),
-                                               name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
-        let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(sceneLeaving(_:)), name: UIScene.willDeactivateNotification, object: nil)
-        center.addObserver(self, selector: #selector(sceneReturning(_:)), name: UIScene.didActivateNotification, object: nil)
-        center.addObserver(self, selector: #selector(interrupted), name: AVCaptureSession.wasInterruptedNotification, object: capture.session)
-        center.addObserver(self, selector: #selector(interrupted), name: AVCaptureSession.runtimeErrorNotification, object: capture.session)
-        center.addObserver(self, selector: #selector(interruptionEnded), name: AVCaptureSession.interruptionEndedNotification, object: capture.session)
+    }
+
+    private func memberBackdrop(_ person: Photographer) -> UIImageView {
+        let backdrop = UIImageView()
+        backdrop.backgroundColor = .indigoPrint
+        guard let path = person.avatar, let user = cloud.user else { return backdrop }
+        Task { [weak self, weak backdrop] in
+            guard self != nil, Cloud.shared.user == user,
+                  let image = try? await Cloud.shared.memberPhoto(path, pixels: 1440),
+                  let self, self.owner == self.book.owner, self.cloud.user == user else { return }
+            backdrop?.image = image
+        }
+        return backdrop
+    }
+
+    private func buildVideo(_ backdrop: UIImageView) {
+        backdrop.contentMode = .scaleAspectFill
+        backdrop.isAccessibilityElement = false
+        let surfaces: [UIView] = [backdrop, WalkShade(immersive: true)]
+        for surface in surfaces {
+            view.insertSubview(surface, belowSubview: scroll)
+            surface.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                surface.topAnchor.constraint(equalTo: view.topAnchor),
+                surface.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                surface.leadingAnchor.constraint(equalTo: artwork.leadingAnchor),
+                surface.trailingAnchor.constraint(equalTo: artwork.trailingAnchor)
+            ])
+        }
+        scroll.alwaysBounceVertical = false
+        scroll.showsVerticalScrollIndicator = false
+        let name = Print.text(target.name, size: 23, weight: .bold, color: .white)
+        for line in [name, status] {
+            line.shadowColor = .black.withAlphaComponent(0.6)
+            line.shadowOffset = CGSize(width: 0, height: 1)
+        }
+        name.accessibilityTraits.insert(.header)
+        name.numberOfLines = 2
+        name.lineBreakMode = .byTruncatingTail
+        let detail = Print.column([name, status], gap: 3)
+        detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        var items: [UIView] = [detail]
+        if case .member(let person) = target {
+            let more = memberOptions(person.id, name: person.name, ink: .white)
+            more.backgroundColor = .black.withAlphaComponent(0.52)
+            more.layer.cornerRadius = 22
+            items.append(more)
+        }
+        let row = Print.row(items, gap: 12, equal: false)
+        row.alignment = .center
+        row.heightAnchor.constraint(greaterThanOrEqualToConstant: 54).isActive = true
+        body.addArrangedSubview(row)
+        access.isHidden = true
+        access.backgroundColor = .ink.withAlphaComponent(0.84)
+        access.layer.cornerRadius = 16
+        access.isLayoutMarginsRelativeArrangement = true
+        access.directionalLayoutMargins = .init(top: 12, leading: 14, bottom: 12, trailing: 14)
+        body.addArrangedSubview(access)
+        installSelfView()
+        let container = UIView()
+        commands.spacing = 14
+        container.addSubview(commands)
+        commands.translatesAutoresizingMaskIntoConstraints = false
+        let wide = commands.widthAnchor.constraint(equalTo: container.widthAnchor)
+        wide.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            commands.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor),
+            commands.widthAnchor.constraint(lessThanOrEqualToConstant: 410),
+            wide,
+            commands.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            commands.topAnchor.constraint(equalTo: container.topAnchor, constant: 8),
+            commands.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12)
+        ])
+        installFooter(container)
+        waitingControls()
+    }
+
+    private func installSelfView() {
+        let mirror = CallMirror(session: capture.session)
+        self.mirror = mirror
+        let dock = UIView()
+        body.addArrangedSubview(dock)
+        mirror.translatesAutoresizingMaskIntoConstraints = false
+        dock.addSubview(mirror)
+        let left = mirror.leftAnchor.constraint(equalTo: dock.leftAnchor)
+        let right = mirror.rightAnchor.constraint(equalTo: dock.rightAnchor)
+        let width = mirror.widthAnchor.constraint(equalTo: dock.widthAnchor, multiplier: 0.28)
+        width.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            right, width,
+            mirror.topAnchor.constraint(equalTo: dock.topAnchor),
+            mirror.bottomAnchor.constraint(equalTo: dock.bottomAnchor),
+            mirror.widthAnchor.constraint(lessThanOrEqualToConstant: 136),
+            mirror.heightAnchor.constraint(equalTo: mirror.widthAnchor, multiplier: 1.24),
+            mirror.heightAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.heightAnchor, multiplier: 0.28)
+        ])
+        mirror.addAction(UIAction { [weak dock] _ in
+            guard let dock else { return }
+            dock.layoutIfNeeded()
+            if right.isActive {
+                right.isActive = false
+                left.isActive = true
+            } else {
+                left.isActive = false
+                right.isActive = true
+            }
+            UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.22,
+                           delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
+                dock.layoutIfNeeded()
+            }
+        }, for: .touchUpInside)
+    }
+
+    private func videoControl(_ title: String, art: String, enabled: Bool, ending: Bool = false,
+                              action: @escaping () -> Void) -> UIControl {
+        let key = UIControl()
+        key.isAccessibilityElement = true
+        key.accessibilityLabel = title
+        key.accessibilityTraits = [.button]
+        if enabled && !ending { key.accessibilityTraits.insert(.selected) }
+        let ring = UIView()
+        if art == "CallMic" { micRing = ring }
+        ring.backgroundColor = ending ? Shade(rgb: 0xF43146).color :
+            (enabled ? .white.withAlphaComponent(0.94) : .black.withAlphaComponent(0.64))
+        ring.layer.borderWidth = ending ? 0 : 1
+        ring.layer.borderColor = UIColor.white.withAlphaComponent(0.4).cgColor
+        let image = UIImageView(image: UIImage(named: art)?.withRenderingMode(ending ? .alwaysTemplate : .alwaysOriginal))
+        image.contentMode = .scaleAspectFit
+        image.tintColor = .white
+        image.alpha = enabled || ending ? 1 : 0.7
+        image.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        image.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        let label = Print.text(title, size: 13, weight: .semibold, color: .white)
+        label.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 13, weight: .semibold),
+                                                                     maximumPointSize: 18)
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.7
+        label.numberOfLines = 1
+        label.textAlignment = .center
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        key.addSubview(ring)
+        ring.addSubview(image)
+        key.addSubview(label)
+        for child in [ring, image, label] {
+            child.translatesAutoresizingMaskIntoConstraints = false
+            child.isUserInteractionEnabled = false
+        }
+        let diameter: CGFloat = 60
+        ring.layer.cornerRadius = diameter / 2
+        NSLayoutConstraint.activate([
+            ring.topAnchor.constraint(equalTo: key.topAnchor),
+            ring.centerXAnchor.constraint(equalTo: key.centerXAnchor),
+            ring.widthAnchor.constraint(equalToConstant: diameter),
+            ring.heightAnchor.constraint(equalTo: ring.widthAnchor),
+            image.centerXAnchor.constraint(equalTo: ring.centerXAnchor),
+            image.centerYAnchor.constraint(equalTo: ring.centerYAnchor),
+            image.widthAnchor.constraint(equalToConstant: ending ? 34 : 30),
+            image.heightAnchor.constraint(equalTo: image.widthAnchor),
+            label.topAnchor.constraint(equalTo: ring.bottomAnchor, constant: 7),
+            label.leftAnchor.constraint(equalTo: key.leftAnchor),
+            label.rightAnchor.constraint(equalTo: key.rightAnchor),
+            label.bottomAnchor.constraint(equalTo: key.bottomAnchor)
+        ])
+        key.addAction(UIAction { [weak ring] _ in ring?.alpha = 0.68 }, for: [.touchDown, .touchDragEnter])
+        key.addAction(UIAction { [weak ring] _ in ring?.alpha = 1 }, for: [.touchDragExit, .touchUpInside, .touchUpOutside, .touchCancel])
+        key.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return key
+    }
+
+    private func videoControls() {
+        let sound = videoControl(mic ? "Mic on" : "Mic off", art: "CallMic", enabled: mic) { [weak self] in
+            self?.toggleInput(.audio)
+        }
+        let output = videoControl(speaker ? "Speaker" : "Earpiece", art: "CallSpeaker", enabled: speaker) { [weak self] in
+            self?.speaker.toggle()
+            self?.waitingControls()
+        }
+        output.accessibilityHint = "Choose the audio output for a connection"
+        let camera = videoControl(video ? "Video on" : "Video off", art: "CallVideo", enabled: video) { [weak self] in
+            self?.toggleInput(.video)
+        }
+        let hangup = videoControl("End", art: "CallEnd", enabled: true, ending: true) { [weak self] in self?.endCall() }
+        hangup.accessibilityLabel = "Hang up"
+        let note = Print.text(video ? "Only you can see your video" : "Your camera is off", size: 13, weight: .medium, color: .white)
+        note.textAlignment = .center
+        note.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 13, weight: .medium), maximumPointSize: 17)
+        note.accessibilityHint = "Nothing is sent or recorded."
+        let deck = Print.row([sound, output, camera, hangup], gap: 0, equal: true)
+        commands.addArrangedSubview(deck)
+        commands.addArrangedSubview(note)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -246,7 +438,7 @@ final class CallPage: MemberPage {
         if case .guide = target {
             status.text = "Sisi guide · No live connection"
         } else {
-            status.text = "Waiting to connect…"
+            status.text = kind == .video ? "Video call · Waiting…" : "Waiting to connect…"
         }
         scheduleTimeout()
         if wantsVideo && AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
@@ -258,7 +450,7 @@ final class CallPage: MemberPage {
     private func watchCamera() {
         #if SISI_RESERVED_REGIONS
         if #available(iOS 27.1, *) {
-            guard let viewport = mirror?.superview, directions == nil else { return }
+            guard let viewport = viewIfLoaded, directions == nil else { return }
             let token = directionToken
             choosingCamera = true
             directions = AVCaptureDeviceDirectionCoordinator(view: viewport, deviceTypes: [
@@ -290,7 +482,15 @@ final class CallPage: MemberPage {
         if !audio { level.isHidden = true }
         capture.configure(camera: camera, audio: audio, level: { [weak self] power in
             guard let self, self.revision == token, self.canCapture, self.mic else { return }
-            self.level.text = "Mic level  \(power) dB"
+            if self.kind == .video {
+                self.micRing?.superview?.accessibilityValue = "\(power) dB"
+                guard !UIAccessibility.isReduceMotionEnabled else { return }
+                let strength = min(1, max(0, CGFloat(power + 55) / 45))
+                self.micRing?.layer.borderWidth = 1 + 3 * strength
+                self.micRing?.layer.borderColor = UIColor.spearmint.withAlphaComponent(strength).cgColor
+            } else {
+                self.level.text = "Mic level  \(power) dB"
+            }
         }, ready: { [weak self] device, measuring in
             guard let self, self.revision == token, self.canCapture else { return }
             self.mirror?.display(device)
@@ -402,22 +602,18 @@ final class CallPage: MemberPage {
 
     private func waitingControls() {
         commands.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if kind == .video { videoControls(); return }
         let output = option(speaker ? "Speaker" : "Earpiece", art: "CallSpeaker", active: speaker) { [weak self] in
             self?.speaker.toggle()
             self?.waitingControls()
         }
         output.accessibilityHint = "Choose the audio output for a connection"
-        var toggles = [
+        let toggles = [
             option(mic ? "Mic on" : "Mic off", art: "CallMic", active: mic) { [weak self] in
                 self?.toggleInput(.audio)
             },
             output
         ]
-        if kind == .video {
-            toggles.append(option(video ? "Video on" : "Video off", art: "CallVideo", active: video) {
-                [weak self] in self?.toggleInput(.video)
-            })
-        }
         optionsRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
         toggles.forEach { optionsRow.addArrangedSubview($0) }
         commands.addArrangedSubview(optionsRow)
@@ -426,8 +622,7 @@ final class CallPage: MemberPage {
         commands.addArrangedSubview(PrintAction(Print.inset([stopFace], on: .petal, pad: 7), label: "Hang up") {
             [weak self] in self?.endCall()
         })
-        let note = Print.text(kind == .video ? "Only you can see your video. Nothing is sent or saved." :
-                              "Your mic level is visible only to you. No audio is sent or saved.", size: 15, color: .paper)
+        let note = Print.text("Your mic level is visible only to you. No audio is sent or saved.", size: 15, color: .paper)
         note.textAlignment = .center
         commands.addArrangedSubview(note)
     }
