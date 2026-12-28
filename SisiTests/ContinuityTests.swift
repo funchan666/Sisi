@@ -170,6 +170,30 @@ final class ContinuityTests: XCTestCase {
         }
     }
 
+    func testDeletionReceiptCannotRestoreAnAccount() throws {
+        let id = UUID()
+        let data = try JSONEncoder().encode(DeletionTicket(deletionReceipt: id))
+        let fields = try JSONDecoder().decode([String: UUID].self, from: data)
+        XCTAssertEqual(fields, ["deletionReceipt": id])
+        XCTAssertThrowsError(try JSONDecoder().decode(Session.self, from: data))
+        XCTAssertThrowsError(try Session.newAnonymous(from: data))
+    }
+
+    func testDeletionRequiresExplicitCompletion() throws {
+        let id = UUID()
+        let decoder = JSONDecoder()
+        let accepted = try decoder.decode(DeletionStatus.self, from: Data("""
+        {"state":"accepted","receipt":"\(id)"}
+        """.utf8))
+        XCTAssertEqual(accepted.receipt, id)
+        XCTAssertEqual(accepted.state, .accepted)
+        let unknown = try decoder.decode(DeletionStatus.self, from: Data(#"{"state":"unknown"}"#.utf8))
+        XCTAssertEqual(unknown.state, .unknown)
+        let complete = try decoder.decode(DeletionStatus.self, from: Data(#"{"state":"complete"}"#.utf8))
+        XCTAssertEqual(complete.state, .complete)
+        XCTAssertThrowsError(try decoder.decode(DeletionStatus.self, from: Data(#"{"state":"other"}"#.utf8)))
+    }
+
     func testCoinPackCatalog() {
         let catalog: [(String, Int, Int)] = [
             ("mvonpijjjpziojxy", 99, 500), ("lpyfmvvkzuewvemm", 199, 1050),

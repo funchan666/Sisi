@@ -620,7 +620,7 @@ final class AccountPage: WalkPage {
         }
         let explanation: String
         if delete {
-            explanation = "This permanently removes your profile, saved rooms, posts and conversations, plus this account’s book, palettes and scores on this device."
+            explanation = "This permanently removes your profile, saved rooms, posts and conversations, plus this account’s book, palettes and scores on this device. Allow a few minutes for server cleanup. You can check progress here."
         } else if !cloud.isDeviceAccount {
             explanation = (expired ? "Your session expired. " : "") +
                 "Your posts and coins stay with this account. To return, use the same email and password when email sign-in is available. One tap creates a separate account."
@@ -662,14 +662,23 @@ final class AccountPage: WalkPage {
 }
 
 final class ErasurePage: WalkPage {
+    private let heading = Print.display("Deleting account", size: 28)
     private let detail = Print.text("Checking your deletion request…", size: 17)
     private lazy var retry = Print.control("Retry deletion") { [weak self] in self?.resumeRemoval() }
+    private lazy var done = Print.control("Back to sign in", ink: .ink, fill: .lemonade) { [weak self] in
+        self?.closeStatus()
+    }
     private var processing = false
+    private var confirmed = false
+    private var nextCheck: Task<Void, Never>?
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        body.addArrangedSubview(Print.display("Deleting account", size: 30))
-        body.addArrangedSubview(detail)
+        done.isHidden = !cloud.deletionSubmitted
+        retry.isHidden = true
+        body.addArrangedSubview(heading)
+        body.addArrangedSubview(Print.inset([detail], on: .paper, pad: 16))
+        body.addArrangedSubview(done)
         body.addArrangedSubview(retry)
         body.addArrangedSubview(Print.control("Copy support email") {
             UIPasteboard.general.string = SitePage.support
@@ -681,22 +690,74 @@ final class ErasurePage: WalkPage {
         resumeRemoval()
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        nextCheck?.cancel()
+    }
+
     func resumeRemoval() {
-        guard !processing, cloud.deletingAccount, viewIfLoaded?.window != nil else { return }
+        guard !processing, !confirmed, cloud.deletingAccount, viewIfLoaded?.window != nil else { return }
+        nextCheck?.cancel()
         processing = true
         retry.isHidden = true
-        detail.text = "Checking your deletion request…"
-        Task {
-            defer { processing = false }
+        if !cloud.deletionSubmitted { detail.text = "Checking your deletion request…" }
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.processing = false }
             do {
-                try await cloud.finishRemoval()
-                CityWallet.shared.accountChanged()
-                navigationController?.setViewControllers([AccountPage()], animated: false)
-                UIAccessibility.post(notification:.announcement, argument:"Deletion requested. Your profile is no longer visible.")
+                let state = try await self.cloud.finishRemoval()
+                guard self.cloud.deletionSubmitted, self.viewIfLoaded?.window != nil else { return }
+                self.done.isHidden = false
+                switch state {
+                case .complete:
+                    self.confirmed = true
+                    self.heading.text = "Account deleted"
+                    self.detail.text = "Your account and uploaded files have been deleted. Sisi keeps a deletion receipt for up to 30 days to confirm your request."
+                    UIAccessibility.post(notification: .announcement, argument: self.heading.text)
+                case .accepted:
+                    self.heading.text = "Request received"
+                    self.detail.text = "Your profile is no longer visible. Allow a few minutes to remove your files and sign-in details. Large uploads and retries can take longer. You can close Sisi and reopen it to check progress."
+                    self.nextCheck = Task { [weak self] in
+                        do { try await Task.sleep(for: .seconds(12)) } catch { return }
+                        guard self?.view.window?.windowScene?.activationState == .foregroundActive else { return }
+                        self?.resumeRemoval()
+                    }
+                case .unknown:
+                    self.heading.text = "Status unavailable"
+                    self.detail.text = "Your request was accepted. We can’t confirm completion. Receipts expire 30 days after deletion. Contact Sisi if you need help."
+                }
             } catch {
-                retry.isHidden = false
-                detail.text = "We couldn’t confirm all steps. Unlock your phone, check your connection and retry. The same request will resume."
+                guard self.cloud.deletingAccount else { return }
+                self.retry.isHidden = false
+                if self.cloud.deletionSubmitted {
+                    self.done.isHidden = false
+                    self.heading.text = "Request received"
+                    self.retry.setTitle("Check status", for: .normal)
+                    self.detail.text = "Cleanup continues on the server. Reconnect and check again for confirmation."
+                } else {
+                    self.detail.text = "We couldn’t confirm every step. Unlock your phone, check your connection and retry. Your original request will resume."
+                }
             }
+        }
+    }
+
+    private func closeStatus() {
+        guard cloud.deletionSubmitted else { return }
+        if confirmed {
+            returnToLogin()
+        } else {
+            notice("Leave this status page?", "Deletion will continue. Going back to sign in removes this phone’s status receipt, so you won’t see the final confirmation here.",
+                   confirm: "Back to sign in", dismissTitle: "Keep checking") { [weak self] in self?.returnToLogin() }
+        }
+    }
+
+    private func returnToLogin() {
+        do {
+            try cloud.dismissDeletionStatus()
+            nextCheck?.cancel()
+            navigationController?.setViewControllers([AccountPage()], animated: false)
+        } catch {
+            notice("Unlock your phone", "Try again to clear this status receipt.")
         }
     }
 }

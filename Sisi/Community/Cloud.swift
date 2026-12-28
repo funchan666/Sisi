@@ -82,28 +82,54 @@ struct Session: Codable {
     }
 }
 
+struct DeletionStatus: Decodable {
+    enum State: String, Decodable { case unknown, accepted, complete }
+    let state: State
+    let receipt: UUID?
+}
+
+struct DeletionTicket: Codable {
+    let deletionReceipt: UUID
+}
+
 private enum Vault {
+    enum Entry {
+        case session(Session)
+        case deletion(DeletionTicket)
+    }
+
     static var key: [String:Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: Bundle.main.bundleIdentifier ?? "Sisi",
          kSecAttrAccount as String: "session-\(Bundle.main.infoDictionary?["CloudHost"] as? String ?? "")"]
     }
-    static func read() throws -> Session? {
+    static func read() throws -> Entry? {
         var request = key
         request[kSecReturnData as String] = true
         var result: CFTypeRef?
         let status = SecItemCopyMatching(request as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data,
-              let session = try? JSONDecoder().decode(Session.self, from: data),
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw ServiceError("Couldn’t open your account. Please unlock and try again.")
+        }
+        if let ticket = try? JSONDecoder().decode(DeletionTicket.self, from: data) {
+            return .deletion(ticket)
+        }
+        guard let session = try? JSONDecoder().decode(Session.self, from: data),
               !session.access_token.isEmpty, !session.refresh_token.isEmpty else {
             throw ServiceError("Couldn’t open your account. Please unlock and try again.")
         }
-        return session
+        return .session(session)
     }
     static func save(_ session: Session?) throws {
-        if let session {
-            let attrs: [String:Any] = [kSecValueData as String: try JSONEncoder().encode(session),
+        try store(session.map { try JSONEncoder().encode($0) })
+    }
+    static func saveTicket(_ ticket: DeletionTicket) throws {
+        try store(JSONEncoder().encode(ticket))
+    }
+    private static func store(_ data: Data?) throws {
+        if let data {
+            let attrs: [String:Any] = [kSecValueData as String: data,
                                        kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
             var result = SecItemUpdate(key as CFDictionary, attrs as CFDictionary)
             if result == errSecItemNotFound {
@@ -130,13 +156,25 @@ final class Cloud {
     }()
     private let host = Bundle.main.infoDictionary?["CloudHost"] as? String ?? ""
     private let key = Bundle.main.infoDictionary?["PublishableKey"] as? String ?? ""
-    private var auth = try? Vault.read()
+    private var stored = try? Vault.read()
+    private var auth: Session? {
+        get {
+            guard case .session(let session)? = stored else { return nil }
+            return session
+        }
+        set { stored = newValue.map(Vault.Entry.session) }
+    }
+    private var deletionTicket: DeletionTicket? {
+        guard case .deletion(let ticket)? = stored else { return nil }
+        return ticket
+    }
     private var signingIn = false
     private var roomWrite: Task<Set<String>, Error>?
     private var roomVersion = UUID()
     private var refreshing: Task<Void, Error>?
     private(set) var sessionExpired = false
-    var deletingAccount: Bool { auth?.erasure != nil }
+    var deletionSubmitted: Bool { deletionTicket != nil }
+    var deletingAccount: Bool { auth?.erasure != nil || deletionSubmitted }
     var user: UUID? { deletingAccount ? nil : auth?.user.id }
     private var finishingRemoval = false
     private var lastSignupAttempt: Date?
@@ -259,6 +297,14 @@ final class Cloud {
                 throw ServiceError("Too many attempts. Wait a little before trying again.")
             }
             let code = (body?["error_code"] as? String) ?? (body?["code"] as? String)
+            if code == "user_banned" {
+                if !signingInNow, auth != nil { sessionExpired = true }
+                throw ServiceError("Access to this account is restricted. Contact Sisi support for help.")
+            }
+            if body?["message"] as? String == "sign_in_required", !login, auth != nil {
+                sessionExpired = true
+                throw ServiceError("This account is no longer available. Contact support in Me if you need help.")
+            }
             if signingInNow, let code {
                 switch code {
                 case "anonymous_provider_disabled", "email_provider_disabled", "signup_disabled":
@@ -308,6 +354,9 @@ final class Cloud {
             }
             throw ServiceError("The service didn’t confirm this request. Refresh or try again.")
         }
+        if path == "rest/v1/rpc/sisi_coins", token == auth?.access_token {
+            sessionExpired = false
+        }
         return data
     }
 
@@ -318,13 +367,16 @@ final class Cloud {
     }
 
     func restoreSessionIfNeeded() throws -> Bool {
-        guard auth == nil, !signingIn, let saved = try Vault.read() else { return false }
-        activate(saved)
+        guard stored == nil, !signingIn, let saved = try Vault.read() else { return false }
+        switch saved {
+        case .session(let session): activate(session)
+        case .deletion: stored = saved
+        }
         return true
     }
 
     func signIn(_ request: SignInRequest) async throws {
-        guard !signingIn, auth == nil else { throw CancellationError() }
+        guard !signingIn, stored == nil else { throw CancellationError() }
         signingIn = true
         defer { signingIn = false }
         guard try Vault.read() == nil else {
@@ -389,32 +441,48 @@ final class Cloud {
         deferredReports.removeAll()
     }
 
-    func finishRemoval() async throws {
-        struct Receipt: Decodable { let state: String }
-        guard !finishingRemoval, let receipt = auth?.erasure, let owner = auth?.user.id else {
-            throw CancellationError()
-        }
+    func finishRemoval() async throws -> DeletionStatus.State {
+        guard !finishingRemoval, deletingAccount else { throw CancellationError() }
         finishingRemoval = true
         defer { finishingRemoval = false }
+        let path = "functions/v1/remove-account"
+        if let ticket = deletionTicket {
+            let data = try await call(path, json: ["status": ticket.deletionReceipt.uuidString], login: true)
+            return try JSONDecoder().decode(DeletionStatus.self, from: data).state
+        }
+        guard let receipt = auth?.erasure, let owner = auth?.user.id else { throw CancellationError() }
+        var phase = DeletionStatus.State.accepted
         if auth?.removalAccepted != true {
-            let path = "functions/v1/remove-account"
-            let status = try await call(path, json: ["status":receipt.uuidString], login: true)
-            var phase = try JSONDecoder().decode(Receipt.self, from:status).state
-            if phase == "unknown" {
-                let data = try await call(path, json: ["receipt":receipt.uuidString])
-                phase = try JSONDecoder().decode(Receipt.self, from:data).state
+            let status = try await call(path, json: ["status": receipt.uuidString], login: true)
+            var reply = try JSONDecoder().decode(DeletionStatus.self, from: status)
+            if reply.state == .unknown {
+                let data = try await call(path, json: ["receipt": receipt.uuidString])
+                reply = try JSONDecoder().decode(DeletionStatus.self, from: data)
             }
-            guard ["accepted","complete"].contains(phase), var current = auth, current.erasure == receipt else {
+            phase = reply.state
+            guard phase != .unknown, var current = auth, current.erasure == receipt else {
                 throw ServiceError("Deletion is not confirmed yet. Retry to check again.")
             }
+            current.erasure = reply.receipt ?? receipt
             current.removalAccepted = true
             try Vault.save(current)
             auth = current
         }
+        guard let code = auth?.erasure else { throw CancellationError() }
         ColorBook.shared.open(owner)
         try ColorBook.shared.eraseAccount()
+        let ticket = DeletionTicket(deletionReceipt: code)
+        try Vault.saveTicket(ticket)
+        stored = .deletion(ticket)
+        sessionExpired = false
+        generation = UUID()
+        return phase
+    }
+
+    func dismissDeletionStatus() throws {
+        guard deletionSubmitted else { throw CancellationError() }
         try Vault.save(nil)
-        auth = nil
+        stored = nil
         generation = UUID()
     }
 
