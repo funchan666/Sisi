@@ -22,7 +22,7 @@ final class AccountPage: WalkPage {
     private var registering = false
     private let fields = Print.column([], gap: 10)
     private let accountSwitch = Print.column([], gap: 0)
-    private let headline = Print.display("Spot a color. Find a friend.", size: 21, color: AccountPage.navy)
+    private let headline = Print.display("Watch. Vote. Laugh together.", size: 21, color: AccountPage.navy)
     private lazy var email = loginField("Email address", type: .username)
     private lazy var password = loginField("Password", type: .password)
     private lazy var confirmation = loginField("Confirm password", type: .newPassword)
@@ -35,6 +35,7 @@ final class AccountPage: WalkPage {
     private var landscapeConstraints: [NSLayoutConstraint] = []
     private var currentConstraints: [NSLayoutConstraint] = []
     private weak var streetImage: UIImageView?
+    private var compactScene = false
     private var consentControl: UIButton?
     private var submitControl: UIButton?
     private var agreementLayout: ((CGFloat) -> Void)?
@@ -146,7 +147,7 @@ final class AccountPage: WalkPage {
             stack.isHidden = false
         }
         if usingEmail {
-            headline.text = registering ? "Create your account" : "Welcome back"
+            headline.text = registering ? "Create your account" : "Sign in to Sisi"
             password.textContentType = registering ? .newPassword : .password
             password.returnKeyType = registering ? .next : .go
             fields.addArrangedSubview(email)
@@ -160,7 +161,7 @@ final class AccountPage: WalkPage {
                 })
             }
         } else {
-            headline.text = "Spot a color. Find a friend."
+            headline.text = "Watch. Vote. Laugh together."
         }
         fields.isHidden = fields.arrangedSubviews.isEmpty
         accountSwitch.isHidden = accountSwitch.arrangedSubviews.isEmpty
@@ -257,14 +258,17 @@ final class AccountPage: WalkPage {
             scene.topAnchor.constraint(lessThanOrEqualTo: content.topAnchor),
             scene.bottomAnchor.constraint(equalTo: space.bottomAnchor)
         ]
+        let skyline = scene.heightAnchor.constraint(equalTo: scene.widthAnchor, multiplier: 0.95)
+        skyline.priority = UILayoutPriority(700)
         emailConstraints = [
-            space.heightAnchor.constraint(equalToConstant: 0),
-            mount.heightAnchor.constraint(equalToConstant: 120),
-            top.heightAnchor.constraint(equalTo: middle.heightAnchor, multiplier: 0.65),
+            skyline,
+            space.heightAnchor.constraint(greaterThanOrEqualToConstant: 105),
+            mount.heightAnchor.constraint(equalToConstant: 67),
+            top.heightAnchor.constraint(equalToConstant: 0),
             scene.topAnchor.constraint(equalTo: content.topAnchor),
             scene.leadingAnchor.constraint(equalTo: artwork.leadingAnchor),
             scene.trailingAnchor.constraint(equalTo: artwork.trailingAnchor),
-            scene.heightAnchor.constraint(equalToConstant: 0)
+            scene.bottomAnchor.constraint(equalTo: space.bottomAnchor)
         ]
         landscapeConstraints = [
             mount.heightAnchor.constraint(equalToConstant: 120),
@@ -360,12 +364,16 @@ final class AccountPage: WalkPage {
     private func updateLoginLayout() {
         guard let button = submitControl, body.bounds.width > 0 else { return }
         let sideBySide = body.bounds.width >= 500 && body.bounds.width > view.safeAreaLayoutGuide.layoutFrame.height
+        let compact = usingEmail && !sideBySide && view.bounds.height < 780
+        if compact != compactScene {
+            compactScene = compact
+            streetImage?.image = UIImage(named: compact ? "CityPrints" : "WelcomeStreet")
+        }
         let next = sideBySide ? landscapeConstraints : (usingEmail ? emailConstraints : portraitConstraints)
         if currentConstraints != next {
             NSLayoutConstraint.deactivate(currentConstraints)
             body.axis = sideBySide ? .horizontal : .vertical
             body.spacing = sideBySide ? 24 : 0
-            streetImage?.isHidden = usingEmail && !sideBySide
             currentConstraints = next
             NSLayoutConstraint.activate(currentConstraints)
         }
@@ -542,7 +550,7 @@ final class AccountPage: WalkPage {
         let profile = Print.column([account, connections], gap: 6)
         body.addArrangedSubview(profile)
         body.addArrangedSubview(albumSlot)
-        body.addArrangedSubview(Print.quickLink("Liked walks", art: "Prints", on: .pool) { [weak self] in
+        body.addArrangedSubview(Print.quickLink("Liked moments", art: "Prints", on: .pool) { [weak self] in
             let page = WallPage()
             page.likedOnly = true
             self?.push(page)
@@ -552,12 +560,12 @@ final class AccountPage: WalkPage {
         let safety = Print.inset([
             Print.link("Blocked people", ink: .ink) { [weak self] in self?.push(BlockedPage()) },
             Print.link("Community guidelines", ink: .ink) { [weak self] in
-                self?.notice("Street etiquette", """
+                self?.notice("Community guidelines", """
                 Share only work you have permission to post. Keep faces, voices, home addresses and license plates private unless you have permission.
 
                 No harassment, hate, threats, sexual content, exploitation, impersonation or spam.
 
-                Use More on a walk, a person’s card or a conversation to report or block. You can also report a photo, clip, comment, message or invitation directly.
+                Tap a room message to report or block. Use More on a post or in a conversation, or open a person’s profile. You can also report a photo, clip, comment, message or invitation directly.
 
                 Reporting content hides it from you. Reporting a profile stops contact between both accounts. Manage blocks in Me under Blocked people. Unblocking won’t withdraw a report.
 

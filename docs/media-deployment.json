@@ -4888,7 +4888,7 @@
     }
   ],
   "provided": 0,
-  "note": "The walks bucket remains private for member media. Only editorial programs and the public name-to-revision index are in sisi-programs. No profile, contact, attendance or call records were created.",
+  "note": "Member uploads and editorial programs use separate private buckets. Sign-in is required for media delivery.",
   "bucket": "walks",
   "public": false,
   "selection": {
@@ -6768,13 +6768,55 @@
       "staging": "Temporary workspace only. No new bundled media, cached directory, offline copies or fallback URL. New inventory paths identify online Storage objects. Credits link to source pages or appear under color prompts."
     }
   },
+  "live_chat": {
+    "directory": "functions/v1/live-directory",
+    "availability": "Authenticated access only. Live chat and color picks accompany synchronized, silent short videos.",
+    "rooms": {
+      "Neon Pulse": [
+        "8111740",
+        "8111734"
+      ],
+      "Sunroom": [
+        "6446331",
+        "6446328",
+        "6446327"
+      ],
+      "Vinyl Glow": [
+        "6875066"
+      ]
+    },
+    "source": "Pexels. Individual links appear in LiveWalk.sources and the room details. Vinyl Glow reuses at-the-turntable from programs-v3.json. Sunroom ends at 32.44 seconds, before the unused close-up from 6446327.",
+    "added": [
+      {
+        "path": "stage-amber-82f2a5ed6751.jpg",
+        "bytes": 82805,
+        "sha256": "82f2a5ed675113b3a2cb09fe7121f2858d0c5cdfe868f83a3eaafc40a4c7dceb"
+      },
+      {
+        "path": "stage-amber-fef4dad71e46.mp4",
+        "bytes": 9345895,
+        "sha256": "fef4dad71e46e7a1ba964a4eafc7feea9a9f71c6db36ebe660e6ccc2f533e4ad"
+      },
+      {
+        "path": "stage-neon-d80c0d90b0ff.mp4",
+        "bytes": 9650373,
+        "sha256": "d80c0d90b0ff59921037f5a89f14b9f6ea4419fe11fe3fa40cb95e14dd8dfbb0"
+      },
+      {
+        "path": "stage-neon-ec2e3982f5f5.jpg",
+        "bytes": 78677,
+        "sha256": "ec2e3982f5f570c2a9fe0fd468ef8889867079a7341f64c1a140e3174cd58c54"
+      }
+    ]
+  },
   "programs": {
     "bucket": "sisi-programs",
-    "public": true,
+    "public": false,
     "catalog": "programs-v3.json",
-    "media_count": 154,
+    "media_count": 158,
     "catalog_count": 3,
-    "verified": "All 154 referenced files and programs-v3.json read without credentials over HTTPS. MIME type, byte count and SHA-256 matched. First and last 1024 bytes of each of 45 MP4 and 7 M4A files matched exact ranges with HTTP 206. Historical clients retain v1 and v2, neither is a fallback in the current app. No client playback run.",
+    "verified": "The private bucket now has 158 media objects and three catalogs. The app uses signed URLs.",
+    "previous_verification": "All 154 referenced files and programs-v3.json read without credentials over HTTPS. MIME type, byte count and SHA-256 matched. First and last 1024 bytes of each of 45 MP4 and 7 M4A files matched exact ranges with HTTP 206. Historical clients retain v1 and v2, neither is a fallback in the current app. No client playback run.",
     "credits": "StationPage shows artists, readers and color prompt photographers. Audio and film credits link to sources and applicable licenses. Sources and terms in selection.",
     "previous_catalog": "programs-v2.json"
   }

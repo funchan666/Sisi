@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.walk-media]
 verify_jwt = false
+
+[functions.live-directory]
+verify_jwt = false

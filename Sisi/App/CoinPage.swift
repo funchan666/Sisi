@@ -101,7 +101,21 @@ final class CoinPage: WalkPage {
         let pricing = Print.text("One-time packs in US dollars. Tap a pack to see your App Store price before you pay.", size: 15)
         let summary = ColorEdition.allCases.map { "\($0.name) · \($0.cost) coins" }.joined(separator: "\n")
         let costs = Print.text(summary, size: 15, weight: .semibold)
-        let free = Print.text("Chat, calls, invitations and rooms are free.", size: 15)
+        let roomCosts = WalkGift.allCases.map { item in
+            let name = Print.text(item.name, size: 15, weight: .bold, color: .ink)
+            let cost = Print.text(item.priceLabel, size: 14, weight: .medium, color: .ink)
+            name.textAlignment = .center
+            cost.textAlignment = .center
+            let copy = Print.column([name, cost], gap: 2)
+            let art = Print.art(UIImage(named: item.art), ratio: 1, fit: true, aspectPriority: .defaultLow)
+            art.heightAnchor.constraint(equalToConstant: 40).isActive = true
+            return Print.column([art, copy], gap: 3)
+        }
+        let gifts = Print.inset([Print.text("Room gifts · Per send", size: 16, weight: .bold, color: .ink),
+                                 adaptive(roomCosts, minimum: 80)], on: .petal, pad: 12)
+        gifts.layer.cornerRadius = 16
+        body.addArrangedSubview(gifts)
+        let free = Print.text("Watching, voting, chat, invitations and color picks are free. Gifts are room effects, with no cash value or payout.", size: 15)
         body.addArrangedSubview(Print.column([costs, free], gap: 5))
         body.addArrangedSubview(Print.column([heading, pricing], gap: 8))
         let packs = CoinPack.all
@@ -244,6 +258,7 @@ final class CoinPage: WalkPage {
             guard self.cloud.user == quote.owner else { return }
             switch outcome {
             case .credited:
+                self.successFeedback()
                 let balance = self.wallet.balance
                 let message = "Your balance is \(balance?.formatted() ?? "—") coins."
                 if let edition = self.requestedEdition, let balance, balance >= edition.cost {
@@ -335,7 +350,7 @@ final class CoinHistoryPage: WalkPage {
                 }
                 if page.isEmpty && cursor == nil {
                     actions.addArrangedSubview(emptyState("No activity yet",
-                        "Gifts, top-ups and Color lab unlocks will appear here.", art: "CityCoin"))
+                        "Welcome coins, room gifts, top-ups and Color lab unlocks will appear here.", art: "CityCoin"))
                 }
                 if let last = page.last { cursor = last }
                 if page.count == 30 {
@@ -358,7 +373,7 @@ final class CoinHistoryPage: WalkPage {
 }
 
 final class WelcomeCoinsPage: WalkPage {
-    var onWalk: (() -> Void)?
+    var onParty: (() -> Void)?
     override var stock: UIColor { .indigoPrint }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     private let coin = Print.art(UIImage(named: "CityCoin"), ratio: 0.46, fit: true)
@@ -385,17 +400,17 @@ final class WelcomeCoinsPage: WalkPage {
         ])
         let title = Print.text("WELCOME TO SISI", size: 14, weight: .bold, color: .pool, mono: true)
         let amount = Print.display("+360 City Coins", size: 37, color: .lemonade)
-        let detail = Print.text("Find today’s color in three photos. Make a card and share it with the city when you’re ready.", size: 18, weight: .medium, color: .paper)
-        let guide = Print.text("Your coins are in Me. Try both Color lab editions on one finished card. Walks and chats are free.", size: 15, color: .paper)
+        let detail = Print.text("Join a party, meet new people and vote on how the story ends.", size: 18, weight: .medium, color: .paper)
+        let guide = Print.text("Chat and voting are free. Keep your coins for optional room effects or Color lab. Find your balance in Me.", size: 15, color: .paper)
         for label in [title, amount, detail, guide] {
             label.textAlignment = .center
             body.addArrangedSubview(label)
         }
-        body.addArrangedSubview(Print.button("Open today’s walk", orange: true) { [weak self] in
+        body.addArrangedSubview(Print.button("Join Plot Party", orange: true) { [weak self] in
             guard let self else { return }
-            self.dismiss(animated: true, completion: self.onWalk)
+            self.dismiss(animated: true, completion: self.onParty)
         })
-        body.addArrangedSubview(Print.control("Browse City wall", ink: .paper) { [weak self] in
+        body.addArrangedSubview(Print.control("Explore Sisi", ink: .paper) { [weak self] in
             self?.dismiss(animated: true)
         })
     }

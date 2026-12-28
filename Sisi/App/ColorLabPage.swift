@@ -71,15 +71,16 @@ final class ColorLabPage: WalkPage {
                 throw ServiceError("Couldn’t check your balance. Reconnect before unlocking this edition.")
             }
             guard balance >= edition.cost else { self.topUp(for: edition); return }
+            let sandbox = self.wallet.sandbox
             self.notice("Unlock \(edition.name)?",
                         "Spend \(edition.cost) coins on this card. You’ll have \((balance - edition.cost).formatted()) left. Opening it again is free.",
                         confirm: "Spend \(edition.cost) coins") { [weak self] in
-                self?.unlock(edition, owner: owner, quotedBalance: balance)
+                self?.unlock(edition, owner: owner, quotedBalance: balance, sandbox: sandbox)
             }
         }
     }
 
-    private func unlock(_ edition: ColorEdition, owner: UUID, quotedBalance: Int) {
+    private func unlock(_ edition: ColorEdition, owner: UUID, quotedBalance: Int, sandbox: Bool) {
         guard let walk, navigationController?.topViewController === self else { return }
         performWork("Unlocking edition…") { [weak self] in
             guard let self, self.cloud.user == owner else { return }
@@ -94,7 +95,8 @@ final class ColorLabPage: WalkPage {
                 self.topUp(for: edition)
                 return
             }
-            guard self.wallet.balance == quotedBalance, !self.wallet.offline, !self.wallet.settling else {
+            guard self.wallet.sandbox == sandbox, self.wallet.balance == quotedBalance,
+                  !self.wallet.offline, !self.wallet.settling else {
                 throw ServiceError("Check your current balance and confirm the unlock again. No coins were spent.")
             }
             let result: String
@@ -110,7 +112,11 @@ final class ColorLabPage: WalkPage {
             }
             guard owner == self.cloud.user else { return }
             if result == "short" { self.topUp(for: edition); return }
+            if result == "changed" {
+                throw ServiceError("Your balance changed. No coins were spent. Review the new balance and try again.")
+            }
             guard self.wallet.owns(edition, on: self.card) else { throw ServiceError("Reopen this card to check your unlock.") }
+            if result == "spent" { self.successFeedback() }
             let note = result == "spent" ? "\(edition.cost) coins spent" : "Already unlocked · No charge"
             let balance = self.wallet.balance?.formatted() ?? "—"
             self.push(EditionPage(walk, edition, receipt: "\(note) · \(balance) left"))

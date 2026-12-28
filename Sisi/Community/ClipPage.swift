@@ -66,16 +66,17 @@ final class ClipPage: MemberPage {
         }
         controls.addArrangedSubview(adaptive(buttons))
         time.textAlignment = .center
-        let seek: (Double) -> Void = { [weak self] delta in
-            guard let self, let duration = self.player.currentItem?.duration.seconds, duration.isFinite else { return }
-            self.player.seek(to:CMTime(seconds:min(duration,max(0,self.player.currentTime().seconds+delta)),preferredTimescale:600))
-        }
-        time.textAlignment = .center
         controls.addArrangedSubview(time)
-        controls.addArrangedSubview(adaptive([
-            Print.control("Back 5s", ink: .paper) { seek(-5) },
-            Print.control("Ahead 5s", ink: .paper) { seek(5) }
-        ]))
+        if program == nil {
+            let seek: (Double) -> Void = { [weak self] delta in
+                guard let self, let duration = self.player.currentItem?.duration.seconds, duration.isFinite else { return }
+                self.player.seek(to:CMTime(seconds:min(duration,max(0,self.player.currentTime().seconds+delta)),preferredTimescale:600))
+            }
+            controls.addArrangedSubview(adaptive([
+                Print.control("Back 5s", ink: .paper) { seek(-5) },
+                Print.control("Ahead 5s", ink: .paper) { seek(5) }
+            ]))
+        }
         if let post, post.status == "approved" {
             let like = Print.control(post.liked ? "Unlike" : "Like", ink: .paper) {}
             like.addAction(UIAction { [weak self, weak like] _ in
@@ -112,6 +113,7 @@ final class ClipPage: MemberPage {
                       let item = self.player.currentItem, item.status == .readyToPlay,
                       now.seconds.isFinite, item.duration.seconds.isFinite else { return }
                 self.lastPosition = now.seconds
+                guard self.program == nil else { return }
                 let duration = Int(item.duration.seconds.rounded())
                 let position = min(duration, max(0, Int(now.seconds.rounded())))
                 self.time.text = String(format: "%d:%02d / %d:%02d", position / 60, position % 60,
@@ -151,6 +153,9 @@ final class ClipPage: MemberPage {
     }
 
     private func displayState() {
+        if program != nil {
+            time.isHidden = replacing == nil && !interrupted && player.currentItem?.status == .readyToPlay
+        }
         if replacing != nil {
             play.setTitle("Cancel", for: .normal)
             time.text = "Opening clip…"

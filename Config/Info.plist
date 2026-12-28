@@ -11,8 +11,8 @@
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
-    <key>NSCameraUsageDescription</key><string>See yourself while waiting for a video call or video room. You can also photograph colors, take a profile photo and film City wall clips.</string>
-    <key>NSMicrophoneUsageDescription</key><string>Check your microphone level while waiting for a call or room, and record sound when filming City wall clips.</string>
+    <key>NSCameraUsageDescription</key><string>See yourself on the video waiting screen, take a profile photo, capture colors or record a clip for Moments.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Check your microphone level on the waiting screen or record sound for a clip you choose to share in Moments.</string>
     <key>UILaunchScreen</key><dict>
         <key>UIColorName</key><string>LaunchPaper</string>
         <key>UIImageName</key><string>SisiMark</string>

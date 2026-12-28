@@ -51,12 +51,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 enum HomeSection: String, CaseIterable {
-    case city = "City", rooms = "Rooms", play = "Play", inbox = "Inbox", me = "Me"
+    case city = "Home", rooms = "Live", inbox = "Chats", play = "Play", me = "Me"
 
     var art: String {
         switch self {
         case .city: return "Town"
-        case .rooms: return "Headphones"
+        case .rooms: return "FilmRoll"
         case .play: return "Joystick"
         case .inbox: return "Mailbox"
         case .me: return "Walker"

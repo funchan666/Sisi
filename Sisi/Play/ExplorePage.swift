@@ -82,16 +82,80 @@ extension WalkPage {
 
 final class ExplorePage: WalkPage {
     override var stock: UIColor { .lemonPaper }
+    private let deck = LiveWalk.allCases.flatMap { room in room.scenes.map { (room, $0) } }.shuffled()
+    private var position = 0
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        draw()
+    }
+
+    private func draw() {
+        clear()
+        let (room, scene) = deck[position]
+        body.addArrangedSubview(Print.partyTitle("Twist cards", sticker: "MatchPair", size: 33))
+        body.addArrangedSubview(Print.text("Try an ending, then send the question to a friend. What will they pick?", size: 16, weight: .medium))
+        let number = Print.text("\(room.topic.uppercased())   /   \(position + 1) OF \(deck.count)", size: 14, weight: .bold, color: room.accent)
+        let prompt = Print.display(scene.question, size: 27, color: .paper)
+        let heading = Print.sideBySide(Print.column([number, prompt], gap: 8), art: "Detective", width: 72)
+        let reveal = Print.text("Choose a twist to see what happens.", size: 17, weight: .semibold, color: .lemonade)
+        let row = adaptive([], minimum: 87)
+        let panel = Print.inset([heading, row, reveal], on: .indigoPrint, pad: 16, gap: 18)
+        panel.layer.cornerRadius = 24
+        panel.layer.cornerCurve = .continuous
+        for option in scene.options {
+            let button = Print.control(option.label, ink: .ink, fill: .paper) { [weak row, weak reveal] in
+                for case let item as UIButton in row?.arrangedSubviews ?? [] {
+                    let selected = item.accessibilityLabel == option.label
+                    item.backgroundColor = selected ? room.accent : .paper
+                    if selected { item.accessibilityTraits.insert(.selected) }
+                    else { item.accessibilityTraits.remove(.selected) }
+                }
+                reveal?.text = option.ending
+                UIAccessibility.post(notification: .announcement, argument: option.ending)
+            }
+            button.accessibilityLabel = option.label
+            row.addArrangedSubview(button)
+        }
+        body.addArrangedSubview(panel)
+        let send = Print.quickLink("Send card", art: "Mailbox", on: .lemonade, compact: true) { [weak self] in
+            self?.openMessages(invite: .twist(scene))
+        }
+        let next = Print.quickLink("Next card", art: "MatchPair", on: .lilac, compact: true) { [weak self] in
+            guard let self else { return }
+            self.position = (self.position + 1) % self.deck.count
+            self.draw()
+            self.scroll.setContentOffset(.zero, animated: false)
+            UIAccessibility.post(notification: .layoutChanged, argument: self.body.arrangedSubviews.first)
+        }
+        body.addArrangedSubview(adaptive([send, next], minimum: 132))
+        body.addArrangedSubview(Print.display("Play together", size: 24))
+        let invite = Print.column([Print.display("Invite a friend", size: 22, color: .ink),
+                                   Print.text("Watch together and pick a twist.", size: 15, color: .ink)], gap: 3)
+        let face = Print.inset([Print.sideBySide(invite, art: "FilmRoll", width: 58)], on: .cornflower)
+        body.addArrangedSubview(PrintAction(face, label: "Invite a friend to a watch room") { [weak self] in
+            self?.chooseWatchRoom()
+        })
+        body.addArrangedSubview(Print.display("Solo extras", size: 24))
+        body.addArrangedSubview(adaptive([
+            Print.quickLink("Arcade", art: "Joystick", on: .paper) { [weak self] in self?.push(ArcadePage()) },
+            Print.quickLink("Color games", art: "SwatchFan", on: .paper) { [weak self] in self?.push(ColorCollectionPage()) }
+        ], minimum: 135))
+    }
+}
+
+private final class ColorCollectionPage: WalkPage {
+    override var stock: UIColor { .lemonPaper }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         clear()
-        if homeSection == nil { header("Explore & play") }
+        header("Color games")
         let stamps = StreetStamps(book.walks)
         let available = stamps.quests.filter { stamps.matches[$0.name] == nil }
         let front = StreetBoard.featured
         let note = "\(front.name)  ·  \(front.count(in: stamps)) of 9 found. See all three routes."
-        let street = Print.panorama(front.art, fullWidth: homeSection != nil)
+        let street = Print.panorama(front.art)
         let label = Print.inset([
             Print.display("Street bingo", size: 30, color: .ink, design: .serif),
             Print.text(note, size: 16, weight: .medium, color: .ink)
@@ -104,15 +168,7 @@ final class ExplorePage: WalkPage {
         let bingo = PrintAction(face, label: "Street bingo", detail: note) { [weak self] in
             self?.push(RoutesPage())
         }
-        if homeSection != nil {
-            face.layer.cornerRadius = 0
-            addCover(bingo, showsBack: false, panorama: street)
-        } else {
-            body.addArrangedSubview(bingo)
-        }
-        if homeSection != nil {
-            label.directionalLayoutMargins = .init(top: 16, leading: 0, bottom: 16, trailing: 0)
-        }
+        body.addArrangedSubview(bingo)
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: body.leadingAnchor),
             label.trailingAnchor.constraint(equalTo: body.trailingAnchor),
@@ -121,6 +177,9 @@ final class ExplorePage: WalkPage {
         ])
 
         let today = ColorQuest.today()
+        body.addArrangedSubview(Print.control("Today’s challenge · " + today.name, ink: today.target.foreground, fill: today.target.color) { [weak self] in
+            self?.openToday()
+        })
         let invite = Print.text("Invite a friend to find " + today.name, size: 16, weight: .semibold,
                                 color: today.target.foreground)
         let heading = Print.display("Walk together", size: 23, color: today.target.foreground)

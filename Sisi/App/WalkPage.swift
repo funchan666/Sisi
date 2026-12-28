@@ -12,7 +12,6 @@ class WalkPage: UIViewController {
     private var artworkLeft: NSLayoutConstraint!
     private var artworkRight: NSLayoutConstraint!
     private let statusShade = CAGradientLayer()
-    private let dockShade = CAGradientLayer()
     private var obscuredTop: CGFloat = 0
     private var obscuredBottom: CGFloat = 0
     private var start: NSLayoutConstraint!
@@ -87,7 +86,6 @@ class WalkPage: UIViewController {
         ])
         if let section = homeSection {
             title = section.rawValue
-            view.layer.addSublayer(dockShade)
             installFooter(navigationStrip(section))
         }
         let dismiss = UITapGestureRecognizer(target: self, action: #selector(endTyping))
@@ -119,11 +117,9 @@ class WalkPage: UIViewController {
         footer = strip
         view.addSubview(strip)
         strip.translatesAutoresizingMaskIntoConstraints = false
-        if homeSection == nil {
-            view.keyboardLayoutGuide.usesBottomSafeArea = true
-            scrollEnd.isActive = false
-            scroll.bottomAnchor.constraint(equalTo: strip.topAnchor).isActive = true
-        }
+        if homeSection == nil { view.keyboardLayoutGuide.usesBottomSafeArea = true }
+        scrollEnd.isActive = false
+        scroll.bottomAnchor.constraint(equalTo: strip.topAnchor, constant: homeSection == nil ? 0 : -6).isActive = true
         let end = strip.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         footerEnd = end
         NSLayoutConstraint.activate([
@@ -219,13 +215,6 @@ class WalkPage: UIViewController {
                                        width: view.bounds.width, height: height + 8)
             statusShade.locations = [0, 0.62, 1]
             statusShade.colors = [tint, tint, color.withAlphaComponent(0).cgColor]
-        }
-        if homeSection != nil, let footer {
-            let start = footer.frame.minY - 18
-            dockShade.frame = CGRect(x: view.bounds.minX, y: start, width: view.bounds.width,
-                                     height: max(1, scroll.frame.maxY - start))
-            dockShade.locations = [0, NSNumber(value: Double(min(1, 30 / dockShade.bounds.height))), 1]
-            dockShade.colors = [base.withAlphaComponent(0).cgColor, base.withAlphaComponent(0.88).cgColor, base.cgColor]
         }
     }
 
@@ -334,6 +323,16 @@ class WalkPage: UIViewController {
         back.widthAnchor.constraint(equalToConstant: 44).isActive = true
         back.heightAnchor.constraint(equalToConstant: 44).isActive = true
         return back
+    }
+
+    func successFeedback() {
+        guard let view = viewIfLoaded, view.window?.windowScene?.activationState == .foregroundActive,
+              navigationController?.topViewController === self, presentedViewController == nil else { return }
+        if #available(iOS 17.5, *) {
+            UINotificationFeedbackGenerator(view: view).notificationOccurred(.success)
+        } else {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
     }
 
     func header(_ title: String) {

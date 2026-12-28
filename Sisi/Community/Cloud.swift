@@ -174,7 +174,7 @@ final class Cloud {
     var isDeviceAccount: Bool { auth?.user.is_anonymous == true }
     var accountEmail: String? { isDeviceAccount ? nil : auth?.user.email }
     var configured: Bool { host.hasSuffix(".supabase.co") && !key.isEmpty && !key.contains("$(") }
-    static let offline = "City wall is unavailable. You can still collect colors and keep your private book."
+    static let offline = "Can’t load Moments. Check your connection and try again."
     private var generation = UUID() {
         didSet {
             checkedGuideImport = nil
@@ -201,7 +201,7 @@ final class Cloud {
         req.setValue(key, forHTTPHeaderField: "apikey")
         req.setValue(type, forHTTPHeaderField: "Content-Type")
         if !login {
-            guard let token else { throw ServiceError("Sign in to use City wall.") }
+            guard let token else { throw ServiceError("Sign in to use Moments.") }
             req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         }
         if let json { req.httpBody = try JSONSerialization.data(withJSONObject: json) }
@@ -536,6 +536,20 @@ final class Cloud {
                   let current = try? await profile(owner),
                   current.pendingAvatar == path || current.avatar == path else { throw error }
         }
+    }
+
+    func liveDirectory() async throws -> Data {
+        try await call("functions/v1/live-directory", method: "GET")
+    }
+
+    func roomCounts() async throws -> [String: Int] {
+        let data = try await call("rest/v1/rpc/sisi_room_counts", json: [:])
+        return try JSONDecoder().decode([String: Int].self, from: data)
+    }
+
+    func liveWalk<T: Decodable>(_ action: String, _ payload: [String: String]) async throws -> T {
+        let data = try await call("rest/v1/rpc/sisi_party_room", json: ["action": action, "payload": payload])
+        return try JSONDecoder().decode(T.self, from: data)
     }
 
     func social<T: Decodable>(_ action: String, _ args: [String: Any] = [:]) async throws -> T {

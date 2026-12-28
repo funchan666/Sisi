@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sisi · City Color Walks</title>
+<meta name="description" content="Watch short videos together, chat live and pick a story ending with friends. Find help with Sisi accounts, room safety and City Coins.">
+<title>Sisi · Plot Party</title>
 <script src="/return.js"></script>
 <link rel="stylesheet" href="./print.css">
 <link rel="icon" href="./icon.png">
@@ -17,32 +18,44 @@
   <div><p id="next-step"></p></div>
 </section>
 <section class="cover" id="cover">
-  <div><h1>Find <span id="shade">Tangerine</span></h1>
-    <p id="clue">Look for a market crate, a café awning or a bicycle reflector.</p>
-    <button type="button" id="another" hidden>Try another color</button>
+  <div><h1>Plot Party</h1>
+    <p>One minute. Three twists. Pick an ending with friends in Sisi.</p>
+    <div id="sample" hidden>
+      <p id="question">The lights cut out. Who stole the show?</p>
+      <div class="choices" role="group" aria-labelledby="question">
+        <button type="button" aria-pressed="false">A pigeon</button>
+        <button type="button" aria-pressed="false">My ex</button>
+        <button type="button" aria-pressed="false">A hologram</button>
+      </div>
+      <p id="ending" role="status">Try this card here. Your pick stays on this page.</p>
+    </div>
   </div>
-  <img src="bird.webp" width="1024" height="683" alt="A street pigeon dashes by with a camera.">
+  <img src="bird.webp" width="1024" height="683" alt="A pigeon rushes in with a camera.">
 </section>
 <section class="story">
   <img src="camera.png" width="144" height="104" alt="">
-  <h2>Three finds.<br>One city card.</h2>
-  <div><p>On your next walk, take three photos of the same color in different places. Tap each photo in Sisi to pick the shade you noticed.</p>
-  <p>Keep the trio in your private book. Finish a walk another day if the light changes.</p>
-  <p>Use the sign-in method shown in Sisi, either email and password or one tap. You can start a walk without sharing your location.</p></div>
+  <h2>Pick the twist.</h2>
+  <div><p>Open Home and choose Chaos, Magic or Mystery. Each room shares a short looping video and a live group chat.</p>
+  <p>Vote once in the first 45 seconds. The room sees the winning ending in writing for the final 15 seconds. Tied choices share the spotlight. The video stays the same.</p></div>
 </section>
 <section class="story community">
   <img src="prints.png" width="128" height="116" alt="">
-  <h2>Walk the same color<br>in different cities.</h2>
-  <div><p>Open City wall to see how other photographers found today’s color. Tap a shade in a post to try it on your own street.</p>
-  <p>Trade friend codes and follow each other to chat. Send a color challenge, recommend a video room or invite a friend to listen to the same track.</p></div>
+  <h2>Ask a friend.</h2>
+  <div><p>Send a twist card from the reveal or choose a question in Play. Your friend gets the question without the spoiler. They can pick an ending, edit it or write their own.</p>
+  <p>Follow each other to chat privately. Send a room invitation when you want to watch together. Or pick the same track in Vinyl Club and tap Listen together on both phones.</p></div>
 </section>
 <section class="story play">
   <img src="play.webp" width="360" height="360" alt="" loading="lazy">
-  <h2>Play with<br>your finds.</h2>
-  <div><p>A red mailbox can fill the Tomato square in Street bingo. Find Jade and Ginkgo to finish the top row of Market day.</p>
-  <p>In Play, fill a 21-color passport or pick a shade from a photo to start a new walk. Your daily challenge will still be there.</p>
-  <p>Staying in? Try five rounds of Odd one out, Color memory or Light ladder. The games can use colors from your own walks.</p>
-  <p>Finish a card to try Color lab. New accounts get 360 City Coins, enough for a six-color neon palette and a three-stop trail. Extra coins are available through optional <a href="/terms/#coins">App Store purchases</a>. Chat and invitations are free.</p></div>
+  <h2>Between rounds</h2>
+  <div><p>Try a solo arcade game or make a photo trio in Color games. Keep it in My book or submit it to Moments.</p>
+  <p>Watching, voting, chat and twist cards are free. New accounts get 360 City Coins. Flash is free, Postcard costs 20 coins and Bravo costs 60 coins per send. Optional effects never affect the vote. See <a href="/terms/#coins">City Coins and purchases</a> for details.</p></div>
+</section>
+<section class="story">
+  <img src="icon.png" width="96" height="96" alt="">
+  <h2>Need help?</h2>
+  <div><p>For a missing top-up, stay signed in. Go to Me, open City Coins and tap Check purchases before buying again.</p>
+  <p>To report a message or block its sender, tap the message in the room. You can manage blocks or delete your account under Me.</p>
+  <p>For account, payment or safety questions, <a href="mailto:Sisihelpumore2026@gmail.com">email Sisi support</a>. Never send passwords or verification codes.</p></div>
 </section>
 </main>
 <script src="walk.js" defer></script>

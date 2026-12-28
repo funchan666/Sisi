@@ -70,7 +70,7 @@ enum Station: String, CaseIterable, Decodable {
                             .commons("City at night · youtube.com/user/Editor", "City_at_night.webm"),
                             .commons("City code · takumatakahashi & Shugo Hirao",
                                      "Sonificaton_of_city_night_light_patterns.webm"),
-                            Credit(label: "CC BY 3.0 · Two films joined with a musical intro",
+                            Credit(label: "CC BY 3.0 · Two clips joined with a musical intro",
                                    url: "https://creativecommons.org/licenses/by/3.0/"),
                             Credit(label: "Intro · Ease into Night by HoliznaCC0",
                                    url: "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/ease-into-night-lofi-relax-chill/")
@@ -105,13 +105,13 @@ enum Station: String, CaseIterable, Decodable {
         case .blue:
             return [Film(slug: "sofa-wave", title: "A wave from home", length: "0:11", silent: true)]
         case .market:
-            return [Film(slug: "coffee-for-two", title: "Coffee for two", length: "0:10", silent: true)]
+            return [Film(slug: "coffee-for-two", title: "Coffee for two", length: "0:10", credits: [Credit(label: "Tim Douglas · Pexels", url: "https://www.pexels.com/video/woman-taking-selfie-while-having-coffee-with-friend-6565403/")], silent: true)]
         case .vinyl:
-            return [Film(slug: "at-the-turntable", title: "At the turntable", length: "0:34", silent: true),
+            return [Film(slug: "at-the-turntable", title: "At the turntable", length: "0:34", credits: [Credit(label: "cottonbro studio · Pexels", url: "https://www.pexels.com/video/woman-listening-on-her-turntable-6875066/")], silent: true),
                     Film(slug: "guitar-at-home", title: "Home session", length: "0:12", silent: true),
                     Film(slug: "window-guitar", title: "By the window", length: "0:17", silent: true)]
         case .rain:
-            return [Film(slug: "after-hours-studio", title: "After hours", length: "0:25", silent: true),
+            return [Film(slug: "after-hours-studio", title: "After hours", length: "0:25", credits: [Credit(label: "cottonbro studio · Pexels", url: "https://www.pexels.com/video/man-doing-audio-recording-6892917/")], silent: true),
                     Film(slug: "living-room", title: "Lamplight", length: "0:11", silent: true)]
         }
     }
@@ -392,14 +392,25 @@ extension Station {
 }
 
 enum SocialInvite {
+    case twist(PartyScene)
+    case live(LiveWalk)
     case room(Station, track: Station.Track? = nil)
     case color(Shade)
 
+    private static let twists: [String: PartyScene] = {
+        var records = [String: PartyScene]()
+        for room in LiveWalk.allCases {
+            for scene in room.scenes { records[SocialInvite.twist(scene).invitation] = scene }
+        }
+        return records
+    }()
     private static let prefix = "Find this color with me · Sisi #"
 
     var name: String {
         switch self {
         case .room(let room, let track): return track.map { room.name + " · " + $0.option } ?? room.name
+        case .twist(let scene): return "Twist card · " + scene.question
+        case .live(let walk): return "Live chat · " + walk.name
         case .color(let shade): return "Walk together · " + shade.hex
         }
     }
@@ -409,6 +420,9 @@ enum SocialInvite {
         case .room(let room, let track):
             guard let track else { return room.invitation }
             return "Let’s listen to \(track.title) (\(track.option)). " + room.invitation
+        case .twist(let scene):
+            return "Sisi twist · " + scene.question + "  " + scene.options.map(\.label).joined(separator: " / ")
+        case .live(let walk): return walk.invitation
         case .color(let shade): return Self.prefix + String(shade.hex.dropFirst())
         }
     }
@@ -427,6 +441,9 @@ enum SocialInvite {
     }
 
     static func read(_ text: String) -> SocialInvite? {
+        if let start = text.range(of: "Sisi twist · ", options: .backwards),
+           let scene = twists[String(text[start.lowerBound...])] { return .twist(scene) }
+        if let walk = LiveWalk.allCases.first(where: { text.hasSuffix($0.invitation) }) { return .live(walk) }
         if let room = Station.allCases.first(where: { text.hasSuffix($0.invitation) }) {
             let track = room.tracks.first { text.hasSuffix(SocialInvite.room(room, track: $0).invitation) }
             return .room(room, track: track)
@@ -438,7 +455,7 @@ enum SocialInvite {
         return .color(Shade(rgb: rgb))
     }
 
-    @MainActor func heading() -> UIView {
+    @MainActor func heading(inConversation: Bool = false) -> UIView {
         switch self {
         case .room(let room, let track):
             let title = Print.display(room.name, size: 23, color: .ink, design: .serif)
@@ -449,6 +466,23 @@ enum SocialInvite {
             let row = Print.row([cover, copy], equal: false)
             row.alignment = .center
             return Print.inset([row], on: room.theme, pad: 10)
+        case .twist(let scene):
+            let tag = Print.text(inConversation ? "TWIST CARD · TAP TO PLAY" : "TWIST CARD", size: 12, weight: .heavy, color: .indigoPrint)
+            let title = Print.display(scene.question, size: 19, color: .ink)
+            let choices = Print.text(scene.options.map(\.label).joined(separator: "  /  "), size: 14, weight: .semibold, color: .indigoPrint)
+            let question = Print.sideBySide(Print.column([tag, title], gap: 4), art: "MatchPair", width: 44)
+            return Print.inset([question, choices], on: .lilac, pad: 13, gap: 9)
+        case .live(let walk):
+            if inConversation { return LivePoster(walk, large: false) }
+            let info = Print.column([Print.display(walk.name, size: 22, color: .ink),
+                                     Print.text("Watch, vote & chat", size: 15, color: .ink)], gap: 4)
+            let photo = ProgramCover(walk.cover, tint: walk.accent, focus: 0.26, pixels: 300)
+            photo.widthAnchor.constraint(equalToConstant: 58).isActive = true
+            photo.heightAnchor.constraint(equalToConstant: 58).isActive = true
+            photo.layer.cornerRadius = 14
+            let row = Print.row([photo, info], gap: 12, equal: false)
+            row.alignment = .center
+            return Print.inset([row], on: walk.accent, pad: 10)
         case .color(let shade):
             let code = Print.display(shade.hex, size: 24, color: shade.foreground)
             let text = Print.text("Walk together", size: 16, weight: .bold, color: shade.foreground)
@@ -492,11 +526,66 @@ extension WalkPage {
             push(account)
         } else { push(InboxPage(invite: invite)) }
     }
+
+    func twistDeck() -> UIButton {
+        let title = Print.display("Twist cards", size: 23, color: .ink)
+        let note = Print.text("Send a scene. Let a friend pick the ending.", size: 15, weight: .medium, color: .ink)
+        let line = Print.sideBySide(Print.column([title, note], gap: 3), art: "MatchPair", width: 66)
+        let face = Print.inset([line], on: .lilac, pad: 14)
+        return PrintAction(face, label: "Twist cards", detail: note.text) { [weak self] in
+            self?.pickTwist { [weak self] card in self?.openMessages(invite: card) }
+        }
+    }
+
+    func pickTwist(choose: @escaping (SocialInvite) -> Void) {
+        guard presentedViewController == nil, let owner = cloud.user else { return }
+        let page = WalkPage()
+        page.loadViewIfNeeded()
+        let close = Print.control("Done") { [weak page] in page?.dismiss(animated: true) }
+        page.body.addArrangedSubview(page.adaptive([Print.partyTitle("Twist cards", sticker: "MatchPair", size: 25), Print.trailing(close)], minimum: 132, equal: false))
+        page.body.addArrangedSubview(Print.text("Pick a card to add to a private chat. Your friend can choose an ending or write their own.", size: 16))
+        for room in LiveWalk.allCases {
+            page.body.addArrangedSubview(Print.display(room.topic, size: 22))
+            for scene in room.scenes {
+                let card = SocialInvite.twist(scene)
+                page.body.addArrangedSubview(PrintAction(card.heading(), label: scene.question) { [weak page] in
+                    page?.dismiss(animated: true) {
+                        if Cloud.shared.user == owner { choose(card) }
+                    }
+                })
+            }
+        }
+        present(page, animated: true)
+    }
+
+    func chooseWatchRoom(with friend: Photographer? = nil) {
+        guard let owner = cloud.user, presentedViewController == nil else { return }
+        let sheet = WalkPage()
+        sheet.loadViewIfNeeded()
+        let close = Print.control("Cancel") { [weak sheet] in sheet?.dismiss(animated: true) }
+        sheet.body.addArrangedSubview(sheet.adaptive([Print.display("Watch together", size: 25), Print.trailing(close)], minimum: 123, equal: false))
+        let recipient = friend.map { "Invite " + $0.name } ?? "Choose a room, then a friend"
+        sheet.body.addArrangedSubview(Print.text(recipient + ". You can add a message before sending.", size: 16))
+        for room in LiveWalk.allCases {
+            let choice = SocialInvite.live(room)
+            sheet.body.addArrangedSubview(PrintAction(choice.heading(), label: room.name, detail: room.prompt) { [weak self, weak sheet] in
+                sheet?.dismiss(animated: true) {
+                    guard let self, self.cloud.user == owner, self.navigationController?.topViewController === self else { return }
+                    if let friend {
+                        self.push(ChatPage(friend.id, friend.name, invite: choice))
+                    } else {
+                        self.openMessages(invite: choice)
+                    }
+                }
+            })
+        }
+        present(sheet, animated: true)
+    }
 }
 
 final class StationsPage: WalkPage {
-    private enum Section: String, CaseIterable { case all = "All", video = "Video", voice = "Voice", saved = "Saved" }
-    private var selected = Section.all
+    private enum Section: String, CaseIterable { case live = "Live", all = "Rooms", video = "Video", voice = "Voice", saved = "Saved" }
+    private var selected = Section.live
     private var savedRequest: Task<Void, Never>?
 
     override func viewDidLoad() {
@@ -514,7 +603,7 @@ final class StationsPage: WalkPage {
         savedRequest?.cancel()
         clear()
         if homeSection == nil { header("Rooms") }
-        let intro = Print.text("Share city films, music and radio with friends.", size: 16, weight: .medium, color: .paper)
+        let intro = Print.display(selected == .live ? "Plot Party" : "Rooms", size: 31, color: .paper)
         let people = Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in
             guard let self else { return }
             if self.cloud.user == nil { self.push(AccountPage()) }
@@ -528,11 +617,18 @@ final class StationsPage: WalkPage {
                 self.render()
             }
         }
-        let filters = adaptive(choices, minimum: 62)
+        let filters = adaptive(choices, minimum: 57)
         filters.spacing = 6
         body.addArrangedSubview(filters)
         var list = Station.allCases
         switch selected {
+        case .live:
+            body.addArrangedSubview(Print.text("Join the chat and vote on a twist. The room picks the ending.", size: 16, weight: .medium, color: .paper))
+            addWatchCard(.bloom, to: body, large: true)
+            addWatchCard(.cafe, to: body)
+            addWatchCard(.neon, to: body)
+            body.addArrangedSubview(ProgramPhoto.retryRow(ink: ink))
+            return
         case .all: list = [.blue, .vinyl, .rain, .market]
         case .voice: list = list.filter { !$0.video }
         case .video: list = list.filter(\.video)
@@ -561,7 +657,7 @@ final class StationsPage: WalkPage {
         let count: String
         if room.video {
             let total = room.filmShelf.count + (room.episode == nil ? 0 : 1)
-            count = "\(total) films"
+            count = "\(total) clips"
         } else {
             count = "\(room.tracks.count) tracks"
         }

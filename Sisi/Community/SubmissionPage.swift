@@ -24,7 +24,7 @@ final class SubmissionPage: MediaPage {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        header("Post to City wall")
+        header("Post to Moments")
         body.addArrangedSubview(triptych(walk, compact:true))
         guard cloud.user != nil else {
             body.addArrangedSubview(Print.text(cloud.configured ? "Sign in before starting a walk to publish it. Your guest book stays private." : Cloud.offline))
@@ -91,7 +91,7 @@ final class SubmissionPage: MediaPage {
         } else {
             let use: (URL) -> Void = { [weak self] url in self?.prepare(url) }
             preview.addArrangedSubview(adaptive([
-                Print.quickLink("Film clip", art: "CallVideo", on: .pool, compact: true) { [weak self] in self?.camera(clip: use) },
+                Print.quickLink("Record clip", art: "CallVideo", on: .pool, compact: true) { [weak self] in self?.camera(clip: use) },
                 Print.quickLink("Add clip", art: "FilmRoll", on: .cornflower, compact: true) { [weak self] in self?.library(clip: use) }
             ], minimum: 126))
         }

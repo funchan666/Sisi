@@ -8,7 +8,7 @@ final class StationPage: MemberPage {
     private var saveRequest: Task<Void, Never>?
     private var saving = false
     private let saveSlot = Print.column([], gap: 0)
-    private enum Shelf: String, CaseIterable { case films = "Films", colors = "Colors", city = "People" }
+    private enum Shelf: String, CaseIterable { case films = "Clips", colors = "Colors", city = "People" }
     private var shelf = Shelf.films
     private var filmPage = 0
     private var colorPage = 0
@@ -138,7 +138,7 @@ final class StationPage: MemberPage {
         case .films:
             let films = room.filmShelf
             let slice = pageRange(total: films.count, size: 3, page: filmPage)
-            shelfItems.addArrangedSubview(pager("Films", range: slice, total: films.count))
+            shelfItems.addArrangedSubview(pager("Clips", range: slice, total: films.count))
             for film in films[slice] {
                 shelfItems.addArrangedSubview(filmCard(film))
             }
@@ -224,8 +224,7 @@ final class StationPage: MemberPage {
         let photo = ProgramPhoto(film.slug + ".jpg", tint: room.theme, ratio: ratio,
                                  pixels: film.landscape ? 960 : 560)
         let label = Print.display(film.title, size: 21, color: .ink)
-        let action = film.silent ? "Play silent short" : "Play episode"
-        let cue = Print.text(action + "  ·  " + film.length, size: 15, weight: .bold, color: .ink)
+        let cue = Print.text(film.silent ? "Watch · No sound" : "Watch", size: 15, weight: .bold, color: .ink)
         let card: UIStackView
         if film.landscape {
             card = Print.column([photo, Print.inset([label, cue], on: room.theme, pad: 12)], gap: 0)
@@ -263,7 +262,7 @@ final class StationPage: MemberPage {
                     return
                 }
                 self.cloud.report("media")
-                self.notice("Film unavailable", "Check your connection and try again.", confirm: "Retry") {
+                self.notice("Video unavailable", "Check your connection and try again.", confirm: "Retry") {
                     [weak self, weak cue] in
                     if let cue { self?.openFilm(film, cue: cue) }
                 }
@@ -277,9 +276,9 @@ final class StationPage: MemberPage {
         guides.arrangedSubviews.forEach { $0.removeFromSuperview() }
         guard shelf == .city else { return }
         let hue = ColorQuest.custom(room.shade).name
-        neighbors.addArrangedSubview(Print.display(hue + " on City wall", size: 23, color: .paper))
+        neighbors.addArrangedSubview(Print.display(hue + " on Moments", size: 23, color: .paper))
         guard let member = cloud.user else {
-            neighbors.addArrangedSubview(Print.control("Sign in to meet photographers", ink: room.theme) { [weak self] in
+            neighbors.addArrangedSubview(Print.control("Sign in to meet people", ink: room.theme) { [weak self] in
                 self?.push(AccountPage())
             })
             return
@@ -305,7 +304,7 @@ final class StationPage: MemberPage {
                     if authors.count == 3 { break }
                 }
                 if authors.isEmpty {
-                    self.neighbors.addArrangedSubview(self.emptyState("No other photographers in this color yet",
+                    self.neighbors.addArrangedSubview(self.emptyState("No other posts in this color yet",
                         "Find friends by name or code, or start a walk in this color.", art: "Camera", layout: .inline))
                     self.neighbors.addArrangedSubview(self.huntButton(self.room.shade))
                 }

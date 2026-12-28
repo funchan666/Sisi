@@ -34,11 +34,12 @@ struct ThreadUpdate: Decodable {
     let lines: [WallLine]
 
     func merged(with existing: [WallLine]) -> [WallLine] {
-        var byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+        var byID = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
         for line in lines { byID[line.id] = line }
         let seen = Set(read)
+        var placed = Set<UUID>()
         return order.compactMap { id in
-            guard var line = byID[id] else { return nil }
+            guard placed.insert(id).inserted, var line = byID[id] else { return nil }
             line.seen = seen.contains(id)
             return line
         }

@@ -116,6 +116,15 @@ extension Print {
         return line
     }
 
+    static func partyTitle(_ title: String, sticker: String, color: UIColor = .printInk, size: CGFloat = 29) -> UIView {
+        let mark = spot(sticker, width: 46)
+        mark.transform = CGAffineTransform(rotationAngle: 0.09)
+        let words = display(title, size: size, color: color)
+        let titleRow = row([words, mark, UIView()], gap: 7, equal: false)
+        titleRow.alignment = .center
+        return titleRow
+    }
+
     static func quickLink(_ title: String, art name: String, on paper: UIColor, compact: Bool = false,
                           action: @escaping () -> Void) -> PrintAction {
         let titleLabel = text(title, size: compact ? 15 : 16, weight: .bold, color: .ink)

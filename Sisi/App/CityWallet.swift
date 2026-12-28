@@ -7,6 +7,11 @@ struct CoinPack {
     let coins: Int
     var basePrice: String { String(format: "US$%d.%02d", cents / 100, cents % 100) }
 
+    func acceptsPrice(_ price: Decimal, currency: String, country: String) -> Bool {
+        guard price > 0, !country.isEmpty, !currency.isEmpty else { return false }
+        return country != "USA" || (currency == "USD" && price == Decimal(cents) / 100)
+    }
+
     static let all = [
         CoinPack(id: "mvonpijjjpziojxy", cents: 99, coins: 500),
         CoinPack(id: "lpyfmvvkzuewvemm", cents: 199, coins: 1050),
@@ -49,6 +54,9 @@ struct CoinEntry: Decodable {
         if ref.hasPrefix("void:") { return "Apple refund" }
         if ref.hasPrefix("restore:") { return "Refund reversed" }
         if kind == "welcome" { return "Welcome gift" }
+        if kind.hasPrefix("live_"), let item = WalkGift(rawValue: String(kind.dropFirst(5))) {
+            return "Room gift · " + item.name
+        }
         return ColorEdition(rawValue: kind)?.name ?? "App Store top-up"
     }
 }
@@ -259,9 +267,9 @@ final class CityWallet {
                   CoinPack.all.contains(where: { $0.id == tx.productID }) else { return }
             try? await deliver(item)
         case .unverified(let tx, _):
-            guard tx.appAccountToken == owner,
+            guard tx.appAccountToken == owner, tx.appBundleID == Bundle.main.bundleIdentifier,
+                  tx.productType == .consumable,
                   CoinPack.all.contains(where: { $0.id == tx.productID }) else { return }
-            journal.approvals.remove(tx.productID)
             journal.pending.insert(String(tx.id) + ":unverified")
             persistJournal()
             cloud.report("store")
@@ -376,7 +384,7 @@ final class CityWallet {
     struct Quote {
         let owner: UUID
         let product: Product
-        let storefrontID: String?
+        let storefrontID: String
         let balance: Int
         let sandbox: Bool
     }
@@ -392,13 +400,14 @@ final class CityWallet {
         guard !awaitingApproval(for: pack) else { throw Self.awaitingCredit }
         let initialStore = await Storefront.current
         guard let product = try await Product.products(for: [pack.id]).first,
-              product.id == pack.id, product.type == .consumable, product.price > 0 else {
+              product.id == pack.id, product.type == .consumable else {
             throw ServiceError("This pack isn’t available in the App Store right now.")
         }
-        let store = await Storefront.current
-        if let initialStore, store?.id != initialStore.id { throw Self.storeChanged }
-        if store?.countryCode == "USA",
-           product.price != Decimal(pack.cents) / Decimal(100) || product.priceFormatStyle.currencyCode != "USD" {
+        guard let store = await Storefront.current, !store.id.isEmpty else {
+            throw ServiceError("Couldn’t check your App Store region. Please try again.")
+        }
+        if let initialStore, store.id != initialStore.id { throw Self.storeChanged }
+        guard pack.acceptsPrice(product.price, currency: product.priceFormatStyle.currencyCode, country: store.countryCode) else {
             throw ServiceError("The App Store price has changed. Please try again later.")
         }
         guard owner == cloud.user else { throw CancellationError() }
@@ -407,12 +416,11 @@ final class CityWallet {
             throw ServiceError("This pack couldn’t be confirmed. Please choose it again.")
         }
         try apply(offer)
-        try await cloud.checkCoinService()
         guard owner == cloud.user, !Task.isCancelled else { throw CancellationError() }
         guard let balance, !offline, !needsDelivery, deliveries.isEmpty, !awaitingApproval(for: pack) else {
             throw ServiceError("Check your balance and earlier purchases before buying this pack.")
         }
-        return Quote(owner: owner, product: product, storefrontID: store?.id, balance: balance, sandbox: sandbox)
+        return Quote(owner: owner, product: product, storefrontID: store.id, balance: balance, sandbox: sandbox)
     }
 
     enum Outcome { case credited, cancelled, pending }
@@ -424,6 +432,8 @@ final class CityWallet {
         busy = true
         defer { busy = false }
         await reconcile(owner)
+        guard owner == cloud.user, !Task.isCancelled else { throw CancellationError() }
+        try await cloud.checkCoinService()
         guard await Storefront.current?.id == quote.storefrontID else { throw Self.storeChanged }
         guard owner == cloud.user, !Task.isCancelled, let scene = currentScene(),
               scene.activationState == .foregroundActive else { throw CancellationError() }
@@ -495,7 +505,10 @@ final class CityWallet {
         }
         journal.pending.insert(key)
         journal.signed[key] = signed.jwsRepresentation
-        persistJournal()
+        guard persistJournal() else {
+            notify()
+            throw Self.awaitingCredit
+        }
         let delivery = Task<Void, Error> {
             guard owner == cloud.user else { throw CancellationError() }
             let receipt = try await cloud.redeem(signed.jwsRepresentation)
@@ -521,6 +534,21 @@ final class CityWallet {
         }
     }
 
+    func sendGift(_ item: WalkGift, visit: WalkVisit, key: UUID, quoted: Int, test: Bool) async throws -> WalkAudience {
+        guard item.price > 0, visit.owner == cloud.user, !settling, !offline, test == sandbox, balance == quoted else {
+            throw ServiceError("Please check your balance and try again.")
+        }
+        busy = true
+        defer { busy = false; notify() }
+        let result: WalkAudience = try await visit.update("send", [
+            "id": key.uuidString, "kind": "gift", "body": item.rawValue,
+            "cost": String(item.price), "sandbox": String(test), "quoted": String(quoted)
+        ])
+        guard let snapshot = result.wallet else { throw ServiceError("Check your coin history before sending again.") }
+        try apply(snapshot)
+        return result
+    }
+
     func spend(_ edition: ColorEdition, on card: UUID, owner: UUID, quotedBalance: Int) async throws -> String {
         guard !settling, owner == cloud.user else { throw ServiceError("Wait for your coin request to finish.") }
         guard !offline, balance == quotedBalance else {
@@ -529,7 +557,8 @@ final class CityWallet {
         busy = true
         defer { busy = false }
         let snapshot = try await cloud.coins("spend", [
-            "code": edition.rawValue, "card": card.uuidString, "cost": edition.cost, "sandbox": sandbox
+            "code": edition.rawValue, "card": card.uuidString, "cost": edition.cost,
+            "sandbox": sandbox, "quoted": quotedBalance
         ])
         try apply(snapshot)
         return snapshot.result

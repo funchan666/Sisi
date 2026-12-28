@@ -3,6 +3,9 @@ import UIKit
 @MainActor
 enum ProgramMedia {
     private static var coverHints = [
+        "stage-neon.jpg": "ec2e3982f5f5",
+        "stage-amber.jpg": "82f2a5ed6751",
+        "at-the-turntable.jpg": "70be824a41b1",
         Station.blue.cover: "f2a461cb5a11",
         Station.vinyl.cover: "cf4e58c81263",
         Station.rain.cover: "8c708b469c45",
@@ -15,7 +18,12 @@ enum ProgramMedia {
     }
 
     private static func revision(of file: String) async throws -> String {
-        let data = try await Cloud.shared.photo("programs-v3.json", program: true)
+        let data: Data
+        if file.hasPrefix("stage-") {
+            data = try await Cloud.shared.liveDirectory()
+        } else {
+            data = try await Cloud.shared.photo("programs-v3.json", program: true)
+        }
         guard data.count < 65536 else { throw URLError(.badServerResponse) }
         let entries = try JSONDecoder().decode([String: String].self, from: data)
         try Task.checkCancellation()

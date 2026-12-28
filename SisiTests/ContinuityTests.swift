@@ -2,6 +2,106 @@ import XCTest
 @testable import Sisi
 
 final class ContinuityTests: XCTestCase {
+    @MainActor
+    func testTwistInvitationsRoundTripWithoutSendingAnAnswer() {
+        var unique = Set<String>()
+        for room in LiveWalk.allCases {
+            for scene in room.scenes {
+                let card = SocialInvite.twist(scene)
+                XCTAssertTrue(unique.insert(card.invitation).inserted)
+                XCTAssertEqual(scene.options.count, 3)
+                for option in scene.options {
+                    XCTAssertFalse(card.invitation.contains(option.ending))
+                }
+                for note in ["", "Your turn!", "选一个  Sisi twist · …"] {
+                    let parsed = SocialInvite.split(card.appending(to: note))
+                    XCTAssertEqual(parsed.note, note)
+                    XCTAssertEqual(parsed.attachment?.invitation, card.invitation)
+                }
+                XCTAssertNil(SocialInvite.read(card.invitation + " changed"))
+                let inline = "Quoted " + card.invitation
+                XCTAssertNil(SocialInvite.split(inline).attachment)
+                XCTAssertEqual(SocialInvite.split(inline).note, inline)
+            }
+        }
+        XCTAssertEqual(unique.count, 18)
+    }
+
+    @MainActor
+    func testRoundUsesRoomTallyNotPersonalChoice() throws {
+        let scene = LiveWalk.neon.scene(0)
+        let data = Data(#"{"id":0,"open":false,"choice":1,"votes":[3,1,0]}"#.utf8)
+        let result = try JSONDecoder().decode(PartyRound.self, from: data)
+        XCTAssertEqual(result.total, 4)
+        XCTAssertEqual(result.result(in: scene), scene.options[0].ending)
+        let tie = PartyRound(id: 0, open: false, choice: nil, votes: [2, 0, 2]).result(in: scene)
+        XCTAssertTrue(tie.contains(scene.options[0].ending))
+        XCTAssertTrue(tie.contains(scene.options[2].ending))
+        XCTAssertFalse(tie.contains(scene.options[1].ending))
+        for votes in [[0, 0, 0], [], [1, 2]] {
+            let text = PartyRound(id: 0, open: false, choice: nil, votes: votes).result(in: scene)
+            XCTAssertTrue(text.contains("No votes"))
+        }
+    }
+
+    func testRoomKeepsLastCopyOfEachEventInOrder() {
+        let sender = UUID()
+        let id = UUID()
+        let old = WalkAudience.Event(id: id, author: sender, name: "Kai", kind: "message", body: "Hey", avatar: nil)
+        let gift = WalkAudience.Event(id: UUID(), author: sender, name: "Kai", kind: "gift", body: "camera", avatar: nil)
+        let latest = WalkAudience.Event(id: id, author: sender, name: "Kai", kind: "message", body: "Hi", avatar: nil)
+        let state = WalkAudience(wallet: nil, now: 42, total: 1, host: nil, viewers: [],
+                                 events: [old, gift, gift, latest], round: nil)
+        XCTAssertEqual(state.uniqueEvents, [gift, latest])
+    }
+
+    func testRoomStagesDescribeVotingWithoutShowingPlaybackTime() {
+        let open = PartyRound(id: 1, open: true, choice: nil, votes: [1, 2, 0])
+        let locked = PartyRound(id: 1, open: true, choice: 1, votes: [1, 2, 0])
+        let result = PartyRound(id: 1, open: false, choice: 1, votes: [1, 2, 0])
+        XCTAssertEqual(open.stageLabel(remaining: 45), "PICK A TWIST")
+        XCTAssertEqual(open.stageLabel(remaining: 5), "LAST CALL TO VOTE")
+        XCTAssertEqual(locked.stageLabel(remaining: 2), "VOTE LOCKED")
+        XCTAssertEqual(result.stageLabel(remaining: 15), "THE REVEAL")
+        XCTAssertEqual(result.stageLabel(remaining: 0), "SYNCING…")
+    }
+
+    func testArrivalBannerNeedsTwoCompleteRostersAndNewIDs() {
+        let first = WalkAudience.Viewer(id: UUID(), name: "A", avatar: nil)
+        let renamed = WalkAudience.Viewer(id: first.id, name: "B", avatar: nil)
+        let joined = WalkAudience.Viewer(id: UUID(), name: "C", avatar: nil)
+        func snapshot(_ viewers: [WalkAudience.Viewer], total: Int) -> WalkAudience {
+            WalkAudience(wallet: nil, now: 1, total: total, host: nil, viewers: viewers, events: [], round: nil)
+        }
+        let before = snapshot([first], total: 2)
+        let after = snapshot([joined, renamed], total: 3)
+        let truncated = snapshot([first], total: 25)
+        XCTAssertEqual(after.arrivals(after: before), [joined])
+        XCTAssertTrue(after.arrivals(after: truncated).isEmpty)
+        XCTAssertTrue(truncated.arrivals(after: before).isEmpty)
+        XCTAssertTrue(before.arrivals(after: after).isEmpty)
+    }
+
+    func testPartyWindowsAndInvalidBallots() {
+        let voting = PartyRound(id: 1, open: true, choice: nil, votes: [0, 0, 0])
+        XCTAssertEqual(voting.remaining(at: 60), 45)
+        XCTAssertEqual(voting.remaining(at: 104.75), 0.25)
+        XCTAssertNil(voting.remaining(at: 105))
+        let result = PartyRound(id: 1, open: false, choice: 0, votes: [1, 0, 0])
+        XCTAssertEqual(result.remaining(at: 105), 15)
+        XCTAssertEqual(result.remaining(at: 119.75), 0.25)
+        XCTAssertNil(result.remaining(at: 120))
+        XCTAssertNil(result.remaining(at: 104))
+        XCTAssertNil(result.remaining(at: .infinity))
+        XCTAssertNil(PartyRound(id: Int.max, open: true, choice: nil, votes: [1, 0, 0]).remaining(at: 60))
+        for choice in [-1, 1, 3] {
+            XCTAssertNil(PartyRound(id: 1, open: true, choice: choice, votes: [1, 0, 0]).remaining(at: 60))
+        }
+        for votes in [[1, 1], [0, -1, 0], [Int.max, 0, 1]] {
+            XCTAssertNil(PartyRound(id: 1, open: true, choice: nil, votes: votes).remaining(at: 60))
+        }
+    }
+
     func testLoginPrefersEmailAndRequiresRegistrationForOneTap() throws {
         func read(anonymous: Bool, email: Bool, closed: Bool = false) throws -> LoginOptions {
             let data = Data("""
@@ -90,6 +190,19 @@ final class ContinuityTests: XCTestCase {
         XCTAssertEqual(ColorEdition.trail.cost, 240)
     }
 
+    func testCoinPricesRequireKnownStoreAndCurrency() {
+        for pack in CoinPack.all {
+            let price = Decimal(pack.cents) / 100
+            XCTAssertTrue(pack.acceptsPrice(price, currency: "USD", country: "USA"))
+            XCTAssertFalse(pack.acceptsPrice(price + 1, currency: "USD", country: "USA"))
+            XCTAssertFalse(pack.acceptsPrice(price, currency: "CAD", country: "USA"))
+            XCTAssertFalse(pack.acceptsPrice(price, currency: "USD", country: ""))
+            XCTAssertFalse(pack.acceptsPrice(price, currency: "", country: "CAN"))
+            XCTAssertFalse(pack.acceptsPrice(0, currency: "CAD", country: "CAN"))
+            XCTAssertTrue(pack.acceptsPrice(price + 1, currency: "CAD", country: "CAN"))
+        }
+    }
+
     @MainActor
     func testSiteNavigationOnlyRequestsPublishedDocumentsOnline() async throws {
         let base = try XCTUnwrap(SitePage.base)
@@ -142,6 +255,15 @@ final class ContinuityTests: XCTestCase {
         let result = page.merged(with:[removed,old])
         XCTAssertEqual(result.map(\.id), [new.id,old.id])
         XCTAssertEqual(result.map { $0.seen == true }, [false,true])
+    }
+
+    func testThreadIgnoresDuplicateIDsAndMissingRows() {
+        let id = UUID()
+        let first = WallLine(id: id, author: UUID(), name: "Kai", body: "yes", created: nil)
+        let reply = ThreadUpdate(can_send: true, has_more: false, order: [id, UUID(), id], read: [id], lines: [first, first])
+        let merged = reply.merged(with: [first, first])
+        XCTAssertEqual(merged.map(\.id), [id])
+        XCTAssertEqual(merged.first?.seen, true)
     }
 
     func testFoldAndOffscreenMessagesStayUnread() {

@@ -31,7 +31,7 @@ extension WalkPage {
     }
 }
 
-private extension Cloud {
+extension Cloud {
     func memberPhoto(_ path: String, pixels: CGFloat) async throws -> UIImage {
         let data = try await photo(path)
         try Task.checkCancellation()
@@ -228,7 +228,7 @@ class MemberPage: MediaPage {
         return more
     }
 
-    private func showMemberOptions(_ id: UUID, name: String, post: WallCard?) {
+    func showMemberOptions(_ id: UUID, name: String, post: WallCard?) {
         guard let owner = cloud.user, owner != id, presentedViewController == nil else { return }
         let menu = WalkPage()
         menu.loadViewIfNeeded()
@@ -470,7 +470,7 @@ class MemberPage: MediaPage {
             option("View profile") { [weak self] in self?.push(ProfilePage(post.author)) }
             option("Report post") { [weak self] in self?.report(.post(post)) }
             option("Report profile") { [weak self] in self?.report(.profile(post.author, name: post.name)) }
-            option("Block photographer", ink: .removalInk) { [weak self] in self?.block(post.author, name: post.name) }
+            option("Block member", ink: .removalInk) { [weak self] in self?.block(post.author, name: post.name) }
         }
         option("Cancel") {}
         menu.sheetPresentationController?.detents = [.medium(), .large()]
@@ -549,9 +549,9 @@ final class WallPage: MemberPage {
               navigationController?.presentedViewController == nil, !isBeingDismissed,
               navigationController?.transitionCoordinator == nil, CityWallet.shared.takeWelcome() else { return }
         let page = WelcomeCoinsPage()
-        page.onWalk = { [weak self] in
+        page.onParty = { [weak self] in
             guard let self, self.cloud.user != nil else { return }
-            self.openToday()
+            self.push(LiveWalkPage(self.featured))
         }
         page.sheetPresentationController?.detents = [.large()]
         present(page, animated: !UIAccessibility.isReduceMotionEnabled)
@@ -570,63 +570,24 @@ final class WallPage: MemberPage {
         if viewIfLoaded?.window != nil, day != ColorQuest.today().day { refresh() }
     }
 
+    private var featured = LiveWalk.neon
+    private let roomMenu = Print.column([], gap: 11)
     private func socialHeader() {
-        let mark = SisiPrint(side: 46, tilt: -0.055)
+        let mark = SisiPrint(side: 46, tilt: -0.075)
         entryMark = mark
-        let brand = Print.row([mark, UIView()], gap: 0, equal: false)
+        let brand = Print.row([mark, Print.display("Sisi", size: 32), UIView()], gap: 9, equal: false)
         brand.alignment = .center
         let people = Print.quickLink("Find friends", art: "Walker", on: .cornflower, compact: true) { [weak self] in self?.push(PeoplePage(.find)) }
-        body.addArrangedSubview(adaptive([brand, Print.trailing(people)], minimum: 136))
-
-        let walk = book.current()
-        let shade = walk.quest.target
-        let progress: String
-        if book.failed { progress = "Reopen My book" }
-        else if walk.complete { progress = "3 of 3 saved · View card" }
-        else if walk.finds.isEmpty { progress = "Start a three-photo walk" }
-        else { progress = "\(walk.finds.count) of 3 saved · Add a photo" }
-        let name = Print.display(walk.quest.name, size: 36, color: shade.foreground)
-        name.adjustsFontSizeToFitWidth = true
-        name.minimumScaleFactor = 0.7
-        name.numberOfLines = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? 0 : 1
-        let title = Print.column([
-            Print.text("TODAY’S COLOR", size: 13, weight: .bold, color: shade.foreground, mono: true),
-            name,
-            Print.text(shade.hex, size: 16, weight: .bold, color: shade.foreground, mono: true)
-        ], gap: 3)
-        let artwork: UIView
-        if let find = walk.finds.last, let photo = book.preview(find, pixels: 360) {
-            let shot = Print.art(photo, ratio: 0.94)
-            let print = Print.inset([shot], on: .paper, pad: 5)
-            print.directionalLayoutMargins.bottom = 12
-            print.layer.cornerRadius = 5
-            let width = print.widthAnchor.constraint(equalToConstant: 106)
-            width.priority = UILayoutPriority(765)
-            width.isActive = true
-            artwork = print
-        } else {
-            artwork = Print.spot("Camera", width: 108)
-        }
-        let line = Print.row([title, artwork], gap: 10, equal: false)
-        line.alignment = .center
-        artwork.widthAnchor.constraint(lessThanOrEqualTo: line.widthAnchor, multiplier: 0.35).isActive = true
-        let cover = Print.inset([line], on: shade.color, pad: 16)
-        let prompt = Print.text(progress, size: 16, weight: .bold, color: .paper)
-        let foot = Print.inset([prompt], on: .ink, pad: 12)
-        foot.directionalLayoutMargins = .init(top: 11, leading: 16, bottom: 11, trailing: 16)
-        let hero = Print.column([cover, foot], gap: 0)
-        let open = PrintAction(hero, label: "Today’s color, " + walk.quest.name, detail: shade.hex + ". " + progress) { [weak self] in
-            guard let self else { return }
-            if self.book.failed { self.push(BookPage()) }
-            else if walk.complete && walk.quest.day == ColorQuest.today().day { self.push(CardPage(walk)) }
-            else { self.openToday() }
-        }
-        hero.layer.cornerRadius = 22
-        body.addArrangedSubview(open)
-        body.setCustomSpacing(15, after: open)
-        let heading = Print.display("City wall", size: 26)
+        body.addArrangedSubview(adaptive([brand, Print.trailing(people)], minimum: 135, equal: false))
+        let heading = Print.partyTitle("Plot Party", sticker: "Bird", size: 33)
+        let sub = Print.text("Watch together, chat live and pick the next twist.", size: 16, weight: .medium, color: ink)
+        body.addArrangedSubview(Print.column([heading, sub], gap: 2))
+        body.addArrangedSubview(roomMenu)
+        feature(featured)
+        body.addArrangedSubview(twistDeck())
+        let title = Print.display("Moments", size: 25)
         let reload = Print.control("Refresh") { [weak self] in self?.refresh() }
-        let row = adaptive([heading, Print.trailing(reload)])
+        let row = adaptive([title, Print.trailing(reload)])
         body.addArrangedSubview(row)
         body.setCustomSpacing(9, after: row)
         let tabs = Feed.allCases.map { item in
@@ -636,7 +597,29 @@ final class WallPage: MemberPage {
                 self.refresh()
             }
         }
-        body.addArrangedSubview(adaptive(tabs, minimum: 92))
+        body.addArrangedSubview(adaptive(tabs, minimum: 87))
+    }
+
+    private func feature(_ room: LiveWalk) {
+        featured = room
+        roomMenu.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let filters = LiveWalk.allCases.map { choice in
+            Print.option(choice.topic, selected: choice == room) { [weak self] in
+                guard let self, self.featured != choice else { return }
+                self.feature(choice)
+            }
+        }
+        roomMenu.addArrangedSubview(adaptive(filters, minimum: 84))
+        addWatchCard(room, to: roomMenu, large: true)
+        let invite = Print.quickLink("Invite", art: "Mailbox", on: room.accent, compact: true) { [weak self] in
+            self?.openMessages(invite: .live(room))
+        }
+        let browse = Print.quickLink("All rooms", art: "FilmRoll", on: .lemonade, compact: true) { [weak self] in
+            guard let self else { return }
+            if self.homeSection == .city { (self.navigationController as? WalkNavigation)?.select(.rooms) }
+            else { self.push(StationsPage()) }
+        }
+        roomMenu.addArrangedSubview(adaptive([invite, browse], minimum: 128))
     }
 
     override func refresh() {
@@ -644,7 +627,7 @@ final class WallPage: MemberPage {
         clear()
         guard cloud.user != nil else { return }
         day = ColorQuest.today().day
-        if likedOnly { header("Liked walks") }
+        if likedOnly { header("Liked moments") }
         else { socialHeader() }
         cursor = nil
         shown.removeAll()
@@ -656,45 +639,36 @@ final class WallPage: MemberPage {
 
     private func emptyFeed() {
         if likedOnly {
-            let browse = Print.control("Browse City wall", ink: .ink, fill: .petal) { [weak self] in
+            let browse = Print.control("Browse Moments", ink: .ink, fill: .petal) { [weak self] in
                 (self?.navigationController as? WalkNavigation)?.select(.city)
             }
-            body.addArrangedSubview(emptyState("No liked walks yet",
-                "Tap Like on a walk to save it here for later.", art: "InstantPrint", action: browse))
+            body.addArrangedSubview(emptyState("No liked moments yet",
+                "Tap Like on a post to save it here for later.", art: "InstantPrint", action: browse))
             return
         }
         if feed == .following {
-            let find = Print.control("Find photographers", ink: .ink, fill: .cornflower) { [weak self] in
+            let find = Print.control("Find people", ink: .ink, fill: .cornflower) { [weak self] in
                 self?.push(PeoplePage(.find))
             }
             let guides = followedGuideList()
             body.addArrangedSubview(guides)
-            let hint = Print.text("New walks from photographers you follow will appear here.", size: 15)
+            let hint = Print.text("New posts from people you follow will appear here.", size: 15)
             body.addArrangedSubview(hint)
             body.addArrangedSubview(find)
             guides.whenEmpty = { [weak self, weak hint, weak find] in
                 guard let self, let find else { return }
                 hint?.removeFromSuperview()
                 find.removeFromSuperview()
-                self.body.addArrangedSubview(self.emptyState("No walks here yet",
-                    "New walks from photographers you follow will appear here.", art: "Walker", layout: .section, action: find))
+                self.body.addArrangedSubview(self.emptyState("No moments here yet",
+                    "New posts from people you follow will appear here.", art: "Walker", layout: .section, action: find))
             }
             return
         }
-        let walk = book.current()
-        let prompt: String
-        if book.failed { prompt = "Reopen My book to continue your walks." }
-        else if walk.complete { prompt = "Open today’s finished card to choose what you’d like to share." }
-        else { prompt = "Collect three photos in today’s color to make a card you can share." }
-        if feed == .latest {
-            body.addArrangedSubview(Print.text(prompt, size: 15))
-            body.addArrangedSubview(guidePreview([.blue, .market], excluding: [Station.blue.cover, Station.vinyl.cover]))
-            body.addArrangedSubview(Print.display("Explore a room", size: 23))
-            body.addArrangedSubview(adaptive([stationTile(.blue), stationTile(.vinyl)], minimum: 133))
-            body.addArrangedSubview(ProgramPhoto.retryRow(ink: ink))
-        } else {
-            body.addArrangedSubview(emptyState("No \(walk.quest.name) walks yet", prompt, art: "Bird", layout: .section))
+        let create = Print.quickLink("Make a photo trio", art: "InstantPrint", on: .pool) { [weak self] in
+            self?.openToday()
         }
+        body.addArrangedSubview(emptyState(feed == .latest ? "Share a moment" : "No matches today",
+            "Pick three photos from your library to share a color story.", art: "Prints", layout: .section, action: create))
     }
 
     private func fetchPage() async throws -> [WallCard] {
@@ -710,7 +684,7 @@ final class WallPage: MemberPage {
 
     private func loadMore(pages: Int = 1, offset: CGFloat? = nil) {
         loadTask?.cancel()
-        let busy = Print.loading("Loading walks")
+        let busy = Print.loading("Loading posts")
         body.addArrangedSubview(busy)
         loadTask = Task { [weak self] in
             guard let self else { return }
@@ -738,17 +712,17 @@ final class WallPage: MemberPage {
                     } else { restore = nil }
                     if !more || restore == nil { break }
                 }
-                if more { moreButton("More walks") }
+                if more { moreButton("More posts") }
             } catch {
                 guard !Task.isCancelled else { return }
                 if !NetworkPolicy.transient(error) || shown.isEmpty {
                     clear()
-                    if likedOnly { header("Liked walks") } else { socialHeader() }
+                    if likedOnly { header("Liked moments") } else { socialHeader() }
                     let retry = Print.control("Try again", ink: .ink, fill: .cornflower) { [weak self] in self?.refresh() }
-                    body.addArrangedSubview(emptyState("Couldn’t load walks", "Check your connection and try again.",
+                    body.addArrangedSubview(emptyState("Couldn’t load posts", "Check your connection and try again.",
                         art: "FilmRoll", layout: likedOnly ? .page : .section, action: retry))
                 } else {
-                    moreButton("Couldn’t load walks · Retry")
+                    moreButton("Couldn’t load posts · Retry")
                 }
             }
         }

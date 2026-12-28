@@ -79,7 +79,7 @@ extension WalkPage {
                 } else if hasEdition {
                     effect = " Finish this card again to reopen its Color lab unlocks for free."
                 } else { effect = "" }
-                detail?.notice("Remove this find?", "This removes the private photo. Existing City wall posts stay online until you delete them separately." + effect, confirm: "Remove") { [weak detail] in
+                detail?.notice("Remove this find?", "This removes the private photo. Existing Moments posts stay online until you delete them separately." + effect, confirm: "Remove") { [weak detail] in
                     guard let detail else { return }
                     do {
                         try detail.book.remove(find, from: walk)
@@ -319,7 +319,7 @@ final class CardPage: HuntPage {
         let firstPost = { [weak slot] in
             guard let slot else { return }
             slot.addArrangedSubview(Print.text("Saved in My book. Review your photos and caption before sharing.", size: 16))
-            slot.addArrangedSubview(Print.button("Post to City wall", orange: true, action: create))
+            slot.addArrangedSubview(Print.button("Post to Moments", orange: true, action: create))
         }
         guard let id = walk.pendingPostID ?? walk.lastPostID else { firstPost(); return }
         slot.addArrangedSubview(Print.text("Checking your last post…", size: 16))
@@ -343,7 +343,7 @@ final class CardPage: HuntPage {
                 }
                 let state: String
                 switch post.status {
-                case "approved": state = "Last post · Published on City wall"
+                case "approved": state = "Last post · Published on Moments"
                 case "pending": state = "Last post · In review"
                 default: state = "Last post · Not published"
                 }
